@@ -1,0 +1,232 @@
+/* Aion2 · Mejora — Mini medidor de DPS (ventana transparente, no clicable) */
+:root {
+  --accent: #f2b84b;
+  --accent-2: #ffd67d;
+  --green: #3fd392;
+  --red: #ff6b6b;
+  --text: #eef1f7;
+  --text-2: #b9c2d3;
+  --muted: #8691a6;
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; background: transparent !important; overflow: hidden;
+  font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased;
+  user-select: none; cursor: default;
+}
+.num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
+.dps-root { width: 100%; padding: 4px; }
+.dps-content { display: block; min-width: 0; }
+.edit-bar.dragging { cursor: grabbing; }
+.edit-bar.dragging .edit-done { cursor: pointer; }
+
+/* ---------- tarjeta principal ---------- */
+.dps-card {
+  position: relative; width: 100%; border-radius: 13px; overflow: hidden;
+  background: linear-gradient(165deg, rgba(17, 23, 36, 0.94), rgba(8, 11, 18, 0.95));
+  border: 1px solid rgba(242, 184, 75, 0.28);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.dps-card::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(220px 90px at 95% -20%, rgba(242, 184, 75, 0.13), transparent 70%);
+}
+.dps-card.ended { border-color: rgba(255, 255, 255, 0.12); }
+.dps-card.ended::before { background: radial-gradient(220px 90px at 95% -20%, rgba(134, 145, 166, 0.10), transparent 70%); }
+
+/* ---------- cabecera ---------- */
+.dps-head { position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 10px 7px 10px; }
+.dps-brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.dps-mark {
+  width: 27px; height: 27px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0;
+  color: #1b1404; background: linear-gradient(140deg, #ffd67d, #e7a32a);
+  box-shadow: 0 3px 10px rgba(242, 184, 75, 0.28);
+}
+.dps-mark svg { width: 15px; height: 15px; }
+.dps-titles { min-width: 0; }
+.dps-label { font-size: 12.5px; font-weight: 800; letter-spacing: 0.08em; line-height: 1.1; }
+.dps-state { display: flex; align-items: center; gap: 4px; font-size: 8.5px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; margin-top: 2px; white-space: nowrap; }
+.dps-state .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 7px rgba(63, 211, 146, 0.7); display: inline-block; animation: dpsPulse 1.2s ease-in-out infinite; }
+.dps-state.live { color: #7bf0bd; }
+.dps-state.ended { color: var(--muted); }
+.dps-state.ended .dot { background: var(--muted); box-shadow: none; animation: none; }
+.dps-state.offline { color: #ff9c9c; }
+.dps-state.offline .dot { background: var(--red); box-shadow: none; animation: none; }
+.dps-state.paused { color: var(--accent-2); }
+.dps-state.paused .dot { background: var(--accent); box-shadow: 0 0 6px rgba(242, 184, 75, 0.55); animation: dpsPulse 2.2s ease-in-out infinite; }
+.dps-card.live.paused { border-color: rgba(242, 184, 75, 0.36); }
+@keyframes dpsPulse { 50% { opacity: 0.35; } }
+.dps-totals { margin-left: auto; text-align: right; line-height: 1.1; }
+.dps-main { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; color: var(--accent-2); white-space: nowrap; }
+.dps-card.ended .dps-main { color: #dfe5f0; }
+.dps-main small { font-size: 10px; font-weight: 700; color: var(--muted); margin-left: 2px; letter-spacing: 0; }
+.dps-sub { font-size: 9.5px; color: var(--muted); font-weight: 600; margin-top: 1px; white-space: nowrap; }
+.dps-sub b { color: var(--text-2); font-weight: 700; }
+
+/* ---------- filas de jugadores ---------- */
+.dps-rows { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 0 6px 7px 6px; }
+.dps-row {
+  position: relative; height: 33px; border-radius: 8px; overflow: hidden;
+  background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.045);
+}
+.dps-row.self { border-color: rgba(242, 184, 75, 0.42); background: rgba(242, 184, 75, 0.075); }
+.dps-row.dead .dps-who { opacity: 0.6; }
+.dps-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px 5px 5px 7px; transition: width 0.35s ease; }
+.dps-row.self .dps-fill { box-shadow: inset 0 0 0 1px rgba(242, 184, 75, 0.25); }
+.dps-body { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; height: 100%; padding: 0 7px 0 6px; }
+.dps-rank {
+  width: 17px; height: 17px; border-radius: 6px; flex-shrink: 0; display: grid; place-items: center;
+  font-size: 9.5px; font-weight: 800; color: var(--text-2); background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.dps-row:nth-child(1) .dps-rank { color: #1b1404; background: linear-gradient(140deg, #ffd67d, #e7a32a); border-color: transparent; }
+.dps-who { min-width: 0; flex: 1; display: flex; flex-direction: column; line-height: 1.12; }
+.dps-name { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
+.dps-name em { font-style: normal; font-size: 8px; font-weight: 800; letter-spacing: 0.06em; color: #1b1404; background: var(--accent); border-radius: 4px; padding: 0 3px; line-height: 1.35; }
+.dps-meta { font-size: 8.5px; color: rgba(233, 238, 247, 0.66); font-weight: 600; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dps-fig { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.12; flex-shrink: 0; text-align: right; }
+.dps-dps { font-size: 12px; font-weight: 800; letter-spacing: -0.15px; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); }
+.dps-dps small { font-size: 8.5px; font-weight: 700; color: rgba(233, 238, 247, 0.7); margin-left: 1px; }
+.dps-pct { font-size: 8.5px; font-weight: 600; color: rgba(233, 238, 247, 0.68); margin-top: 1px; white-space: nowrap; }
+
+/* ---------- pie ---------- */
+.dps-foot {
+  position: relative; display: flex; align-items: center; gap: 6px; padding: 5px 10px 6px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.055); font-size: 8.5px; font-weight: 600; color: var(--muted);
+  letter-spacing: 0.02em; white-space: nowrap; overflow: hidden;
+}
+.dps-foot b { color: var(--text-2); font-weight: 700; }
+.dps-foot .sep { opacity: 0.4; }
+.dps-foot .right { margin-left: auto; }
+
+/* ---------- píldora en espera / sin conexión ---------- */
+.dps-mini {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 12px;
+  background: linear-gradient(165deg, rgba(17, 23, 36, 0.9), rgba(8, 11, 18, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+}
+.dps-mini-mark {
+  width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center; flex-shrink: 0;
+  color: var(--accent-2); background: rgba(242, 184, 75, 0.12); border: 1px solid rgba(242, 184, 75, 0.24);
+}
+.dps-mini-mark svg { width: 12px; height: 12px; }
+.dps-mini-label { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; flex-shrink: 0; }
+.dps-mini-text { font-size: 10px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dps-mini-text.offline { color: #ff9c9c; }
+.dps-mini .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: auto; flex-shrink: 0; animation: dpsPulse 1.4s ease-in-out infinite; }
+.dps-mini.offline .pulse { background: var(--red); animation: none; }
+
+/* ---------- barra de modo colocar (editing) ---------- */
+.edit-bar {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 5px 0; padding: 5px 7px 5px 9px; border-radius: 9px;
+  background: linear-gradient(180deg, rgba(38, 52, 80, 0.98), rgba(20, 28, 44, 0.98));
+  border: 1px solid rgba(90, 169, 255, 0.55); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  color: #dbe9ff; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em;
+  cursor: grab; user-select: none; white-space: nowrap; touch-action: none;
+}
+.edit-bar svg { width: 14px; height: 14px; color: #8cc4ff; flex-shrink: 0; }
+.edit-bar .edit-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.edit-bar .edit-text b { color: var(--accent-2); }
+.edit-bar .edit-done {
+  cursor: pointer; flex-shrink: 0; border: 0; border-radius: 7px;
+  padding: 4px 10px; font-size: 10.5px; font-weight: 800; font-family: inherit;
+  color: #062116; background: linear-gradient(140deg, #6fe6b3, #34c98d);
+}
+.edit-bar .edit-done:hover { filter: brightness(1.08); }
+
+/* ---------- diseño horizontal: tira ancha con columnas por jugador ---------- */
+.dps-card.horizontal .dps-head { padding: 6px 10px 6px 10px; }
+.dps-card.horizontal .dps-head-meta {
+  margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--muted); font-size: 9.5px; font-weight: 600; padding: 0 8px;
+}
+.dps-card.horizontal .dps-head-meta b { color: var(--text-2); font-weight: 700; }
+.dps-card.horizontal .dps-totals { margin-left: 0; }
+.dps-card.horizontal .dps-main { font-size: 17px; }
+.dps-card.horizontal .dps-rows,
+.dps-card.horizontal .dps-foot { display: none; }
+.dps-cols { position: relative; display: flex; flex-wrap: wrap; gap: 4px; padding: 0 6px 6px 6px; }
+.dps-col {
+  position: relative; flex: 1 1 104px; min-width: 0; display: flex; flex-direction: column; gap: 1px;
+  padding: 5px 7px 7px 7px; border-radius: 8px; overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.06); background: rgba(255, 255, 255, 0.035);
+}
+.dps-col.self { border-color: rgba(242, 184, 75, 0.55); box-shadow: inset 0 0 0 1px rgba(242, 184, 75, 0.14); }
+.dps-col.dead { opacity: 0.58; }
+.dps-col-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.dps-col .dps-rank { width: 15px; height: 15px; border-radius: 5px; font-size: 8.5px; }
+.dps-col-name { font-size: 10.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.05px; }
+.dps-you { font-style: normal; font-size: 7.5px; font-weight: 800; letter-spacing: 0.05em; color: #1b1404; background: var(--accent); border-radius: 3px; padding: 0 3px; line-height: 1.4; flex-shrink: 0; }
+.dps-col-mid { display: flex; align-items: baseline; gap: 2px; margin-top: 1px; white-space: nowrap; }
+.dps-col-mid b { font-size: 14.5px; font-weight: 800; letter-spacing: -0.2px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+.dps-col-mid small { font-size: 8px; font-weight: 700; color: rgba(233, 238, 247, 0.65); }
+.dps-col-pct { margin-left: auto; font-size: 9.5px; font-weight: 700; color: rgba(233, 238, 247, 0.8); }
+.dps-col-sub { font-size: 8px; font-weight: 600; color: rgba(233, 238, 247, 0.62); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dps-col-bar { height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 4px; }
+.dps-col-bar > span { display: block; height: 100%; border-radius: 4px; transition: width 0.35s ease; }
+.dps-empty { padding: 8px 10px; font-size: 10px; color: var(--muted); }
+
+.dps-col-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; display: inline-block; margin-left: 1px; }
+
+/* ==========================================================================
+   v1.5.2 — Mini DPS horizontal estilo Loa Logs: tira fina sin marco y ancho automático
+   ========================================================================== */
+.dps-h { display: inline-flex; flex-direction: column; gap: 4px; padding: 0; max-width: 100%; }
+.dps-cols { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; padding: 0; margin: 0 auto; max-width: 696px; }
+.dps-col {
+  position: relative; flex: 0 0 112px; width: 112px; height: 43px; min-width: 0; padding: 3px 0 0 0;
+  border: 0; border-radius: 3px; overflow: hidden; background: rgba(8, 11, 18, 0.42); box-shadow: none;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.dps-col.self { border: 0; box-shadow: none; background: rgba(20, 24, 33, 0.55); }
+.dps-col.dead { opacity: 0.5; }
+.dps-col-top { display: flex; align-items: center; justify-content: center; gap: 4px; height: 15px; padding: 0 4px; min-width: 0; }
+.dps-col-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin: 0; }
+.dps-col-name { font-size: 10px; font-weight: 700; letter-spacing: -0.05px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75); }
+.dps-col.self .dps-col-name { color: var(--accent-2); }
+.dps-you { font-style: normal; font-size: 6.5px; font-weight: 800; letter-spacing: 0.04em; color: #1b1404; background: var(--accent); border-radius: 2px; padding: 0 2px; line-height: 1.35; flex-shrink: 0; }
+.dps-col-stats { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 24px; padding: 0 5px; overflow: hidden; }
+.dps-col-bg, .dps-col-fill { position: absolute; left: 0; top: 0; bottom: 0; }
+.dps-col-bg { right: 0; }
+.dps-col-fill { transition: width 0.35s ease; }
+.dps-col-dps, .dps-col-pct { position: relative; z-index: 1; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.dps-col-dps { font-size: 11.5px; font-weight: 800; letter-spacing: -0.2px; }
+.dps-col-dps small { font-size: 7.5px; font-weight: 700; opacity: 0.75; margin-left: 1px; }
+.dps-col-pct { font-size: 9px; font-weight: 700; color: rgba(255, 255, 255, 0.9); }
+.dps-hinfo {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 300px; max-width: 100%;
+  height: 20px; margin: 0 auto; padding: 0 7px; border-radius: 3px;
+  background: rgba(16, 20, 28, 0.62); color: #c3ccda; font-size: 8.5px; font-weight: 600; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.dps-hinfo .hi-left { display: flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dps-hinfo .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); flex-shrink: 0; display: inline-block; }
+.dps-hinfo.live .dot { background: var(--green); box-shadow: 0 0 6px rgba(63, 211, 146, 0.8); animation: dpsPulse 1.2s ease-in-out infinite; }
+.dps-hinfo.live .hi-left b { color: #7bf0bd; }
+.dps-hinfo.paused .dot { background: var(--accent); box-shadow: 0 0 6px rgba(242, 184, 75, 0.75); animation: dpsPulse 2.2s ease-in-out infinite; }
+.dps-hinfo.paused .hi-left b { color: var(--accent-2); }
+.dps-hinfo.ended .hi-left b { color: #aab4c6; }
+.dps-hinfo .hi-left b { font-weight: 800; letter-spacing: 0.04em; }
+.dps-hinfo .hi-right { flex-shrink: 0; color: var(--accent-2); font-weight: 800; font-size: 10px; }
+.dps-hinfo .hi-right small { font-size: 7.5px; color: var(--muted); margin-left: 1px; }
+.dps-h .dps-empty { padding: 6px 10px; font-size: 10px; color: var(--muted); }
+
+/* barra de modo colocar más fina */
+.edit-bar { margin-bottom: 3px; padding: 3px 5px 3px 7px; border-radius: 7px; font-size: 9.5px; gap: 5px; }
+.edit-bar svg { width: 12px; height: 12px; }
+.edit-bar .edit-done { padding: 2px 8px; font-size: 9.5px; border-radius: 5px; }
+
+/* v1.5.3 — mini iconos de clase */
+.cls-ico {
+  display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 4px; flex-shrink: 0;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--cc, #8fa1bd), #ffffff 18%), var(--cc, #8fa1bd));
+  color: #0b111a;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.5);
+  vertical-align: middle;
+}
+.cls-ico svg { width: 10px; height: 10px; display: block; flex-shrink: 0; }
+.dps-col { height: 44px; padding-top: 2px; }
+.dps-col-top { height: 17px; gap: 3px; }
+.dps-name .cls-ico { width: 13px; height: 13px; border-radius: 4px; margin-right: 1px; }
+.dps-name .cls-ico svg { width: 9px; height: 9px; }

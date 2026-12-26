@@ -1,0 +1,653 @@
+'use strict';
+/**
+ * Aion2 · Mejora — aplicación de escritorio con overlay siempre visible.
+ * Arranca el servidor local embebido, abre el panel principal y el overlay,
+ * y queda en la bandeja del sistema.
+ */
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+const ROOT = path.resolve(__dirname, '..');
+const ASSETS = path.join(ROOT, 'assets');
+
+// ---------- datos de usuario en la app instalada ----------
+// La carpeta de instalación (resources/app.asar) es de sólo lectura: personajes, registro, caché
+// en vivo y cachés de red van a %APPDATA% (<userData>/data y <userData>/cache). La plantilla
+// limpia empaquetada (catálogos y seed SIN personajes ni datos de nadie) se copia ahí la primera
+// vez y se actualiza con cada versión nueva, sin tocar los datos del usuario.
+function preparePackagedData(bundledDir, dataDir, cacheDir) {
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.mkdirSync(cacheDir, { recursive: true });
+  let bundledMtime = 0;
+  try { bundledMtime = Math.round(fs.statSync(path.join(bundledDir, 'seed.json')).mtimeMs); } catch {}
+  const stampFile = path.join(dataDir, '.bundled-data');
+  const stamp = `${app.getVersion()}:${bundledMtime}`;
+  try { if (fs.readFileSync(stampFile, 'utf8').trim() === stamp) return; } catch {}
+  const copyTree = (src, dst) => {
+    let st; try { st = fs.statSync(src); } catch { return; }
+    if (st.isDirectory()) {
+      fs.mkdirSync(dst, { recursive: true });
+      for (const name of fs.readdirSync(src)) copyTree(path.join(src, name), path.join(dst, name));
+    } else {
+      fs.copyFileSync(src, dst);
+    }
+  };
+  copyTree(bundledDir, dataDir);
+  fs.writeFileSync(stampFile, stamp);
+}
+if (app.isPackaged) {
+  try {
+    const userData = app.getPath('userData');
+    const dataDir = path.join(userData, 'data');
+    const cacheDir = path.join(userData, 'cache');
+    const bundledDir = path.join(process.resourcesPath, 'data');
+    process.env.AION2_DATA_DIR = dataDir;
+    process.env.AION2_CACHE_DIR = cacheDir;
+    process.env.AION2_BUNDLED_DATA_DIR = bundledDir;
+    preparePackagedData(bundledDir, dataDir, cacheDir);
+  } catch (e) { console.warn('[datos] No se pudo preparar la carpeta de datos:', e.message); }
+}
+
+const { startServer, APP_VERSION } = require('../server');
+
+let mainWindow = null;
+let overlayWindow = null;
+let dpsWindow = null;
+let applicantsWindow = null;
+let tray = null;
+let serverInfo = null;
+let isQuitting = false;
+
+const DEFAULT_SETTINGS = {
+  overlay: { x: null, y: null, width: 400, height: 520, opacity: 0.95, compact: false, autoRefreshMin: 5, clickThrough: false, alwaysOnTop: true, visible: true },
+  dps: { visible: true, position: 'left', x: null, y: null, width: 640, verticalWidth: 340, opacity: 0.96, alwaysOnTop: true, layout: 'horizontal', editing: false },
+  applicants: { visible: true, position: 'top-left', x: null, y: null, width: 380, opacity: 0.96, alwaysOnTop: true, editing: false },
+  window: { width: 1440, height: 900 },
+  openAtLogin: false,
+};
+const LIVE_POSITIONS = ['top-left', 'left', 'bottom-left', 'top-right', 'right', 'bottom-right', 'top-center', 'center'];
+let settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+// Alturas medidas por las propias ventanitas (se autoajustan al contenido).
+let dpsHeight = 110;
+let dpsFitWidth = 0; // ancho automático medido por el mini DPS horizontal (según nº de jugadores)
+let applicantsHeight = 140;
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+function settingsPath() { return path.join(app.getPath('userData'), 'aion2-mejora-settings.json'); }
+function loadSettings() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(settingsPath(), 'utf8'));
+    settings = {
+      ...settings, ...raw,
+      overlay: { ...settings.overlay, ...(raw.overlay || {}) },
+      dps: { ...settings.dps, ...(raw.dps || {}) },
+      applicants: { ...settings.applicants, ...(raw.applicants || {}) },
+      window: { ...settings.window, ...(raw.window || {}) },
+    };
+    // Migración v1.5.0 → v1.5.1: el mini DPS pasa a formato horizontal y ancho por defecto.
+    if (!raw.dps || raw.dps.layout === undefined) {
+      settings.dps.layout = 'horizontal'; settings.dps.width = 640; settings.dps.x = null; settings.dps.y = null;
+    }
+  } catch {}
+  // compatibilidad: overlay.visible no se guarda como cerrado al salir
+  if (settings.overlay.visible === false) settings.overlay.visible = true;
+  if (!['horizontal', 'vertical'].includes(settings.dps.layout)) settings.dps.layout = 'horizontal';
+  // El modo colocar nunca se queda activo al arrancar: siempre se inicia bloqueado (no clicable).
+  settings.dps.editing = false;
+  settings.applicants.editing = false;
+}
+let saveTimer = null;
+function saveSettings() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { fs.writeFileSync(settingsPath(), JSON.stringify(settings, null, 2)); } catch (e) { console.warn('[settings]', e.message); }
+  }, 150);
+}
+
+function overlayState() {
+  return { ...settings.overlay, version: APP_VERSION, port: serverInfo?.port || 3210 };
+}
+
+function broadcastState() {
+  if (overlayWindow && !overlayWindow.isDestroyed()) overlayWindow.webContents.send('overlay:state', overlayState());
+  rebuildTrayMenu();
+}
+
+async function ensureServer() {
+  for (let port = 3210; port < 3230; port++) {
+    try {
+      const r = await startServer({ port, host: '127.0.0.1' });
+      if (!r.existing) { serverInfo = r; return r; }
+      // Puerto ocupado: comprobar si ya es una instancia compatible de Aion2 · Mejora
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(1500) });
+        const h = await res.json();
+        if (h && h.app === 'aion2-mejora' && Array.isArray(h.features) && h.features.includes('overlay')) {
+          serverInfo = { existing: true, port, url: `http://127.0.0.1:${port}` };
+          console.log(`Reutilizando servidor existente en el puerto ${port} (v${h.version})`);
+          return serverInfo;
+        }
+      } catch {}
+      console.warn(`Puerto ${port} ocupado por otro programa; probando ${port + 1}…`);
+    } catch (e) {
+      console.warn(`No se pudo usar el puerto ${port}: ${e.message}`);
+    }
+  }
+  throw new Error('No se pudo iniciar el servidor local en ningún puerto (3210-3229).');
+}
+
+function applyOverlaySettings() {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  const o = settings.overlay;
+  overlayWindow.setOpacity(Math.min(1, Math.max(0.35, Number(o.opacity) || 0.95)));
+  overlayWindow.setAlwaysOnTop(!!o.alwaysOnTop, 'screen-saver');
+  overlayWindow.setIgnoreMouseEvents(!!o.clickThrough, { forward: true });
+}
+
+function createOverlayWindow() {
+  const o = settings.overlay;
+  const area = screen.getPrimaryDisplay().workArea;
+  const width = Math.max(340, Math.min(560, Number(o.width) || 400));
+  let x = Number.isFinite(o.x) ? o.x : area.x + area.width - width - 22;
+  let y = Number.isFinite(o.y) ? o.y : area.y + 22;
+  x = Math.min(Math.max(area.x - width + 120, x), area.x + area.width - 120);
+  y = Math.min(Math.max(area.y - 60, y), area.y + area.height - 140);
+  overlayWindow = new BrowserWindow({
+    width, height: Math.max(140, Number(o.height) || 520), x, y,
+    frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
+    resizable: false, movable: true, minimizable: false, maximizable: false, fullscreenable: false,
+    skipTaskbar: true, alwaysOnTop: !!o.alwaysOnTop, focusable: true, show: false, roundedCorners: false,
+    icon: path.join(ASSETS, 'icon.png'),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,
+    },
+  });
+  overlayWindow.setAlwaysOnTop(!!o.alwaysOnTop, 'screen-saver');
+  try { overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {}
+  overlayWindow.loadURL(`${serverInfo.url}/overlay.html`);
+  overlayWindow.once('ready-to-show', () => {
+    applyOverlaySettings();
+    if (o.visible !== false) overlayWindow.showInactive();
+    rebuildTrayMenu();
+  });
+  overlayWindow.on('move', () => {
+    if (!overlayWindow || overlayWindow.isDestroyed()) return;
+    const [nx, ny] = overlayWindow.getPosition();
+    settings.overlay.x = nx; settings.overlay.y = ny; saveSettings();
+  });
+  overlayWindow.on('close', (ev) => {
+    if (!isQuitting) { ev.preventDefault(); overlayWindow.hide(); settings.overlay.visible = false; saveSettings(); broadcastState(); }
+  });
+  overlayWindow.on('closed', () => { overlayWindow = null; });
+  overlayWindow.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+}
+
+function liveArea() { return screen.getPrimaryDisplay().workArea; }
+
+/** Calcula la esquina/posición de una ventanita según el ajuste guardado. */
+function liveWinRect(position, width, height) {
+  const area = liveArea();
+  const m = 14;
+  const left = area.x + m;
+  const right = area.x + area.width - width - m;
+  const center = area.x + Math.round((area.width - width) / 2);
+  const top = area.y + m;
+  const bottom = area.y + area.height - height - m;
+  const midY = () => Math.max(top, Math.min(area.y + Math.round(area.height * 0.28), Math.max(top, bottom)));
+  switch (position) {
+    case 'left': return { x: left, y: midY() };
+    case 'bottom-left': return { x: left, y: bottom };
+    case 'top-right': return { x: right, y: top };
+    case 'right': return { x: right, y: midY() };
+    case 'bottom-right': return { x: right, y: bottom };
+    case 'top-center': return { x: center, y: top };
+    case 'center': return { x: center, y: area.y + Math.round((area.height - height) / 2) };
+    case 'top-left':
+    default: return { x: left, y: top };
+  }
+}
+
+function liveWinState() {
+  return {
+    dps: { ...settings.dps },
+    applicants: { ...settings.applicants },
+    positions: [
+      { id: 'top-left', label: 'Arriba izquierda' }, { id: 'left', label: 'Izquierda centro' }, { id: 'bottom-left', label: 'Abajo izquierda' },
+      { id: 'top-right', label: 'Arriba derecha' }, { id: 'right', label: 'Derecha centro' }, { id: 'bottom-right', label: 'Abajo derecha' },
+      { id: 'top-center', label: 'Arriba centro' }, { id: 'center', label: 'Centro' },
+    ],
+    widths: [320, 340, 360, 380, 440, 560, 640, 720, 800],
+    layouts: [{ id: 'horizontal', label: 'Horizontal (ancho y bajito)' }, { id: 'vertical', label: 'Vertical (lista)' }],
+    version: APP_VERSION, port: serverInfo?.port || 3210,
+  };
+}
+
+function broadcastLiveWinState() {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('livewin:state', liveWinState());
+}
+
+function liveWinOpts(kind) {
+  const s = settings[kind] || {};
+  return { editing: !!s.editing, layout: kind === 'dps' ? (s.layout || 'horizontal') : 'vertical' };
+}
+function sendLiveOpts(kind) {
+  const win = kind === 'dps' ? dpsWindow : applicantsWindow;
+  if (!win || win.isDestroyed()) return;
+  try { win.webContents.send('livewin:opts', liveWinOpts(kind)); } catch {}
+}
+
+function hasCustomPos(s) { return s && s.x !== null && s.x !== undefined && s.y !== null && s.y !== undefined && Number.isFinite(Number(s.x)) && Number.isFinite(Number(s.y)); }
+function liveWinBounds(kind, width, height) {
+  const s = settings[kind];
+  if (hasCustomPos(s)) {
+    const area = liveArea();
+    return {
+      x: clamp(Math.round(Number(s.x)), area.x - width + 90, area.x + area.width - 90),
+      y: clamp(Math.round(Number(s.y)), area.y, area.y + area.height - 36),
+    };
+  }
+  return liveWinRect(s.position, width, height);
+}
+
+// ---------- arrastre propio de las ventanitas en modo colocar ----------
+// No depende de -webkit-app-region: el renderer avisa al pulsar la barra y envía el desplazamiento
+// del cursor (pointermove con captura); aquí se mueve la ventana (aunque el contenido se refresque).
+let liveDrag = null;
+function stopLiveDrag(save = true) {
+  const drag = liveDrag;
+  if (!drag) return;
+  liveDrag = null;
+  const { win, kind } = drag;
+  if (win && !win.isDestroyed()) {
+    if (save) {
+      try {
+        const [nx, ny] = win.getPosition();
+        const s = settings[kind];
+        if (s) { s.x = nx; s.y = ny; s.position = 'custom'; }
+        saveSettings(); broadcastLiveWinState();
+      } catch {}
+    }
+    try { win.webContents.send('livewin:drag-end', kind); } catch {}
+  }
+}
+function startLiveDrag(kind) {
+  const win = kind === 'dps' ? dpsWindow : applicantsWindow;
+  if (!win || win.isDestroyed()) return;
+  const s = settings[kind];
+  if (!s || !s.editing) return;
+  stopLiveDrag(false);
+  const [winX, winY] = win.getPosition();
+  liveDrag = { kind, win, startWinX: winX, startWinY: winY, lastX: winX, lastY: winY };
+  try { win.focus(); } catch {}
+}
+function moveLiveDrag(kind) {
+  const drag = liveDrag;
+  if (!drag || drag.kind !== kind) return null;
+  const win = drag.win;
+  if (!win || win.isDestroyed() || !settings[kind] || !settings[kind].editing) return null;
+  return drag;
+}
+function dragLiveWindow(kind, dx, dy) {
+  const drag = moveLiveDrag(kind);
+  if (!drag) return;
+  const area = liveArea();
+  const [w] = drag.win.getSize();
+  const nx = clamp(Math.round(drag.startWinX + dx), area.x - w + 90, area.x + area.width - 90);
+  const ny = clamp(Math.round(drag.startWinY + dy), area.y, area.y + area.height - 36);
+  if (nx === drag.lastX && ny === drag.lastY) return;
+  drag.lastX = nx; drag.lastY = ny;
+  try { drag.win.setPosition(nx, ny, false); } catch {}
+}
+
+/**
+ * Aplica ajustes de una ventanita en vivo.
+ * - editing = true  → "modo colocar": se puede clicar y arrastrar (barra superior de la propia ventanita).
+ * - editing = false → bloqueada: focusable=false + setIgnoreMouseEvents(true, {forward:true}); los clics pasan al juego.
+ */
+function applyLiveWindow(kind) {
+  const win = kind === 'dps' ? dpsWindow : applicantsWindow;
+  if (!win || win.isDestroyed()) return;
+  const s = settings[kind];
+  const editing = !!s.editing;
+  const maxW = kind === 'dps' ? 920 : 560;
+  const horizontal = kind === 'dps' && (s.layout || 'horizontal') === 'horizontal';
+  let width;
+  if (horizontal) {
+    // Tira fina estilo Loa Logs: el ancho lo marca el contenido (nº de jugadores), no el ajuste manual.
+    width = clamp(dpsFitWidth || 300, 270, maxW);
+  } else {
+    width = clamp(Number(s.width) || (kind === 'dps' ? 340 : 380), 300, maxW);
+  }
+  const area = liveArea();
+  const height = clamp(kind === 'dps' ? dpsHeight : applicantsHeight, 40, Math.max(60, area.height - 20));
+  const dragging = !!(liveDrag && liveDrag.win === win);
+  if (!editing && dragging) stopLiveDrag(true);
+  const rect = liveWinBounds(kind, width, height);
+  // Mientras se arrastra, un cambio de tamaño (p. ej. empieza un combate) no debe devolver la ventana a su posición guardada.
+  if (liveDrag && liveDrag.win === win) {
+    try { const [cx, cy] = win.getPosition(); rect.x = cx; rect.y = cy; } catch {}
+  }
+  try { win.setOpacity(clamp(Number(s.opacity) || 0.96, 0.4, 1)); } catch {}
+  try { win.setAlwaysOnTop(!!s.alwaysOnTop, 'screen-saver'); } catch {}
+  try { win.setBounds({ x: rect.x, y: rect.y, width, height }); } catch {}
+  const wasEditing = !!win._liveEditing;
+  win._liveEditing = editing;
+  try { win.setFocusable(editing); } catch {}
+  try {
+    if (editing) win.setIgnoreMouseEvents(false);
+    else win.setIgnoreMouseEvents(true, { forward: true });
+  } catch {}
+  if (s.visible !== false) {
+    if (!win.isVisible()) { if (editing) win.show(); else win.showInactive(); }
+    if (editing && !wasEditing) { try { win.focus(); } catch {} }
+  } else if (win.isVisible()) win.hide();
+  sendLiveOpts(kind);
+}
+
+function createLiveWindows() {
+  const make = (kind, page, baseW, baseH, title) => {
+    const s = settings[kind];
+    const maxW = kind === 'dps' ? 920 : 560;
+    const width = clamp(Number(s.width) || baseW, 300, maxW);
+    const rect = liveWinBounds(kind, width, baseH);
+    const win = new BrowserWindow({
+      width, height: baseH, x: rect.x, y: rect.y,
+      frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false, roundedCorners: false,
+      resizable: false, movable: true, minimizable: false, maximizable: false, fullscreenable: false,
+      skipTaskbar: true, alwaysOnTop: !!s.alwaysOnTop, focusable: false, acceptFirstMouse: false, show: false,
+      title, icon: path.join(ASSETS, 'icon.png'),
+      webPreferences: {
+        preload: path.join(__dirname, 'preload-live.js'),
+        contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,
+      },
+    });
+    try { win.setAlwaysOnTop(!!s.alwaysOnTop, 'screen-saver'); } catch {}
+    try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {}
+    // Arranca siempre bloqueada: sin foco y con los clics atravesando la ventanita.
+    win.setIgnoreMouseEvents(true, { forward: true });
+    win.loadURL(`${serverInfo.url}/${page}`);
+    win.once('ready-to-show', () => applyLiveWindow(kind));
+    win.webContents.on('did-finish-load', () => sendLiveOpts(kind));
+    // Guardar la posición cuando el usuario la arrastra en modo colocar.
+    let moveTimer = null;
+    win.on('move', () => {
+      const cur = settings[kind];
+      if (!cur.editing || win.isDestroyed()) return;
+      if (liveDrag && liveDrag.win === win) return; // el arrastre propio guarda la posición al soltar
+      const [nx, ny] = win.getPosition();
+      if (cur.x === nx && cur.y === ny) return;
+      cur.x = nx; cur.y = ny; cur.position = 'custom';
+      clearTimeout(moveTimer);
+      moveTimer = setTimeout(() => { saveSettings(); broadcastLiveWinState(); }, 180);
+    });
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.on('closed', () => {
+      if (liveDrag && liveDrag.win === win) stopLiveDrag(false);
+      if (kind === 'dps') dpsWindow = null; else applicantsWindow = null;
+    });
+    return win;
+  };
+  dpsWindow = make('dps', 'dps.html', 640, dpsHeight, 'Aion2 · Mejora — Mini DPS');
+  applicantsWindow = make('applicants', 'applicants.html', 380, applicantsHeight, 'Aion2 · Mejora — Solicitudes');
+}
+
+function toggleLiveWin(kind) {
+  if (!settings[kind]) return;
+  settings[kind].visible = !(settings[kind].visible !== false);
+  applyLiveWindow(kind);
+  saveSettings(); broadcastLiveWinState(); rebuildTrayMenu();
+}
+
+/** Alterna el modo colocar (clicable y arrastrable) de una ventanita; las demás quedan bloqueadas. */
+function setLiveEditing(kind, on) {
+  if (!settings[kind]) return;
+  on = !!on;
+  if (!on && liveDrag && liveDrag.kind === kind) stopLiveDrag(true);
+  if (on) {
+    const other = kind === 'dps' ? 'applicants' : 'dps';
+    if (settings[other].editing) { settings[other].editing = false; applyLiveWindow(other); }
+    settings[kind].visible = true;
+  }
+  settings[kind].editing = on;
+  applyLiveWindow(kind);
+  saveSettings(); rebuildTrayMenu(); broadcastLiveWinState();
+}
+function toggleLiveEdit(kind) { setLiveEditing(kind, !settings[kind].editing); }
+function finishLiveEdit(kind) { if (settings[kind] && settings[kind].editing) setLiveEditing(kind, false); }
+
+function createMainWindow() {
+  const w = settings.window;
+  mainWindow = new BrowserWindow({
+    width: Math.max(980, Number(w.width) || 1440), height: Math.max(640, Number(w.height) || 900),
+    minWidth: 980, minHeight: 640, show: false, autoHideMenuBar: true,
+    backgroundColor: '#0a0d14', title: 'Aion2 · Mejora', icon: path.join(ASSETS, 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload-main.js'), contextIsolation: true, nodeIntegration: false },
+  });
+  mainWindow.loadURL(`${serverInfo.url}/`);
+  mainWindow.once('ready-to-show', () => { mainWindow.show(); });
+  mainWindow.on('resize', () => {
+    if (!mainWindow || mainWindow.isDestroyed() || mainWindow.isMaximized()) return;
+    const [nw, nh] = mainWindow.getSize();
+    settings.window.width = nw; settings.window.height = nh; saveSettings();
+  });
+  mainWindow.on('close', (ev) => {
+    if (!isQuitting) { ev.preventDefault(); mainWindow.hide(); }
+  });
+  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+}
+
+function showMain() {
+  if (!mainWindow || mainWindow.isDestroyed()) createMainWindow();
+  else { if (mainWindow.isMinimized()) mainWindow.restore(); mainWindow.show(); mainWindow.focus(); }
+}
+
+function toggleOverlay() {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  const visible = overlayWindow.isVisible();
+  if (visible) { overlayWindow.hide(); settings.overlay.visible = false; }
+  else { overlayWindow.showInactive(); settings.overlay.visible = true; }
+  saveSettings(); broadcastState();
+}
+
+function setOverlaySetting(patch) {
+  Object.assign(settings.overlay, patch || {});
+  applyOverlaySettings();
+  saveSettings();
+  if (patch && patch.visible === true && overlayWindow) overlayWindow.showInactive();
+  broadcastState();
+}
+
+function toggleClickThrough() { setOverlaySetting({ clickThrough: !settings.overlay.clickThrough }); }
+function toggleAlwaysOnTop() { setOverlaySetting({ alwaysOnTop: !settings.overlay.alwaysOnTop }); }
+function toggleOpenAtLogin() {
+  settings.openAtLogin = !settings.openAtLogin;
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: settings.openAtLogin,
+      path: process.execPath,
+      args: app.isPackaged ? [] : [app.getAppPath()],
+    });
+  } catch (e) { console.warn('[login]', e.message); }
+  saveSettings(); rebuildTrayMenu();
+}
+
+function rebuildTrayMenu() {
+  if (!tray) return;
+  const o = settings.overlay;
+  const visible = !!(overlayWindow && !overlayWindow.isDestroyed() && overlayWindow.isVisible());
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Abrir panel principal', click: showMain },
+    { label: 'Mostrar overlay', type: 'checkbox', checked: visible, click: toggleOverlay },
+    { label: 'Overlay compacto', type: 'checkbox', checked: !!o.compact, click: () => setOverlaySetting({ compact: !o.compact }) },
+    { type: 'separator' },
+    { label: 'Mini DPS (no clicable)  (Ctrl+Mayús+D)', type: 'checkbox', checked: settings.dps.visible !== false, click: () => toggleLiveWin('dps') },
+    { label: 'Mini solicitudes Party Finder (no clicable)  (Ctrl+Mayús+A)', type: 'checkbox', checked: settings.applicants.visible !== false, click: () => toggleLiveWin('applicants') },
+    { label: settings.dps.editing ? 'Colocando mini DPS… (arrástralo y pulsa Bloquear)' : 'Mover mini DPS…  (Ctrl+Mayús+E)', type: 'checkbox', checked: !!settings.dps.editing, click: () => toggleLiveEdit('dps') },
+    { label: settings.applicants.editing ? 'Colocando mini solicitudes… (arrástralo y pulsa Bloquear)' : 'Mover mini solicitudes…', type: 'checkbox', checked: !!settings.applicants.editing, click: () => toggleLiveEdit('applicants') },
+    { type: 'separator' },
+    { label: 'Bloquear clic en overlay  (Ctrl+Mayús+L)', type: 'checkbox', checked: !!o.clickThrough, click: toggleClickThrough },
+    { label: 'Siempre encima', type: 'checkbox', checked: !!o.alwaysOnTop, click: toggleAlwaysOnTop },
+    { label: 'Iniciar con Windows', type: 'checkbox', checked: !!settings.openAtLogin, click: toggleOpenAtLogin },
+    { type: 'separator' },
+    { label: `Versión ${APP_VERSION}`, enabled: false },
+    { label: 'Salir', click: () => { isQuitting = true; app.quit(); } },
+  ]));
+}
+
+function createTray() {
+  try {
+    const img = nativeImage.createFromPath(path.join(ASSETS, 'icon.png')).resize({ width: 16, height: 16 });
+    tray = new Tray(img);
+    tray.setToolTip('Aion2 · Mejora — overlay');
+    tray.on('click', toggleOverlay);
+    tray.on('double-click', showMain);
+    rebuildTrayMenu();
+  } catch (e) { console.warn('[tray]', e.message); }
+}
+
+// ---------- IPC del overlay ----------
+ipcMain.handle('overlay:get-state', () => overlayState());
+ipcMain.handle('overlay:save-settings', (_ev, patch) => {
+  if (patch && typeof patch === 'object') {
+    const clean = {};
+    for (const k of ['compact', 'autoRefreshMin', 'opacity', 'alwaysOnTop', 'clickThrough', 'width']) {
+      if (k in patch) clean[k] = patch[k];
+    }
+    if ('width' in clean) clean.width = Math.max(340, Math.min(560, Number(clean.width) || 400));
+    if ('autoRefreshMin' in clean) clean.autoRefreshMin = Math.max(1, Math.min(60, Number(clean.autoRefreshMin) || 5));
+    if ('opacity' in clean) clean.opacity = Math.max(0.35, Math.min(1, Number(clean.opacity) || 0.95));
+    setOverlaySetting(clean);
+  }
+  return overlayState();
+});
+ipcMain.handle('overlay:hide', () => {
+  if (overlayWindow && !overlayWindow.isDestroyed()) {
+    overlayWindow.hide(); settings.overlay.visible = false; saveSettings(); broadcastState();
+  }
+});
+ipcMain.handle('overlay:open-main', () => { showMain(); });
+ipcMain.handle('overlay:resize', (_ev, height) => {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return;
+  const width = Math.max(340, Math.min(560, Number(settings.overlay.width) || 400));
+  const h = Math.max(120, Math.min(920, Math.round(Number(height) || 400)));
+  const b = overlayWindow.getBounds();
+  if (b.height !== h || b.width !== width) overlayWindow.setBounds({ x: b.x, y: b.y, width, height: h });
+  settings.overlay.height = h; saveSettings();
+});
+ipcMain.handle('overlay:set-click-through', (_ev, v) => { setOverlaySetting({ clickThrough: !!v }); });
+
+// ---------- IPC de las ventanitas en vivo (DPS y solicitudes) ----------
+ipcMain.handle('livewin:get-state', () => liveWinState());
+ipcMain.handle('livewin:get-opts', (_ev, kind) => ((kind === 'dps' || kind === 'applicants') ? liveWinOpts(kind) : { editing: false, layout: 'vertical' }));
+ipcMain.on('livewin:edit-done', (ev, kind) => {
+  const win = kind === 'dps' ? dpsWindow : applicantsWindow;
+  if (win && !win.isDestroyed() && ev.sender === win.webContents) finishLiveEdit(kind);
+});
+ipcMain.on('livewin:drag', (ev, kind, phase, dx, dy) => {
+  if (kind !== 'dps' && kind !== 'applicants') return;
+  const win = kind === 'dps' ? dpsWindow : applicantsWindow;
+  if (!win || win.isDestroyed() || ev.sender !== win.webContents) return;
+  if (phase === 'start') startLiveDrag(kind);
+  else if (phase === 'move') dragLiveWindow(kind, Number(dx) || 0, Number(dy) || 0);
+  else if (phase === 'end') stopLiveDrag(true);
+});
+ipcMain.handle('livewin:set', (_ev, patch) => {
+  if (patch && typeof patch === 'object') {
+    for (const kind of ['dps', 'applicants']) {
+      const p = patch[kind];
+      if (!p || typeof p !== 'object') continue;
+      const s = settings[kind];
+      const prevLayout = s.layout || 'horizontal';
+      const clean = {};
+      for (const k of ['visible', 'alwaysOnTop']) if (k in p) clean[k] = !!p[k];
+      if ('editing' in p) {
+        if (p.editing) {
+          const other = kind === 'dps' ? 'applicants' : 'dps';
+          if (settings[other].editing) { settings[other].editing = false; applyLiveWindow(other); }
+          clean.visible = true;
+        }
+        clean.editing = !!p.editing;
+      }
+      if ('position' in p) { if (LIVE_POSITIONS.includes(p.position)) clean.position = p.position; }
+      if ('width' in p) clean.width = clamp(Math.round(Number(p.width) || s.width), 300, kind === 'dps' ? 920 : 560);
+      if ('opacity' in p) clean.opacity = clamp(Number(p.opacity) || 0.96, 0.4, 1);
+      if (kind === 'dps' && 'layout' in p && ['horizontal', 'vertical'].includes(p.layout)) clean.layout = p.layout;
+      Object.assign(s, clean);
+      if (kind === 'dps' && 'width' in p && (s.layout || 'horizontal') === 'vertical') s.verticalWidth = s.width;
+      if (clean.position) { s.x = null; s.y = null; }
+      if (kind === 'dps' && clean.layout && clean.layout !== prevLayout) {
+        // Cambio de orientación: se conserva la posición (personalizada incluida) y sólo cambia el formato.
+        s.width = clean.layout === 'vertical' ? clamp(Number(s.verticalWidth) || 340, 300, 920) : 640;
+        if (s.position !== 'custom') { s.x = null; s.y = null; }
+        dpsFitWidth = 0;
+      }
+      applyLiveWindow(kind);
+    }
+    saveSettings();
+    rebuildTrayMenu();
+    broadcastLiveWinState();
+  }
+  return liveWinState();
+});
+ipcMain.on('livewin:resize', (ev, kind, height, width) => {
+  const win = kind === 'dps' ? dpsWindow : applicantsWindow;
+  if (!win || win.isDestroyed() || ev.sender !== win.webContents) return;
+  const h = clamp(Math.ceil(Number(height) || 0), 40, Math.max(60, liveArea().height - 20));
+  const s = settings[kind];
+  if (kind === 'dps') {
+    const fitW = (s.layout || 'horizontal') === 'horizontal' ? clamp(Math.ceil(Number(width) || 0), 0, 920) : 0;
+    if (Math.abs(h - dpsHeight) < 1 && fitW === dpsFitWidth) return;
+    dpsHeight = h; dpsFitWidth = fitW;
+  } else {
+    if (Math.abs(h - applicantsHeight) < 1) return;
+    applicantsHeight = h;
+  }
+  if (s.visible === false) return;
+  applyLiveWindow(kind);
+});
+
+// ---------- ciclo de vida ----------
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    showMain();
+    if (overlayWindow) overlayWindow.showInactive();
+    applyLiveWindow('dps'); applyLiveWindow('applicants');
+  });
+  app.whenReady().then(async () => {
+    try {
+      app.setAppUserModelId('com.aion2mejora.app');
+      loadSettings();
+      await ensureServer();
+      createOverlayWindow();
+      createLiveWindows();
+      createMainWindow();
+      createTray();
+      globalShortcut.register('CommandOrControl+Shift+O', toggleOverlay);
+      globalShortcut.register('CommandOrControl+Shift+L', toggleClickThrough);
+      globalShortcut.register('CommandOrControl+Shift+M', showMain);
+      globalShortcut.register('CommandOrControl+Shift+D', () => toggleLiveWin('dps'));
+      globalShortcut.register('CommandOrControl+Shift+A', () => toggleLiveWin('applicants'));
+      globalShortcut.register('CommandOrControl+Shift+E', () => toggleLiveEdit('dps'));
+      try { screen.on('display-metrics-changed', () => { applyLiveWindow('dps'); applyLiveWindow('applicants'); }); } catch {}
+      try {
+        if (settings.openAtLogin) app.setLoginItemSettings({ openAtLogin: true, path: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()] });
+      } catch {}
+    } catch (e) {
+      console.error('[startup]', e);
+      app.quit();
+    }
+  });
+}
+app.on('window-all-closed', () => { /* la app sigue viva en la bandeja */ });
+app.on('activate', () => showMain());
+app.on('before-quit', () => { isQuitting = true; if (liveDrag) stopLiveDrag(false); });
+app.on('will-quit', () => {
+  try { globalShortcut.unregisterAll(); } catch {}
+  try { if (serverInfo && serverInfo.server) serverInfo.server.close(); } catch {}
+});

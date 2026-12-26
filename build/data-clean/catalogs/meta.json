@@ -1,0 +1,17 @@
+{
+  "generatedAt": 1798106244999,
+  "source": "questlog.gg tRPC (catálogos públicos)",
+  "counts": {
+    "equipmentItems": 4556,
+    "genusSlots": 5,
+    "titles": 1591,
+    "wings": 88,
+    "pets": 221,
+    "monolithLevels": 116,
+    "skinCollections": 9000,
+    "itemSets": 5,
+    "daevanionBoards": 63,
+    "daevanionNodes": 7587,
+    "skills": 363
+  }
+}

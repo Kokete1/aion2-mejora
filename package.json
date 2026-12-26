@@ -1,0 +1,83 @@
+{
+  "name": "aion2-mejora",
+  "version": "1.6.1",
+  "description": "Asesor de mejoras, costes reales con materiales y contenido eficiente (farmeo, mascotas, mazmorras) para Aion 2 Global, con overlay siempre visible, captura propia de Aion 2 (Party Finder y mini DPS) sin depender de Questlog.",
+  "author": "Aion2 Mejora",
+  "private": true,
+  "type": "commonjs",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "overlay": "electron .",
+    "web": "node server.js",
+    "build-seed": "node scripts/build-seed.js",
+    "update-catalogs": "node scripts/update-catalogs.js",
+    "update-database": "node scripts/update-database.js",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "koffi": "3.5.1"
+  },
+  "build": {
+    "appId": "com.aion2mejora.app",
+    "productName": "Aion2 Mejora",
+    "artifactName": "Aion2-Mejora-Setup-${version}.${ext}",
+    "copyright": "Aion2 · Mejora",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "lib/**/*",
+      "public/**/*",
+      "assets/**/*",
+      "server.js",
+      "package.json",
+      "!**/*.map"
+    ],
+    "extraResources": [
+      {
+        "from": "build/data-clean",
+        "to": "data"
+      }
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "node_modules/koffi/**/*",
+      "node_modules/@koromix/**/*"
+    ],
+    "npmRebuild": false,
+    "compression": "normal",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Aion2 Mejora",
+      "uninstallDisplayName": "Aion2 · Mejora",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "include": "build/installer.nsh"
+    }
+  }
+}

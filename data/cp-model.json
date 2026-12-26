@@ -1,0 +1,437 @@
+{
+ "source": "atreia.app — modelo empírico de Poder de Combate (Global)",
+ "fetchedAt": "2026-12-16",
+ "fit": {
+  "n": 9527,
+  "error": 0.0186,
+  "p90": 0.0522,
+  "p95": 0.072,
+  "cv": 0.0188,
+  "at": "2026-11-14",
+  "pull": 0.3
+ },
+ "w": {
+  "atk": 15,
+  "crit": 8,
+  "acc": 6,
+  "critAtk": 6,
+  "pveAtk": 30.3,
+  "pen": 0,
+  "dmg": 352.6,
+  "wdb": 294.3,
+  "cdmg": 231,
+  "front": 232,
+  "cspd": 410,
+  "multi": 116.9,
+  "perf": 82.2,
+  "dbl": 775,
+  "pve": 431.6,
+  "cdr": 567.9,
+  "hp": 0.15,
+  "def": 0.483,
+  "block": 1,
+  "skill": 0.916,
+  "stigma": 1,
+  "exW": 510.7,
+  "exA": 253.9,
+  "exC": 395
+ },
+ "ilMult": 0.08,
+ "ilRef": 2500,
+ "base": {
+  "Assassin": 12865,
+  "Chanter": 11958,
+  "Cleric": 13087,
+  "Gladiator": 11349,
+  "Ranger": 13090,
+  "Sorcerer": 12723,
+  "Spiritmaster": 11642,
+  "Templar": 12026
+ },
+ "levels": {
+  "active": {
+   "per": 100,
+   "to": 20,
+   "at": {
+    "12": 500,
+    "16": 900,
+    "20": 1000
+   },
+   "above": 400
+  },
+  "passive": {
+   "per": 100,
+   "to": 16,
+   "at": {},
+   "above": 200,
+   "cap": 20,
+   "beyond": 400
+  },
+  "stigma": {
+   "per": 100,
+   "to": 25,
+   "at": {
+    "5": 491,
+    "10": 1200,
+    "15": 1900,
+    "20": 2800
+   },
+   "above": 100,
+   "slots": 4
+  }
+ },
+ "confidence": {
+  "atk": "confirmed",
+  "crit": "confirmed",
+  "acc": "confirmed",
+  "critAtk": "confirmed",
+  "pveAtk": "fitted",
+  "pen": "rough",
+  "dmg": "corrected",
+  "wdb": "fitted",
+  "cdmg": "disputed",
+  "front": "disputed",
+  "cspd": "fitted",
+  "multi": "fitted",
+  "perf": "corrected",
+  "dbl": "confirmed",
+  "pve": "corrected",
+  "cdr": "fitted",
+  "hp": "disputed",
+  "def": "corrected",
+  "block": "disputed",
+  "skill": "changes",
+  "stigma": "confirmed",
+  "exW": "fitted",
+  "exA": "fitted",
+  "exC": "fitted"
+ },
+ "own": {
+  "dmgRed": 151,
+  "regen": 19,
+  "mp": 0.27,
+  "frontDef": 0.09,
+  "critDef": 0.09,
+  "backCritRes": 0.48,
+  "move": 100
+ },
+ "ids": {
+  "1": "STR",
+  "2": "DEX",
+  "3": "INT",
+  "4": "CON",
+  "5": "AGI",
+  "6": "WIS",
+  "7": "Justice",
+  "8": "Freedom",
+  "9": "Illusion",
+  "10": "Life",
+  "11": "Time",
+  "13": "Destruction",
+  "14": "Death",
+  "15": "Wisdom",
+  "16": "Destiny",
+  "17": "Space",
+  "19": "FixingDamage",
+  "28": "AmplifyAllDamage",
+  "31": "WeaponDamage",
+  "32": "AmplifyWeaponDamage",
+  "33": "WeaponMinDamage",
+  "38": "CriticalAddDamage",
+  "41": "CriticalDamageDefense",
+  "44": "AmplifyCriticalDamage",
+  "47": "DecreaseCriticalDamage",
+  "50": "BossNpcAddDamage",
+  "52": "Defense",
+  "56": "PvEAddDamage",
+  "57": "PvEDamageDefense",
+  "58": "PvPAddDamage",
+  "61": "PvPDamageDefense",
+  "70": "DecreaseDamage",
+  "74": "DecreaseWeaponDamage",
+  "98": "BackAttackDamage",
+  "99": "BackAttackDefense",
+  "101": "BackAttackCriticalResist",
+  "102": "AmplifyBackAttack",
+  "104": "Accuracy",
+  "110": "PvEAccuracy",
+  "113": "PvPAccuracy",
+  "116": "Evasion",
+  "125": "PvPEvasion",
+  "128": "Critical",
+  "132": "PvPCritical",
+  "133": "CriticalResist",
+  "146": "AdditionalHitRate",
+  "147": "AdditionalHitResistRate",
+  "158": "AbnormalAccuracy",
+  "159": "AbnormalResistance",
+  "193": "HPMax",
+  "194": "HPRegen",
+  "196": "MaxHPRatio",
+  "199": "MPMax",
+  "200": "MPRegen",
+  "205": "MoveSpeed",
+  "215": "CoolTimeDecrease",
+  "235": "AmplifyHpHealGet",
+  "255": "Block",
+  "282": "CombatSpeed",
+  "284": "DefensePierce",
+  "298": "FPMax",
+  "307": "ArmorDefense",
+  "312": "ArmorEvasion",
+  "317": "WeaponFixingDamage",
+  "318": "WeaponAccuracy",
+  "379": "PvEAmplifyDamage",
+  "425": "DamageRatio",
+  "426": "DefenseRatio",
+  "442": "Perfect",
+  "443": "HardHit",
+  "444": "Restoration",
+  "445": "IronWall",
+  "446": "PerfectResist",
+  "447": "HardHitResist",
+  "448": "IgnoreRestoration",
+  "449": "IgnoreIronWall",
+  "520": "BossNpcAmplifyDamage",
+  "521": "BossNpcDecreaseDamage",
+  "569": "PvPBlock",
+  "587": "FrontAttackDamage",
+  "588": "FrontAttackDefense",
+  "589": "AmplifyFrontAttack"
+ },
+ "map": {
+  "WeaponDamage": [
+   "atk",
+   1
+  ],
+  "WeaponFixingDamage": [
+   "atk",
+   1
+  ],
+  "FixingDamage": [
+   "atk",
+   1
+  ],
+  "Critical": [
+   "crit",
+   1
+  ],
+  "Accuracy": [
+   "acc",
+   1
+  ],
+  "WeaponAccuracy": [
+   "acc",
+   1
+  ],
+  "PvEAccuracy": [
+   "acc",
+   1
+  ],
+  "CriticalAddDamage": [
+   "critAtk",
+   1
+  ],
+  "PvEAddDamage": [
+   "pveAtk",
+   1
+  ],
+  "BossNpcAddDamage": [
+   "pveAtk",
+   1
+  ],
+  "DefensePierce": [
+   "pen",
+   1
+  ],
+  "AmplifyAllDamage": [
+   "dmg",
+   100
+  ],
+  "AmplifyWeaponDamage": [
+   "wdb",
+   100
+  ],
+  "AmplifyCriticalDamage": [
+   "cdmg",
+   100
+  ],
+  "AmplifyFrontAttack": [
+   "front",
+   100
+  ],
+  "AmplifyBackAttack": [
+   "front",
+   100
+  ],
+  "CombatSpeed": [
+   "cspd",
+   100
+  ],
+  "AdditionalHitRate": [
+   "multi",
+   100
+  ],
+  "Perfect": [
+   "perf",
+   100
+  ],
+  "HardHit": [
+   "dbl",
+   100
+  ],
+  "PvEAmplifyDamage": [
+   "pve",
+   100
+  ],
+  "CoolTimeDecrease": [
+   "cdr",
+   100
+  ],
+  "HPMax": [
+   "hp",
+   1
+  ],
+  "ArmorDefense": [
+   "def",
+   1
+  ],
+  "Defense": [
+   "def",
+   1
+  ],
+  "PvEDamageDefense": [
+   "def",
+   5
+  ],
+  "Block": [
+   "block",
+   1
+  ],
+  "DecreaseDamage": [
+   "dmgRed",
+   100
+  ],
+  "Restoration": [
+   "regen",
+   100
+  ],
+  "MPMax": [
+   "mp",
+   1
+  ],
+  "FrontAttackDefense": [
+   "frontDef",
+   1
+  ],
+  "CriticalDamageDefense": [
+   "critDef",
+   1
+  ],
+  "BackAttackCriticalResist": [
+   "backCritRes",
+   1
+  ],
+  "MoveSpeed": [
+   "move",
+   100
+  ]
+ },
+ "share": {
+  "DamageRatio": [
+   "atk",
+   0.0001
+  ],
+  "DefenseRatio": [
+   "def",
+   0.0001
+  ],
+  "MaxHPRatio": [
+   "hp",
+   0.0001
+  ],
+  "STR": [
+   "atk",
+   0.001
+  ],
+  "Destruction": [
+   "atk",
+   0.001
+  ],
+  "AGI": [
+   "critacc",
+   0.001
+  ],
+  "Death": [
+   "crit",
+   0.001
+  ],
+  "Freedom": [
+   "acc",
+   0.001
+  ],
+  "CON": [
+   "hp",
+   0.001
+  ],
+  "Life": [
+   "hp",
+   0.001
+  ],
+  "Time": [
+   "cspd",
+   0.1
+  ],
+  "Justice": [
+   "perf",
+   0.1
+  ],
+  "Wisdom": [
+   "dbl",
+   0.1
+  ],
+  "Illusion": [
+   "cdr",
+   0.1
+  ],
+  "BossNpcDecreaseDamage": [
+   "def",
+   0.0001
+  ]
+ },
+ "pct": [
+  "AbnormalAccuracy",
+  "AbnormalResistance",
+  "AdditionalHitRate",
+  "AdditionalHitResistRate",
+  "AmplifyAllDamage",
+  "AmplifyBackAttack",
+  "AmplifyCriticalDamage",
+  "AmplifyFrontAttack",
+  "AmplifyHpHealGet",
+  "AmplifyWeaponDamage",
+  "BossNpcAmplifyDamage",
+  "CombatSpeed",
+  "DamageRatio",
+  "DecreaseCriticalDamage",
+  "DecreaseDamage",
+  "DecreaseShieldBlock",
+  "DecreaseWeaponBlock",
+  "DecreaseWeaponDamage",
+  "DefenseRatio",
+  "HardHit",
+  "HardHitResist",
+  "HpPotionRate",
+  "IgnoreIronWall",
+  "IgnoreRestoration",
+  "IronWall",
+  "MaxHPRatio",
+  "MoveSpeed",
+  "Perfect",
+  "PerfectResist",
+  "PvEAmplifyDamage",
+  "PvEDecreaseDamage",
+  "PvPAmplifyDamage",
+  "Restoration"
+ ]
+}

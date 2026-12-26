@@ -1,0 +1,456 @@
+# Aion2 · Mejora (v1.6.1)
+
+Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.6.1: el instalador comprueba Npcap y ofrece instalarlo si falta
+
+- Durante la instalación, el instalador **comprueba si Npcap ya está instalado** (DLL `wpcap.dll` en `System32`/`SysWOW64`/`Npcap` o registro de Npcap).
+- Si **ya está instalado**, no muestra nada y sigue con la instalación normal.
+- Si **falta**, muestra un aviso explicando que Npcap es necesario para la captura en vivo (Party Finder, solicitudes y Mini DPS) y pregunta **«¿Quieres descargar e instalar Npcap ahora?»**:
+  - **Sí**: descarga el instalador oficial desde `npcap.com` (sin incluirlo en nuestro instalador, respetando su licencia), abre su asistente oficial (pedirá permisos de administrador) y, al terminar, comprueba si Npcap quedó instalado. Si la descarga falla, ofrece abrir `npcap.com` en el navegador.
+  - **No**: continúa la instalación de la app; se puede instalar Npcap más tarde desde `npcap.com`.
+- En instalaciones silenciosas (`/S`) no pregunta ni descarga nada.
+- El instalador resultante es `dist/Aion2-Mejora-Setup-1.6.1.exe`.
+
+## Novedades v1.6.0: instalador para compartir (sin datos personales) y bienvenida en instalaciones nuevas
+
+- **Instalador Windows** (`dist/Aion2-Mejora-Setup-1.6.0.exe`, NSIS x64, instalación por usuario sin permisos de administrador): accesos directos en Escritorio y Menú Inicio, desinstalador y opción de abrir la app al terminar. Al desinstalar **no borra los datos del usuario**.
+- **Distribución limpia, sin datos de nadie**: el instalador NO incluye personajes, equipos guardados, registro de personajes añadidos, personajes ocultos, caché en vivo, cachés de red, ajustes ni rutas/nombres personales. Sólo empaqueta el código, los catálogos públicos, el modelo de CP y una plantilla `seed.json` sin personajes (`characters: {}`).
+- **Datos por usuario**: en la app instalada todo lo que se guarda (personajes analizados, registro, caché en vivo, cachés de red y ajustes) va a `%APPDATA%` (`<userData>\data`, `<userData>\cache` y `aion2-mejora-settings.json`), nunca dentro de la carpeta de instalación (que es de sólo lectura). La plantilla limpia se copia ahí la primera vez y se actualiza con cada versión sin tocar los datos del usuario.
+- **Bienvenida en instalación nueva**: si no hay personajes, la app muestra una pantalla de bienvenida con «Añadir personaje» (búsqueda por nombre/servidor con la API oficial de NC) y explica que la captura puede detectar el personaje automáticamente al entrar en Aion 2. El botón de actualizar queda desactivado mientras no haya personaje.
+- **La captura en vivo (Party Finder y Mini DPS) necesita Npcap** instalado en el equipo (gratuito en npcap.com, modo compatible con WinPcap). Sin Npcap el resto de la app (equipo, mejoras, mercado, contenido) funciona igual.
+- **Verificado con la app instalada desde cero**: instalación silenciosa, arranque con carpeta de usuario vacía (sin personajes ni ajustes), captura Npcap funcionando con `koffi` empaquetado, búsqueda/importación/análisis de un personaje con la API oficial desde la instalación limpia y desinstalación limpia (quita accesos directos y carpeta de instalación). Para regenerar el instalador: `npm run dist` (antes `npm run pack` para probar sin instalador).
+
+## Novedades v1.5.5: controles rápidos del Mini DPS en la barra superior y combates completos sin cortes
+
+- **Nuevos controles rápidos del Mini DPS en el programa principal** (barra superior, visibles en cualquier pestaña mientras uses la app de escritorio):
+  - **Desbloquear movimiento / Bloquear movimiento**: activa o desactiva el modo colocar del Mini DPS sin tener que entrar en la pestaña «En vivo». Desbloqueado, arrastra el Mini DPS desde su barra azul; al bloquearlo vuelve a quedar fijo y no clicable y guarda la posición.
+  - **Horizontal | Vertical**: cambia la orientación del Mini DPS con un clic. Al cambiar de orientación se **conserva la posición** donde lo tengas (también la personalizada) y se recuerda el último ancho usado en vertical.
+- **Corregido que el Mini DPS se reiniciara en mitad de un combate y no mostrara todo el combate**:
+  - Antes, 7 s sin daño contabilizado cerraban el combate: si el jefe entraba en una fase sin daño (invulnerable, mecánica, transición) o había una pausa, el medidor lo daba por terminado y al volver el daño empezaba de cero, perdiendo la parte anterior.
+  - Ahora el combate sigue abierto hasta **25 s sin daño**. A partir de **5 s sin daño** pasa a mostrarse como **«EN PAUSA»** (punto y texto en ámbar, con aviso en la pestaña «En vivo»), pero conserva daño, jugadores y duración; cuando vuelve el daño continúa el **mismo combate** con el total acumulado.
+  - Sólo se cierra el combate (y el siguiente golpe abre uno nuevo) si pasan más de 25 s sin daño, si cambias de zona/teletransportas la entidad propia (`MyCharAppear_NT`, aunque la clave sea la misma) o si cambia la conexión/puerto del servidor (`lock`). Así no se mezclan zonas ni se cortan las fases del jefe.
+  - Los paquetes con marca de tiempo ligeramente anterior (reordenación de red) ya no reinician el combate; se integran en el combate en curso.
+
+## Novedades v1.5.4: DPS de todo el grupo tras teletransportes/cambios de zona y arrastre fiable del HUD
+
+- **Corregido que el Mini DPS sólo mostrara el DPS propio** tras entrar/salir de una mazmorra, teletransportarse o cambiar de zona. El motor en vivo conservaba las claves de entidad de los compañeros de forma frágil: al desaparecer su entidad (`CharDisappear_NT`, p. ej. al salir de rango de visión o en una carga de zona), al cambiar la entidad propia (`MyCharAppear_NT`), al cambiar el puerto de captura o al llegar un `PartyInfo_NT` sin claves se perdía la relación clave → miembro y sus golpes ya no se atribuían.
+  - Ahora las claves de entidad de los miembros del grupo se conservan a través de `CharDisappear_NT`, de los cambios de entidad propia/zona y de los cambios de conexión; se arrastran de un `PartyInfo_NT` al siguiente si el nuevo no trae claves, y `CharAppear_NT`/`PartyInfo_NT`/`PartyUpdateMemberHPMP_NT` las actualizan cuando cambian.
+  - Si un miembro sale del rango de visión y su entidad no está en el mapa, sus golpes se atribuyen igualmente por la clave confirmada del grupo. Las claves viejas se descartan cuando `CharAppear_NT` muestra que pertenecen a otro jugador, para no atribuir daño ajeno.
+  - **Auto-recuperación al reiniciar la app en mitad de una mazmorra**: si la caché guardada ya no tenía las claves de los compañeros, los paquetes periódicos `PartyUpdateMemberHPMP_NT` (que traen clave de entidad y vida máxima) vuelven a enlazar automáticamente cada clave con su miembro cuando la vida máxima lo identifica de forma única; si hay empate (p. ej. dos personajes con la misma vida máxima) no se adivina y se espera a `CharAppear_NT`/`PartyInfo_NT`.
+- **Corregido el arrastre del HUD en modo Mover** (Mini DPS y mini solicitudes):
+  - La barra azul «Arrastra para mover» ya no usa `-webkit-app-region: drag` (poco fiable en ventanas transparentes y que se rompía con los refrescos en vivo): el arrastre es propio. Al pulsar la barra, el renderer captura el puntero (`setPointerCapture`) y envía el desplazamiento del cursor; el proceso principal mueve la ventana con `setPosition` (con límites para no perderla fuera de pantalla) y al soltar se guarda como posición **Personalizada** (`x`/`y`).
+  - La barra de edición y el contenido viven ahora en nodos separados y persistentes: los refrescos del combate (~2/s) actualizan sólo el contenido y no destruyen la barra ni el `pointer capture` mientras arrastras.
+  - Si el contenido cambia de tamaño durante el arrastre (p. ej. empieza un combate), la ventana mantiene su posición actual en vez de volver a la posición guardada. También se detiene el arrastre con seguridad si se suelta el ratón fuera o se pierde el foco.
+
+## Novedades v1.5.3: mini icono de clase en el DPS
+
+- Cada jugador del **Mini DPS horizontal** lleva ahora un **mini icono de clase** (insignia de 14×14 px con el color de su clase y el símbolo correspondiente) delante del nombre, en lugar del punto de color: **Gladiador** (espada), **Templario** (escudo con cruz), **Asesino** (daga), **Explorador** (arco y flecha), **Hechicero** (llama), **Elementalista** (estrella arcana), **Clérigo** (cruz), **Cantor** (nota musical) y **Luchador** (puño).
+- Los iconos son SVG propios incluidos en la app (no dependen de recursos externos ni de Questlog) y se tiñen con el color de clase; también aparecen en la lista **Vertical** y en la tabla **DPS del combate** de la pestaña **En vivo**.
+
+## Novedades v1.5.2: mini DPS compacto al estilo del mini overlay de LOA Logs
+
+- El **Mini DPS horizontal** se rediseña tomando como referencia el mini overlay de **LOA Logs** (`snoww/loa-logs`, ruta `(mini)/mini`: `MiniPlayers` + `MiniEncounterInfo`): **sin tarjeta, sin marco, sin cabecera ni pie**; sólo una tira fina translúcida sobre el juego.
+- **Columnas de jugador** de 112×43 px, centradas y en una fila (hasta 6; si hay más, saltan a otra fila): punto de color de clase + nombre (y «TÚ» en tu columna, nombre en dorado) arriba; abajo el **DPS/s** a la izquierda y el **% de daño** a la derecha, sobre dos barras del color de la clase: fondo al 30 % y barra de daño al 62 % con ancho proporcional al primer jugador (como LOA Logs).
+- Debajo, una **franja de información** centrada de 300×20 px: `● EN COMBATE / ÚLTIMO COMBATE · tiempo · daño total` a la izquierda y el **DPS total** a la derecha.
+- **Ancho automático según el número de jugadores** (ya no ocupa 640 px fijos): 1–2 jugadores ≈ 310 px, 3 ≈ 352 px, 4 ≈ 467 px, 5 ≈ 582 px, 6+ ≈ 697 px; alto ≈ 48 px en espera y ≈ 80 px en combate (antes 640×129). En horizontal desaparece el selector de Ancho (sólo aplica al modo Vertical).
+- La barra azul del modo colocar también es más fina; se mantiene el flujo Mover → arrastrar → Bloquear (no clicable) y la orientación Vertical opcional.
+- La información ampliada (CP, clase, daño, Party Finder) sigue en la pestaña **En vivo**.
+
+## Novedades v1.5.1: mini DPS horizontal y mover ventanitas antes de bloquearlas
+
+### Mini DPS en horizontal
+- El **Mini DPS** pasa a formato **horizontal** por defecto: una tira ancha (640 px, hasta 920 px) y baja (~130 px) con una **columna por jugador**: puesto, punto de color de clase, nombre (con «TÚ» en tu columna), DPS grande, % de participación, CP y daño, y barra horizontal proporcional al daño.
+- En **En vivo → Mini DPS → Orientación** puedes cambiar entre **Horizontal** (tira ancha, por defecto) y **Vertical** (la lista compacta anterior). Al cambiar de orientación se ajusta el ancho (640 / 340 px) y se recoloca en la posición predefinida elegida.
+- La cabecera horizontal muestra estado (EN COMBATE / ÚLTIMO COMBATE), duración, daño total, nº de jugadores y DPS total. Los estados de espera/sin conexión siguen siendo una píldora discreta.
+
+### Mover las ventanitas y luego bloquearlas (no clicables)
+- Cada ventanita (**Mini DPS** y **Mini solicitudes**) tiene un botón **Mover** en **En vivo** y en la bandeja del sistema (**Mover mini DPS…**, atajo `Ctrl+Mayús+E`; **Mover mini solicitudes…**).
+- Al pulsar **Mover**, esa ventanita pasa a **modo colocar**: se puede clicar y enfocar, muestra arriba una **barra azul «Arrastra para mover»** (se arrastra desde ahí con el ratón) y un botón **Bloquear**. Mientras una está en modo colocar, la otra queda bloqueada.
+- Al pulsar **Bloquear** (en la propia ventanita, en `En vivo`, en la bandeja o con `Esc` dentro de la ventanita), vuelve a quedar **fija y no clicable**: `focusable: false` + `setIgnoreMouseEvents(true, { forward: true })`, con los estilos `WS_EX_TRANSPARENT` / `NOACTIVATE` y siempre encima. Los clics vuelven a pasar al juego.
+- La posición arrastrada se guarda automáticamente como **«Personalizada (arrastrada)»** (coordenadas `x`/`y` en `%APPDATA%\aion2-mejora\aion2-mejora-settings.json`), se mantiene al reiniciar y se recoloca dentro de la pantalla si cambia la resolución. Elegir una posición predefinida en el desplegable vuelve a anclarla a esa esquina/lado.
+- El modo colocar **nunca** se queda activo al arrancar la app: siempre se inicia bloqueado.
+
+## Novedades v1.5.0: captura propia de Aion 2 (sin el programa Questlog)
+
+### Captura y protocolo propios
+- La app **ya no usa el puente local de Questlog ni lee sus archivos para el estado en vivo**. Nuevo motor `lib/aionCapture.js` + `lib/aionProtocol.js` + `lib/aionLive.js`:
+  - **Npcap** (vía `koffi`, dependencia nueva del proyecto) abre los adaptadores de red con IPv4 (incluido loopback) y lee en modo no bloqueante el tráfico TCP del servidor de Aion 2 (filtro `tcp and not port 443 and not port 80 and not port 1935`).
+  - Detecta solo el flujo del juego por las firmas continuas del servidor (`0e 00 36` / `06 00 36`), reordena los segmentos TCP por número de secuencia (retransmisiones, huecos, cambio de servidor/puerto) y separa los paquetes del protocolo: marco `varint` + opcode `u16` LE + **bundles LZ4** descomprimidos en JS.
+  - Decodifica los paquetes que necesita (lectores propios verificados byte a byte contra capturas reales): `PartyInfo_NT`, `PartyAddMember_NT`, `PartyReconnectMember_NT`, `PartyUpdateMemberStatus_NT`, `PartyUpdateMemberHPMP_NT`, `PartyNewLeader_NT`, `PartyMemberOffline_NT`, `PartyKickout_NT`, `PartyDisband_NT`, `PartyLeave_RS`; `DungeonRoomInfo_NT`, `DungeonRoomApply_NT`, `DungeonRoomAddMember_NT`, `DungeonRoomReady_NT/RS`, `DungeonRoomApplyCancel_NT`, `DungeonRoomKickout_NT`, `DungeonRoomLeave_RS`; `CharAppear_NT`, `CharDisappear_NT`, `MyCharAppear_NT`; `SkillEffect_NT` y `SkillEffectByAbnormal_NT` (daño y DoT).
+  - Las capturas reales confirman 0 paquetes inexactos en estos lectores; las exclusiones de efectos (curas, barreras, escudos, golpes de aturdimiento…) están en `data/effect-exclusions.json`.
+- **Detección automática de tu personaje**: al entrar/cambiar de zona o iniciar sesión llega `MyCharAppear_NT` con tu nombre, servidor, clase, nivel y GS. La app lo detecta, lo marca como personaje activo y, si aún no está en tu lista, lo **añade y analiza sola con la API oficial de NC** (búsqueda + ficha + equipo; ya no depende de `characters.json` de Questlog). Si lo quitas a propósito, no se vuelve a añadir.
+- **Continuidad**: `data/live-cache.json` guarda tu identidad, grupo y entidades mientras juegas para que, al reiniciar la app a mitad de sesión, siga sabiendo quién eres y quiénes son tus compañeros. Si la app se abre por primera vez ya dentro del juego, la pestaña **En vivo** lo indica: entra o cambia de zona (o únete a un grupo) para sincronizar.
+
+### Party Finder, grupo y DPS con datos propios
+- **Party Finder**: lee la sala (`DungeonRoomInfo_NT`: título, id, líder, miembros con CP/GS/clase/nivel) y las **solicitudes** (`DungeonRoomApply_NT`), así como altas, cancelaciones y estado listo. Si diriges el grupo ves a los solicitantes en directo; si te unes al grupo de otro, ves los miembros. El **equipo de cada solicitante/miembro** se sigue consultando en la **armadura oficial de NC** (`lib/aionArmory.js`, caché 10 min, cola de 2), con iconos, encantamientos, superación, rareza y media; botón **Actualizar equipo**.
+- **Grupo actual** (marcos de grupo): miembros, clase, nivel, GS, CP y vida/MP a partir de `PartyInfo_NT` y actualizaciones de estado/vida.
+- **DPS**: el daño de `SkillEffect_NT` (directo, multi-golpe) y `SkillEffectByAbnormal_NT` (DoT) se atribuye por entidad a **ti y a los miembros de tu grupo** (en solo, solo a ti). El combate empieza con el primer golpe y se cierra tras 7 s sin daño; se conserva el último combate. El mini DPS y la tabla de **En vivo** muestran DPS, daño, %, clase, CP, barras por clase y «TÚ» en tu fila; ventana no clicable igual que la de solicitudes.
+- La pestaña **En vivo** pasa a llamarse **«En vivo · captura propia (sin Questlog)»** y muestra: estado de la captura Npcap (adaptadores/puerto), tu personaje detectado, Party Finder y medidor DPS.
+
+### Independencia de Questlog (programa)
+- Eliminados `lib/questlogBridge.js` y el antiguo `lib/live.js`; el servidor usa `lib/aionLive.js`. Endpoints iguales: `GET /api/live`, `GET /api/live/stream` (SSE), `POST /api/live/armory`; `/api/health` añade `own-capture` e `independent`.
+- Al añadir personajes, `lib/builder.js` busca primero en la **API oficial de NC** y solo usa la búsqueda de Questlog como respaldo si la oficial falla.
+- Los archivos locales del programa Questlog **ya no se leen**: `lib/questlog.js` devuelve datos vacíos (inventario, checklist, runs y loot locales quedan fuera). Los personajes guardados conservan como caché lo que ya tuvieran calculado; los nuevos se analizan con la API oficial de NC y catálogos incluidos. El **mercado** sigue usando los endpoints públicos de Questlog (servicio web, no el programa).
+- **Requisito nuevo**: tener **Npcap** instalado (ya lo instala Questlog; si no, descárgalo gratis en npcap.com en modo compatible con WinPcap). Si falta, la app lo indica en **En vivo** y en el mini DPS.
+
+### Límites conocidos de la captura propia
+- Solo se lee el flujo **S2C por TCP IPv4** (conexión directa o VPN que pase por un adaptador capturable); túneles tipo ExitLag que envuelven los paquetes en otro protocolo aún no se desempaquetan.
+- El daño de **mascotas/invocaciones** que no sean el jugador todavía no se suma al dueño (los actores NPC/invocación se ignoran).
+- Si abres la app por primera vez en mitad de una zona sin datos en caché, tu personaje y el grupo se detectan en la siguiente carga de zona, inicio de sesión o cambio de grupo (los marcos se ven en cuanto llega `PartyInfo_NT`).
+- El DPS cuenta daño directo y DoT de jugadores del grupo; no muestra escudos, absorciones, curas ni mitigación.
+
+## Novedades v1.4.0: Party Finder en vivo, equipo de solicitantes y mini DPS no clicable
+
+> Nota: la v1.4.0 leía estos datos del puente local de Questlog; la v1.5.0 lo sustituye por captura propia. Se conserva esta sección como historial.
+
+### En vivo (nueva pestaña)
+- Nueva pestaña **En vivo** en la app con el estado del **puente local de Questlog** (Party Finder, marcos de grupo y combate) y el control de las dos ventanitas superpuestas.
+- La app se conecta sola al puente OBS local de Questlog (`ws://127.0.0.1:<obs.port>/obs/bridge`, puerto y token leídos de `Questlog/state.json`): se reconecta si Questlog se cierra o reinicia y relee el token si rota. Nuevo motor `lib/questlogBridge.js` + `lib/live.js` y endpoints `GET /api/live`, `GET /api/live/stream` (SSE) y `POST /api/live/armory`.
+- Si no estás dirigiendo ningún grupo de Party Finder, muestra tu **grupo actual** (marcos de grupo de Questlog con clase, nivel, GS y CP).
+
+### Solicitudes del Party Finder (panel + ventanita)
+- Cuando publicas un grupo de **Party Finder**, la app muestra en tiempo real a **quién se está postulando**, en orden de solicitud: nombre, clase, nivel, GS (nivel de equipo), CP, servidor y estado **Listo/Pendiente**, con una barra que compara su CP con el tuyo.
+- **Equipo completo de cada solicitante**: Questlog solo expone clase/nivel/GS/CP del solicitante, así que la app consulta la **armadura oficial de NC** por nombre + servidor (`lib/aionArmory.js`: búsqueda por región del servidor → ficha → `/api/character/equipment`) con caché de 10 min y cola de 2 consultas concurrentes. Muestra las 25-26 piezas con icono, rareza (Común/Raro/Heroico/Único/Épico/Legendario/Especial), nivel de encantamiento (+N) y superación, además de armas, media de encantamiento y título. Si la ficha no existe o la API falla, lo indica y permite **Actualizar equipo**.
+- **Mini solicitudes** (ventanita independiente): aparece automáticamente al recibir solicitudes (o una píldora «Grupo publicado · esperando solicitudes» si diriges un grupo sin solicitudes), se autoajusta en altura, muestra hasta 5 solicitantes con sus iconos de equipo, CP y % respecto a tu CP, y **no se puede clicar** (`focusable: false` + `setIgnoreMouseEvents(true)`, estilos `WS_EX_TRANSPARENT`/`NOACTIVATE`/topmost). Cuando no hay grupo ni solicitudes queda vacía/invisible.
+- Solo se muestran solicitudes cuando **tú diriges** el grupo (Questlog solo las recibe para el líder del Party Finder).
+
+### Mini medidor de DPS (estilo Loa Logs, no clicable)
+- **Mini DPS** (ventanita independiente, siempre encima, sin recibir clics): cabecera con DPS total, duración y daño; filas ordenadas por daño con barra proporcional al primero, color de clase, nombre (tu fila resaltada con «TÚ»), clase, CP, DPS, % de participación y daño; estado EN COMBATE / ÚLTIMO COMBATE y pie con jugadores/en pie.
+- Datos del medidor en vivo de Questlog (`encounter.brief`, cada 0,5 s, `players: 'party'`): incluye a ti y a tu grupo (también en solo), con el mismo criterio de combate que Questlog. Al terminar un combate conserva el **último combate** hasta que empiece otro; cuando no hay combate muestra una píldora discreta «En espera de combate»; sin Questlog avisa y se reconecta.
+- La misma información aparece en la pestaña **En vivo** (DPS del grupo, daño total, duración, tabla por jugador con CP, DPS, % y daño).
+
+### Ventanitas y atajos
+- Las dos ventanitas se controlan desde **En vivo** (visible/oculto, posición, ancho 320–440 px, opacidad) y desde la **bandeja del sistema**; atajos globales: `Ctrl+Mayús+D` mini DPS · `Ctrl+Mayús+A` mini solicitudes. Posiciones: arriba/izquierda/derecha/abajo/centro; se recolocan si cambia la pantalla.
+- Se autoajustan en alto según el contenido y se muestran sin robar foco (`showInactive`), en todos los escritorios y sobre juegos a pantalla completa.
+- **Corrección**: el contexto de CP de `buildOverview` usaba `cp.*` en lugar de `cpWeightsModel.*` y fallaba al refrescar (`[cp context] cp is not defined`); ahora actualiza bien el contexto de CP de personajes locales.
+
+## Novedades v1.3.9: más sistemas cuantificados, Nido del Dramata y aislar sistemas
+
+### Habilidades y estigmas con CP real
+- **Habilidades y estigmas** deja de ser «sin CP cuantificable»: se usan las **tablas de nivel del modelo Global de atreia.app** (peso habilidad 0,916 · estigma 1,0) y el factor de nivel de objeto del personaje.
+- Cuentan las **habilidades activas equipadas**, todas las **pasivas** con nivel ≥2 y los **4 estigmas de mayor nivel** (como el modelo).
+- Muestra el CP actual por tipo (p. ej. un personaje de ejemplo: activas ~27 k, pasivas ~16 k, estigmas ~34 k) y un **margen teórico hasta Nv.20**; las acciones indican el CP del siguiente nivel y el **próximo hito** (Nv.12/16/20 en activas: +500/+900/+1.000; Nv.5/10/15/20 en estigmas: +491/+1.200/+1.900/+2.800).
+- También lista las activas sin equipar, pasivas de utilidad Nv.1 y estigmas fuera del top 4 que no cuentan mientras no entren en él.
+
+### Mascotas (colección)
+- Nuevo sistema **Mascotas (colección)**: cada mascota poseída aporta las estadísticas de su familia (Intelecto, Naturaleza, Feral, Transformación) según su nivel 1-3, con las tablas de mascotas de atreia.app. En personajes importados se usa la colección de la cuenta local de Questlog como referencia.
+- Muestra CP actual por familia, top de mascotas con más CP, margen al nivel 3 y acciones para subir las mascotas con más ganancia (p. ej. un personaje de ejemplo: ~2.092 CP actuales y hasta +2.922 CP al nivel 3).
+
+### Daevanion: tablero de Marchutan
+- Añadido el pool **Cristales de Daevanion: Marchutan** (`season02crystal01`, 232 pts) de la Temporada 2, con su etiqueta y notas (fragmentos en Cuna de la Nada y Nido del Dramata Muerto). Los personajes de ejemplo ya tenían nodos abiertos en ese tablero y ahora su margen se calcula.
+
+### Nido del Dramata Muerto disponible (23 dic 2026)
+- Se eliminó de la lista de contenido futuro: ya entra en tablas, guías y recomendaciones con acceso **Normal 180.000 CP / Hard 220.000 CP**, energía Odyle de 40 E y recompensas actualizadas (`dungeonsDb` refrescado: 247 registros).
+- Se excluye solo su modo Exploración (no existe en Global, solo Normal y Hard), igual que en Cuna de la Nada.
+
+### Aislar sistemas
+- En **Sistemas** hay una barra **«Aislar sistema»** con botones para todos los sistemas y un botón **Aislar** en cada tarjeta: filtra la vista a un único sistema, abre su detalle completo y muestra un aviso con «Ver todos» para volver.
+- Los catálogos se refrescaron de nuevo (112 cartas / 5 sets, 221 mascotas, 63 tableros Daevanion, 247 mazmorras).
+
+## Novedades v1.3.8: asesor de sets de cartas (Arcana) y más recomendaciones
+
+- **Catálogo de arcanas actualizado** desde Questlog: 112 cartas y **5 sets** (antes 40 cartas y 2 sets), incluidos los sets de la Temporada 2: **Obertura del castigo**, **Alma protegida** y **Dedicación indomable**, y la nueva ranura **Balanza (ranura 46)**, que cuenta como pieza del set. También se actualizaron el resto de catálogos (equipo, mascotas, Daevanion…).
+- **Asesor de sets de cartas** en Sistemas → Arcanas y en el Resumen:
+  - Evalúa las **12.500 combinaciones** posibles de 5 cartas principales + Balanza con tu contexto de CP.
+  - Recomienda el **mejor set según tu rol** (DPS / tanque / sanador) combinando CP de cartas + valor de las pasivas condicionales: p. ej. **Obertura del castigo 4 piezas + Alma protegida 2 piezas** (+100 Ataque JcE y +5 % daño a jefes con PV ≥70 %, +5 % Tolerancia al daño JcE, +5 % recuperación).
+  - Muestra los **cambios concretos por ranura** (qué carta cambiar por cuál y cuánto CP gana), el **objetivo al máximo** (mejor grado del catálogo y +5 / nivel máximo de la Balanza), las pasivas activas y una explicación por rol.
+  - Añade alternativas: **máximo CP bruto en cartas** y **opción PvP** (Dedicación indomable 4 piezas + Obertura del castigo 2 piezas).
+- En el **Resumen** hay un panel nuevo **«Recomendaciones de cartas y sistemas»**: set de cartas recomendado para tu personaje + las 4 mejores acciones del resto de sistemas (títulos, líneas de alma, piedras de maná, Daevanion…).
+- Las acciones de cambio de set se integran en el ranking de sistemas y el margen de Arcanas pasa a ser el objetivo del set recomendado (+708 CP, +1.242 CP y +1.640 CP con los datos de ejemplo).
+
+## Novedades v1.3.7: líneas de vinculación (alma) con CP real por línea
+
+- En **Equipo → Ver detalle** de cada pieza aparece el bloque **«Líneas de vinculación (alma)»**: cada línea actual (Precisión, Fuerza, Velocidad de combate %, Amplificación de arma %, Ataque, etc.) con su **CP** o **«Sin CP»**, y la línea añadida (Soul Add) marcada aparte. Se muestra el total de CP de las líneas y cuántas de ellas aportan CP.
+- Estadísticas que el modelo Global de atreia.app **no cuenta** (evasión, regeneración de PV/MP, resistencia crítica, resistencia a estados, ataque/defensa trasera, aumento de curación recibida, etc.) se marcan como **«Sin CP»** en lugar de mezclarse con las que sí dan CP.
+- **Soul Add** ahora desglosa las líneas posibles del objeto: cuántas dan CP y cuántas no, la media estimada entre todas (las que no dan CP cuentan 0) y la media si toca una línea con CP. Ejemplo (daga de ejemplo): 13 de 16 líneas posibles dan CP; media +684 CP, y +842 CP si toca una con CP.
+- Corregido el mapeo de `Block`/`Bloqueo` y añadidas etiquetas en español para las líneas no incluidas en el modelo; el sistema **Líneas de alma (Soul Add)** muestra también el resumen de líneas actuales y las opciones sin CP.
+
+## Novedades v1.3.6: quitar y restaurar personajes
+
+- El botón lateral pasa a **«Añadir / quitar»** y el modal **Añadir o quitar personajes** lista todos tus personajes (locales de Questlog e importados) con una **papelera** para quitarlos de la lista.
+- **Personajes importados (NC):** se eliminan de la lista y se borran sus datos importados guardados; puedes volver a añadirlos cuando quieras.
+- **Personajes locales de Questlog:** no se toca nada de Questlog; se ocultan de la app (archivo `data/hidden-characters.json`) y aparecen en la sección **«Personajes ocultos»** con botón **Restaurar**. Si vuelves a buscarlos y añadirlos, se restauran en vez de duplicarse.
+- Endpoints nuevos: `POST /api/characters/remove` (ahora acepta locales e importados), `POST /api/characters/restore`; `GET /api/characters` devuelve también `hidden`.
+- Si quitas el personaje activo, la app cambia automáticamente al siguiente; si quitas todos, muestra el aviso y permite añadir o restaurar desde el modal.
+
+## Novedades v1.3.5: elegir servidor al añadir personaje
+
+- El modal **Añadir personaje** incluye ahora un selector de **servidor** (además de región y nombre), con la lista oficial de servidores de NC para cada región (Europa 46, NA Este 18, NA Oeste 10, Asia 20, Latinoamérica 12), agrupados en Elyos / Asmodian.
+- Por defecto busca en **Todos los servidores** de la región; si eliges un servidor concreto (p. ej. Kaisinel 1304), la búsqueda se filtra por ese servidor y los resultados indican el filtro aplicado. Al cambiar de región se recarga la lista de servidores.
+- Nuevo endpoint `GET /api/characters/servers?region=…` y filtro `serverId` en `GET /api/characters/search?q=…&region=…&serverId=…` (`lib/nc.js#getServers` con caché de 30 días).
+
+## Novedades v1.3.4: CP realista, energía Odyle y acceso por Poder de Combate
+
+### Modelo de CP reemplazado (atreia.app)
+- El modelo anterior (`E_300k × (CP/300 000)^k` de Atool) sobreestimaba mucho las subidas: en un personaje de ejemplo predecía **+1.240 CP** al ampliar el arma/escudo de Ampliar 4 a 5 cuando el juego dio **+600 CP**.
+- Ahora se usa el **modelo empírico de CP de atreia.app** (Global, ajustado semanalmente sobre 9.527 personajes, error medio 1,86 %; copia del 16-dic-2026 en `data/cp-model.json`, con atribución):
+  - Pesos por punto/por 1 % de cada estadística (ataque 15, crítico 8, acierto 6, daño PvE 30,3, velocidad de combate 410, amp. de daño 352,6, amp. de arma 294,3, PV 0,15, defensa 0,483…).
+  - **Escalado por nivel de objeto**: `Scale = 1 + 0,08 × (IL − 2500) / 1000` (mínimo 0,5). Subir una pieza de IL también sube el CP de todas las estadísticas, habilidades y estigmas: se muestra como línea «Nivel de objeto» en el detalle del paso.
+  - **Factor de ofensiva** `clamp(Ofensiva / 170 000, 0,05–1,5)` para los porcentajes ofensivos (daño, velocidad de combate, daño crítico, PvE, recarga…) y **factor de guardia** `clamp(Guardia / 15 700, 0,05–1,5)` para los defensivos (tolerancia, restauración).
+  - **Líneas «share»** (Might, Destrucción, Precisión, Muerte, Vida, PV %, aumento de ataque/defensa…) se valoran como un % del total correspondiente del personaje.
+  - **Aumentos** (Attack increase, crítico, acierto, PV, defensa) multiplican el valor de cada punto.
+- **Contexto por personaje**:
+  - Personajes locales de Questlog: se usan sus **stats reales del juego** (`characters.json`), como hace atreia.
+  - Personajes importados (solo API de NC): se reconstruye el contexto con equipo actual (stats principales + líneas de alma + piedras de maná), atributos finales del perfil (Might/Precisión/Divinos), nodos Daevanion abiertos y títulos equipados, y se marca como «equipo+sistemas estimado».
+- **Resultado validado**: Un arma/escudo de ejemplo Ampliar 4 → 5 pasa de +1.240 CP a **+600 CP** (el juego dio ~600), desglosado en Ataque +15, Amplificación de daño +1 % y Nivel de objeto +5. El peto épico `Ancient Spirit Breastplate` ahora se muestra como **+20 · Ampliar 1** (antes «+15 · Ampliar 6») con pasos hasta Ampliar 5.
+- **Corrección de piezas Heroicas/Épicas**: el umbral de ampliación usa el `maxEnchantLevel` oficial de cada pieza (Único/Legendario +15; Heroico/Épico +20) en lugar de asumir 15; `maxParam = maxEnchant + maxExceed`, etiquetas `+20 · Ampliar N`, costes de ampliación y cálculo de `amplifyLevel` corregidos.
+
+### Energía Odyle en mazmorras (Temporada 2)
+- Reclamar el cubo de recompensa **gasta Energía Odyle**: 40 E en nivel 45 (Cuna de la Nada, Templo Divino, Ludra y demás), 20 E en Exploración de Krao/Urugugu y 30 E en Templo de Fuego. La energía regenera **+15 cada 3 h = 120 E/día = 840 E/semana**; tope 560 E (840 con membresía). Desde el 16-dic-2026 sin membresía se inyecta 1 vez por cubo; con membresía hasta 2 (80 E).
+- La pestaña **Contenido eficiente** muestra un aviso con tu energía actual (si eres personaje local de Questlog, p. ej. 1.655 E), la regeneración, el tope y las referencias.
+- Las recomendaciones y tablas usan **valor neto** = valor bruto de mercado − coste de oportunidad de la energía (40 E = 100.000 Kinah en el Mercader de la Brisa → **2.500 Kinah/E**), y añaden **avance por día de energía** (3 cubos/día de 40 E), cubos/día, valor neto/día y energía por run/clear. Ya no se recomienda farmear en bucle mazmorras de bajo valor cuyo cubo cuesta más de lo que da (p. ej. Draupnir Fácil queda con valor neto negativo).
+- Los objetivos de mejora muestran la **energía Odyle necesaria**, los **días de regeneración** (descontando tu energía actual) y los días de Kinah; las guías de materiales indican la energía por mazmorra/clear.
+- Se excluye la entrada de **Exploración de Cuna de la Nada** (el cliente coreano la trae, pero Global solo abrió Normal y Hard) y se mantiene el filtro de contenido no disponible.
+
+### Acceso por Poder de Combate (Temporada 2, 16-dic-2026)
+- Las Expediciones y Trascendencia ya no piden nivel de objeto: usan la **tabla oficial de CP** del parche del 16-dic-2026 (p. ej. Cuna de la Nada Normal 180.000 / Hard 220.000; Templo Divino Fases 1-2: 180.000 / 210.000; Deus y Arkanis Fases 1-2: 60.000 / 100.000; Hard de Temporada 1: 120.000; Normal: 40.000–80.000).
+- **Ludra** (Santuario): NC no publicó su CP; se usan referencias de jugadores (~180.000 Normal, ~235.000 Hard) marcadas como «est.» en la interfaz.
+- Los desbloqueos, tablas, guías y recomendaciones usan el CP del personaje y muestran el chip «CP …» con su requisito.
+
+### Fuentes consultadas
+- Modelo CP y datos de stats: `github.com/Exelter/atreia-app` (`cp_data.json`, `CpCalc.cs`, `CpWhole.cs`) y modelo público en vivo `atreia.app/armory/assets/cp-model-data.js?levels=1` (16-dic-2026).
+- Parche oficial Global del 16-dic-2026 (NC): nueva Cuna de la Nada, cambios de Odyle Energy, tabla de CP de acceso, consolidación de recompensas garantizadas, límite de cubos sin reclamar 20.
+- Energía Odyle: guías de Global (aion2dex, aion2.mgn.gg, nerfplz, herom76) contrastadas con el catálogo de Questlog (`odyleCost` por mazmorra).
+
+## Novedades v1.3.3: solo contenido disponible en Global
+
+El catálogo público de Questlog incluye contenido del cliente/coreano que **aún no ha salido en Global**. La app ahora lo excluye de tablas, guías, objetivos, mascotas y recomendaciones para no pedir que se haga algo que no existe todavía (revisado el **16 dic 2026**, inicio de la Temporada 2):
+
+- **Raids disponibles ahora:** solo **Forja Abismal: Ludra** (Fácil/Normal/Hard, semanal).
+- **Excluidas por no disponibles / evento terminado:**
+  - **Cáliz de Muspel** — aún no disponible en Global; prevista para el **27 ene 2027**. Antes aparecía como raid recomendada para un personaje de ejemplo porque su `progressPerRun` (4,9 %) superaba al de Ludra (4,0 %) y su valor por clear es mucho menor (287 K vs 4,38 M). Ahora recomienda **Ludra · Hard**.
+  - **Purificatorio de Erosión** — raid de evento del 25 nov al 15 dic 2026, ya finalizada.
+  - **Nido del Dramata Muerto** (23 dic 2026), **Corredor de la Ilusión** (13 ene 2027), **Isla del Aliento Azul** (20 ene 2027), **Espejo de Deseo Rojo** fases 1-2 (3 feb 2027; fase 3 más adelante), **Templo Divino de Vida Hundido · Fase 3** (más adelante), **Caverna del Cuerno Abismal** y **Ciudadela del Daeva Corrupto** (sin fecha).
+- **Sí disponibles desde hoy (16 dic 2026):** **Cuna de la Nada** y **Templo Divino de Vida Hundido · Fases 1-2** (Temporada 2), además de las expediciones de la Temporada 1. Siguen entrando en tablas y recomendaciones.
+- La tabla de raids muestra ahora solo las 3 dificultades de Ludra (27 mazmorras repetibles + 3 raids tras el filtro) y añade una nota con todo lo excluido y su fecha prevista; la tarjeta de raid semanal y su KPI explican cuando no hay ninguna raid disponible (p. ej. Ludra bloqueada por IL).
+- La lista está en `GLOBAL_RELEASE` (`lib/farm.js`): al salir nuevo contenido basta con quitar su entrada (o cambiar su estado) y reiniciar. Las fechas son las publicadas por NC para Global (calendario de Temporada 2, 11 dic 2026) y pueden cambiar.
+
+## Novedades v1.3.2: zonas por fases y tope real de Daevanion
+
+### Zonas por fases (ya no pone «Hard» donde no lo hay)
+- **Base de Investigación Deus**, **Arkanis Fragmentado**, **Templo Divino de Vida Hundido**, **Espejo de Deseo Rojo** y **Caverna del Cuerno Abismal** no tienen dificultad Fácil/Normal/Hard: el catálogo de Questlog las marca con `stage` (fase) y su `difficulty: hard` no es una dificultad real. Ahora se muestran como **«Fase N»** (p. ej. `Base de Investigación Deus · Fase 2`, `Templo Divino de Vida Hundido · Fase 3`) en recomendaciones, tablas, guías, objetivos y mascotas, y las variantes sin recompensas ya no ensucian la lista.
+- **Requisito IL por fase**: se usa `stageItemLevel` cuando existe (p. ej. Caverna del Cuerno Abismal: Fase 1 IL 3800, Fase 2 IL 4100, Fase 3 IL 4500, Fase 4 IL 4800). Si una fase no trae IL propio, hereda el de la entrada final de su zona (Templo Divino de Vida Hundido IL 2400, Espejo de Deseo Rojo IL 3200).
+- **Catálogo de mazmorras refrescado** con `npm run update-database -- --dungeons --fresh`: 225 registros con recompensas actuales (varias entradas tenían antes tablas genéricas de 72-73 recompensas y ahora traen sus recompensas reales; las entradas de fase sin recompensas quedan fuera de las tablas).
+- El buscador de runs locales asocia las runs de una zona por fases a su ficha (p. ej. las runs de `Base de Investigación Deus` con dificultad «Normal» en Questlog cuentan para su Fase 2) y el clear observado se sigue usando cuando existe.
+
+### Daevanion: no todos los nodos se pueden obtener
+- Los **4 tableros clásicos** (Nezekan, Zikel, Vaizel y Triniel) comparten Cristales de Daevanion. El **máximo obtenible es 416 puntos** (niveles 12-45: 136 · misiones regionales: 58 · mazmorras selladas: 122 · tienda de Pesadilla: 50 · tienda del Festival Shugo: 50), pero **abrirlos enteros cuesta 570**: no se pueden obtener todos los nodos. En un personaje de ejemplo los clásicos ya están a **416/416 (agotados)**: su margen en esos tableros es **0 CP**, no los ~7.500 CP que sumaba antes contar todos los nodos cerrados.
+- **Ariel (PvE)** y **Azphel (PvP)** usan su propia moneda (232 puntos cada uno) y sí se pueden completar; sus puntos no compiten con los clásicos. Un personaje de ejemplo tiene Ariel 180/232 y Azphel 42/232.
+- El **margen de CP** de los tableros clásicos se estima con los puntos que aún quedan: simula abrir nodos desde los abiertos (adyacencia ortogonal, pagando también los nodos de paso) empezando por los de mayor CP por punto. Ya no suma todos los nodos cerrados.
+- Las **acciones recomendadas** solo aparecen en grupos con puntos disponibles y usan nodos frontera ortogonalmente adyacentes a uno abierto. El detalle muestra por tablero los nodos de stats/habilidad cerrados, puntos gastados y puntos restantes de su grupo.
+- Resultado en el Resumen: el potencial total de sistemas baja de ~40.700 CP a ~38.600 CP en un personaje de ejemplo (Daevanion ~5.300 CP: solo Ariel y Azphel; clásicos agotados).
+
+## Cómo abrirla
+
+1. Doble clic en **`Iniciar.bat`**.
+   - Se abre el **overlay** (ventana pequeña, sin bordes, siempre encima, arriba a la derecha) y el **panel principal**.
+   - La app queda en la **bandeja del sistema**: al cerrar el panel, el overlay sigue activo.
+2. Versión solo navegador: **`Iniciar Navegador.bat`** → http://localhost:3210
+
+> **Overlay y pantalla completa:** funciona sobre Aion 2 en **ventana** o **ventana sin bordes** (borderless). En pantalla completa exclusiva el juego puede tapar cualquier overlay de Windows. Usa modo ventana sin bordes.
+
+## Novedades v1.3.1: contenido eficiente, mazmorras repetibles y raids semanales
+
+La pestaña **Contenido eficiente** responde a «¿qué hago ahora para mejorar mi equipo y ganar Kinah?» con datos del catálogo público de Questlog (`dungeon.get`, `item.get`), tus runs locales, tu inventario y el mercado de Kaisinel. **Lo repetible y lo semanal van separados**: las mazmorras en grupo se valoran por hora; las raids de 10 jugadores (Forja Abismal: Ludra, Cáliz de Muspel, Purificatorio de Erosión) son **semanales** y se valoran por clear, porque no se pueden farmear en bucle.
+
+### Recomendaciones principales
+
+- **Mazmorra repetible más rentable por valor/hora**: mazmorra en grupo con mayor valor de mercado esperado por hora (Kinah + Odyles observados en tus runs + objetos comerciables a precio de mercado, multiplicado por las probabilidades del catálogo) y su clear (tu mediana observada o una estimación marcada como tal). Si hay empate, se indica con cuáles.
+- **Mazmorra que más avanza tus mejoras**: % de tus materiales pendientes que cubre cada hora. Los materiales pendientes salen de tus 12 próximas mejoras (materiales y runas consumidas al fallar) más las líneas de alma y el potencial de Abismo.
+- **Raid semanal (no repetible)**: mejor raid desbloqueada por avance y valor **por clear** (p. ej. `Forja Abismal: Ludra · Hard`, ≈ 4,39 M Kinah de valor de mercado por clear y 4,3 % de materiales por clear: 6,5 fragmentos + 0,5 Piedra filosofal). Se indica que es una raid semanal de 10 jugadores y que se hace una vez por reset semanal.
+- **Mascotas, almas y apariencias**: mazmorra con más almas/mascotas por run y mejor drop observado, con el progreso de tu colección (p. ej. 202/216, 93,5 %).
+- **KPIs**: mazmorra repetible más rentable (con Kinah/h, Piedras de mejora/h y fragmentos/h que da), avance en mazmorras/h, raid semanal recomendada (Kinah y % de materiales por clear) y qué da el Despertar garantizado.
+
+### Tus próximas mejoras: cómo conseguir lo que falta
+
+Para cada mejora de tu ranking (Kinah + materiales) se muestra:
+
+- Kinah necesario, el que tienes y cuánto falta, con la mejor mazmorra repetible de Kinah/hora y las horas estimadas.
+- Cada material: cuánto necesitas, cuánto tienes, cuánto falta y en qué se farmea: mejor **mazmorra repetible** (% por run, runs y horas estimadas) y, aparte, **raids semanales** (% por clear, clears y semanas a 1 clear/semana), o si lo cubre tu inventario.
+- Aviso si la mejora destruye la runa al fallar (runas de enfrentamiento).
+
+### Fuentes para tus materiales
+
+Guías por material (ordenadas por lo que más te falta) con:
+
+- **Mazmorras repetibles** donde cae, con probabilidad, cantidad esperada por run, por hora, requisito de nivel de objeto y runs/horas para cubrir lo que falta.
+- **Raids semanales** donde cae, marcadas como «Raid semanal», con probabilidad, cantidad por clear, clears necesarios y **semanas estimadas a 1 clear/semana** (sin horas). Ejemplo: la Piedra filosofal: Revelación cae 1 % en mazmorras Hard (≈ 2.800 runs) y 50 % en Ludra Hard (0,5/clear ≈ 46 semanas).
+- **Recompensa garantizada** en Despertar/Diarias cuando el catálogo no registra probabilidad.
+- **Drops de enemigos y jefes** (nº de enemigos, probabilidad máxima y mejores ejemplos).
+- **Cofres y paquetes** y de dónde salen (misiones, pase Daeva, suministros, logros…). Ejemplo: el Pergamino de mejora de Runa de enfrentamiento sale de «Cofre de runa de enfrentamiento» (8 misiones, 6 pase Daeva) y «Paquete de Runas de enfrentamiento» (108 pase Daeva).
+- **Conversión**: la Piedra de superación (único) se obtiene convirtiendo «Pedazo de Piedra de superación (único)»; el catálogo no publica el ratio, así que las cifras de mazmorra se muestran como referencia 1:1.
+- Misiones, logros, recolección y otras fuentes del catálogo.
+
+### Tablas de contenido: mazmorras repetibles y raids semanales
+
+Dos tablas separadas (53 mazmorras en grupo y 6 raids en el catálogo, más crecimiento, diarias, sellos y despertar):
+
+- **Mazmorras repetibles**, ordenadas por **avance/hora** y luego por valor: Clear (observado/estimado) y runs tuyos; **Valor/hora** y valor/run; **Kinah/hora**; **Materiales/hora** (Piedra de mejora, fragmentos de superación, Piedra filosofal, piedras de maná y de potencial de Abismo); **Avance/hora** (% de tus materiales pendientes que cubre cada hora y qué material aporta); **Botín observado en tus runs** (almas, mascotas y apariencias); requisito de nivel de objeto junto al nombre.
+- **Raids semanales**, ordenadas por **avance/clear** y valor/clear: **Valor/clear** (valor de mercado por clear), **Kinah/clear**, **Materiales/clear**, **Avance/clear**, Clear y botín observado. No se muestran valores por hora para no hacer creer que se pueden repetir. Las raids bloqueadas por nivel de objeto aparecen atenuadas con su IL.
+
+### Diarias y Despertar
+
+Recompensas **garantizadas** por clear (el catálogo no les asigna probabilidad): zonas de Despertar con sus dificultades y recompensas (según el catálogo actual, p. ej. Altar de Pesadilla: 10.500 Piedras de mejora, 21 fragmentos de superación, 30 cofres de mascota de progreso y 15 cofres de vinculación de ascenso; varía con cada parche) y las 3 diarias (10.000 Piedras de mejora, 50 cofres de cristales del Repositorio de Odylium, 500.000 Kinah). El juego puede limitar entradas diarias/semanales.
+
+### Mascotas, almas y apariencias
+
+- Drops observados en **todos los runs de tu cuenta** (cualquier personaje): mazmorras con más almas/mascotas por run, % de runs en los que cae, media por run y por hora. Las raids semanales aparecen marcadas como tales.
+- Top de almas/mascotas/apariencias: si ya la tienes, su familia y la probabilidad del enemigo que la suelta según Questlog DB.
+- Mascotas que te faltan: separa las que tienen fuente de farmeo conocida de las especiales de evento/tienda sin fuente en el catálogo.
+
+### Overlay y resumen
+
+El **Resumen** incluye una tarjeta «Farmeo recomendado» (mazmorra más rentable, mazmorra que más avanza, **raid semanal** y mascotas/almas) y el KPI de mejor mazmorra repetible por valor/hora. El **overlay** muestra la mazmorra repetible más rentable, la de más avance, la raid semanal por clear y el mejor contenido de almas/mascotas.
+
+### Catálogos nuevos y actualización
+
+- `data/catalogs/dungeonsDb.json.gz`: 225 registros (53 mazmorras en grupo, 6 raids, 3 de crecimiento, 3 diarias, 122 sellos, 38 de despertar) con recompensas, probabilidades, jefes, dificultad, `stage`/`stageItemLevel` (fases e IL por fase), miembros, coste de Odyle y `ceiling` (techo de cubos hasta la elección garantizada; **no** es un límite semanal).
+- `data/catalogs/sources.json.gz`: 407 registros de fuentes de obtención (materiales clave, equipo con piedras de maná, arcanas, panteón, objetos de tus runs y los 52 contenedores que los reparten).
+
+```powershell
+npm run update-database                 # actualiza ambos catálogos (incremental)
+npm run update-database -- --fresh      # vuelve a descargar todo
+npm run update-database -- --dungeons   # solo mazmorras
+npm run update-database -- --sources    # solo fuentes
+```
+
+## Novedades v1.2: materiales y todos los sistemas
+
+### Coste real con materiales
+
+Cada paso de mejora usa el **catálogo público de Questlog** (`itemEnchant`, `exceedEnchants`, `surpasses`, `itemSoulAdd`): Kinah directo, **materiales exactos**, probabilidad base, corrección por intento e intentos esperados. Funciona también para **runas, cinturón, amuleto y pulseras** (antes sin coste).
+
+- **Coste total** = Kinah directo + valor de mercado de los materiales comerciables (Piedra de superación, piedras de maná/alma, etc.).
+- Los **materiales ligados** (Piedra de mejora, pergaminos de runa/cinturón/amuleto, piedra de potencial de Abismo, Piedra filosofal) no tienen precio de subasta: se muestra cuántos necesitas y cuántos tienes en tu inventario de Questlog (`tickets.json` + `currencies.json`) sin inventarles precio.
+- El **planificador** tiene la casilla **«Usar mis materiales del inventario»**:
+  - Activada: solo suma al presupuesto el Kinah directo y lo que falte comprar de materiales comerciables; si un material ligado no te alcanza, ese paso no entra en el plan.
+  - Desactivada: valora todos los materiales comerciables a precio de mercado como si los compraras.
+- El ranking usa **Coste total / CP** y **CP por 1M de coste total**; cada fila muestra materiales necesarios y si te alcanza el inventario o cuánto falta comprar.
+
+### Riesgo de rotura y probabilidad de fallo
+
+- **Runas de enfrentamiento (Clash Rune): únicas que se destruyen.** +0→+1 es 100% segura; desde +1→+2 hay **80%** de éxito y baja hasta **10%** en +9→+10, **sin bonificación por fallos**. Si falla, la runa desaparece y pierdes lo invertido. El coste esperado de cada paso ya incluye reconstruir la runa desde +0 tras cada rotura, y se muestra el riesgo: runas adicionales esperadas, runas frescas para alcanzar el nivel, probabilidad de supervivencia y aviso rojo «Se destruye si falla».
+- **Resto del equipo (armas, armadura, accesorios, cinturón, amuleto, pulseras): no se rompe ni baja de nivel.** Hasta +10 es 100%; en +11…+15 el éxito es 65%, 50%, 35%, 25% y 20% y **cada fallo suma +5%** al siguiente intento (máximo 17 intentos en +15). En Ampliar 1…5 el éxito es 66%, 50%, 33%, 25% y 20% y cada fallo suma +5/+4/+3/+2/+1%. Solo se consumen Kinah y materiales; los pasos con riesgo muestran «Fallo X% · no se rompe».
+- El **potencial de Abismo**, las **líneas de alma** y las **arcanas** no tienen fallo aleatorio en el catálogo (100% / coste fijo).
+
+### Sistemas incluidos (pestaña «Sistemas»)
+
+| Sistema | Qué se calcula |
+| --- | --- |
+| **Equipo** | Mejora +1…+15, ampliación (+16…+20), runas, cinturón, amuleto, pulseras, línea de alma adicional (Soul Add) y potencial PvP de Abismo, con materiales exactos. |
+| **Piedras de maná y sagradas** | CP actual de cada piedra, margen hasta el mejor valor de su estadística en grado máximo, huecos vacíos, precios de piedras de maná superiores/abismales en mercado, piedras en inventario. Las piedras sagradas se listan con su efecto (no tienen CP numérico). |
+| **Arcanas y conjuntos** | Nivel de cada carta, CP estimado actual y por nivel restante, y bonus de conjunto activos/siguientes (Vitalidad primordial, Armadura mágica). |
+| **Daevanion** | Nodos abiertos por tablero, CP estimado de nodos abiertos, margen estimado con los puntos que aún se pueden obtener (clásicos: tope 416 de 570 pts necesarios para abrirlos enteros; Ariel y Azphel: 232 pts cada uno), puntos restantes por grupo, nodos frontera ortogonales candidatos y tipos de cristal por tablero. |
+| **Títulos** | CP de los 3 títulos equipados, mejor título poseído por categoría (cambio gratis), colección poseída y CP restante por conseguir. |
+| **Alas** | CP del ala equipada con su nivel, siguiente nivel, mejor ala poseída y colección de alas. |
+| **Genus Insight y mascotas** | CP de cada línea de Genus, margen hasta la mejor opción posible por ranura, progreso de mascotas nivel 3 por familia. |
+| **Líneas de alma (Soul Add)** | Piezas sin línea adicional, coste fijo (1M Kinah + 2× Piedra filosofal) y ganancia media estimada. |
+| **Potencial de Abismo (PvP)** | Pasos de potencial por pieza con Puntos de Abismo + piedra de potencial; CP PvP estimado (aparte, no suma al total). |
+| **Habilidades y estigmas** | Número de habilidades, activas/pasivas/estigmas, equipadas, nivel medio y especializaciones; recomendaciones cualitativas (el CP por nivel no es público). |
+| **Panteón / Monolitos / Colección de apariencias** | Estado (piezas colocadas, tokens, aspectos) y explicación; sin CP cuantificable por falta de mapeo/API pública. |
+
+Cada sistema tiene su tarjeta con CP actual, margen estimado, acciones recomendadas con coste y detalles desplegables. El **Resumen** muestra el potencial total en sistemas y los 5 mayores márgenes; el **overlay** añade una sección «Otros sistemas».
+
+### Catálogos actualizables
+
+Los catálogos compactos están en `data/catalogs/*.json.gz` (equipo, genus, títulos, alas, mascotas, Daevanion, conjuntos, habilidades, monolitos, resumen de apariencias y estadísticas). Para actualizarlos tras un parche:
+
+```powershell
+npm run update-catalogs
+npm run update-database
+```
+
+`update-catalogs` regenera los catálogos de objetos, sistemas y equipo (~30 s). `update-database` actualiza mazmorras, recompensas y fuentes de obtención (ver arriba).
+
+## Actualización de personajes
+
+- **Botón Actualizar**: comprueba si cambió tu equipo (huella de piezas/niveles); si cambió reconstruye el análisis con barra de progreso y si no refresca perfil, precios, monedas e inventario.
+- **Automática**: panel cada 5 minutos; overlay con intervalo configurable (1–30 min).
+- **`npm run build-seed`**: regenera `data/seed.json` de tus personajes locales.
+
+## Añadir otros personajes
+
+- Botón **`+ Añadir`** en la barra lateral → buscar por nombre y región (Europa, NA Este, NA Oeste, Asia, Latinoamérica) → **Añadir y analizar**.
+- Los personajes de Questlog se añaden solos; los importados se guardan en `data/characters/` y `data/custom-characters.json` y se pueden quitar desde el modal.
+- En personajes importados de otras cuentas no hay inventario, checklist, runs ni datos locales de sistemas (títulos poseídos, Genus, alas…); el resto (equipo, costes, maná, arcanas, Daevanion, títulos equipados, PvP) sí funciona con API oficial + catálogos.
+
+## Overlay
+
+- Arrastrable desde la cabecera; se redimensiona solo.
+- Modo compacto, ajustes de opacidad, ancho, auto-actualización, siempre encima y bloquear clic.
+- Atajos: `Ctrl+Mayús+O` mostrar/ocultar · `Ctrl+Mayús+L` bloquear/desbloquear clic · `Ctrl+Mayús+M` panel principal · `Ctrl+Mayús+D` mini DPS · `Ctrl+Mayús+A` mini solicitudes · `Ctrl+Mayús+E` mover/bloquear mini DPS.
+- Bandeja del sistema: abrir panel, mostrar overlay, modo compacto, mini DPS, mini solicitudes, mover mini DPS/solicitudes, bloquear clic, siempre encima, iniciar con Windows, salir.
+
+## Mini ventanitas en vivo (DPS y solicitudes)
+
+- **Mini DPS** (`public/dps.html`) y **Mini solicitudes** (`public/applicants.html`) son ventanas transparentes independientes. **Bloqueadas** (estado normal): `setIgnoreMouseEvents(true, { forward: true })`, `focusable: false`, `alwaysOnTop: 'screen-saver'`, sin tarea: **no reciben clics**, todo pasa al juego. En **modo colocar** (botón Mover / `Ctrl+Mayús+E` / bandeja) se vuelven clicables y enfocables para arrastrarlas desde la barra azul; al pulsar **Bloquear** (o `Esc`) vuelven al estado no clicable. Su contenido se actualiza por SSE (`/api/live/stream`) y la altura se autoajusta por IPC (`livewin:resize`).
+- El **Mini DPS** es horizontal por defecto (tira fina estilo LOA Logs: columnas de 112 px por jugador y **ancho automático** según cuántos haya) con opción Vertical; su posición puede ser predefinida (8 posiciones) o **Personalizada** tras arrastrarlo.
+- Posición, ancho, opacidad y visibilidad se guardan en `%APPDATA%\aion2-mejora\aion2-mejora-settings.json` (claves `dps` y `applicants`).
+- **Requisitos**: **Npcap** instalado (captura de paquetes; si falta, se indica en la pestaña En vivo y en el mini DPS) y conexión a internet para la armadura oficial (equipo de solicitantes y análisis de personajes). No hace falta el programa Questlog.
+- Los datos salen de la **captura propia del tráfico de Aion 2** (Npcap + decodificador propio) y se sirven por SSE (`/api/live/stream`). La altura se autoajusta por IPC (`livewin:resize`).
+
+## De dónde salen los datos
+
+- **Captura propia de Aion 2 (Npcap, sin Questlog)**: tráfico S2C del servidor del juego → `PartyInfo_NT`, paquetes de Party Finder (`DungeonRoom*`), `MyCharAppear_NT`/`CharAppear_NT` y `SkillEffect*` (daño y DoT) → `lib/aionLive.js` construye grupo, solicitudes y DPS. Los hechos de protocolo (marcos varint/LZ4, opcodes y disposición de campos) se contrastaron con la investigación pública del protocolo de Aion 2 (`aion2-protocol-research`, MIT; medidores DPS de la comunidad); la implementación es propia.
+- **Datos locales del programa Questlog: no se usan** (la v1.5.0 dejó de leer `characters.json`, `tickets.json`, `checklist.json`, `runs/`, `loot-sessions/`…). Lo que ya estuviera calculado y guardado dentro de cada personaje se conserva como caché; lo nuevo sale de la API oficial, los catálogos incluidos y la captura propia.
+- **API oficial de NC (Aion 2 Global)**: perfil, equipo, estadísticas reales de cada objeto en cada nivel, detalle Daevanion, búsqueda de personajes y armadura de los solicitantes del Party Finder; también se usa para añadir/analizar automáticamente el personaje detectado en el juego.
+- **Catálogos públicos de Questlog (tRPC)**: objetos y costes, Genus, títulos, alas, mascotas, Daevanion, conjuntos, habilidades, monolitos, apariencias.
+- **Base de datos pública de Questlog (tRPC `database`)**: `dungeon.get` (mazmorras, raids, diarias, despertar: recompensas, probabilidades, jefes), `item.get` (fuentes: drops de enemigos/jefes, mazmorras, misiones, logros, pase Daeva, suministros, cofres, recolección, conversiones).
+- **Runs de Questlog**: clear medio, Odyles y drops observados (almas, mascotas, apariencias por mazmorra y por cuenta).
+- **Mercado Questlog (tRPC)**: listings (todos los precios comerciables) y tipo de cambio del servidor.
+- **Atool**: respaldo de costes si un objeto no estuviera en el catálogo.
+- **Comunidad (CFNBoost, dic. 2026)**: requisitos de nivel de objeto de mazmorras y raids.
+
+### Modelo de CP
+
+```
+E_current = E_300k × (CP_actual / 300 000)^k
+ΔCP = Σ E_current × Δstat
+```
+
+La tabla de pesos sale de Atool; los cambios de stats del equipo son los reales de la API oficial y los de sistemas salen de los catálogos de Questlog. Los stats sin peso público (PvP, algunas resistencias, raciales, etc.) usan pesos aproximados marcados como **estimados**. **No es la fórmula oficial de NC**: sirve para comparar opciones.
+
+### Límites
+
+- Los «márgenes» de sistemas (Genus, maná, títulos…) son techos teóricos (mejor opción/valor posible), no ganancias medias garantizadas.
+- En **Daevanion**, el margen de los 4 tableros clásicos es una estimación con los puntos aún obtenibles (tope 416): no se pueden abrir todos los nodos. El margen de Ariel/Azphel asume que se pueden completar (232 pts cada uno). El orden de apertura simulado (mayor CP por punto primero) no garantiza el óptimo, y los puntos se obtienen de contenido de un solo uso (niveles, misiones regionales, mazmorras selladas y cupos de tienda).
+- Los costes son valores esperados según probabilidades publicadas.
+- El **valor/hora de una mazmorra repetible es una esperanza matemática**: incluye drops raros valiosos (p. ej. alas selladas) que suben la media aunque no caigan en la mayoría de runs; no incluye objetos ligados ni el coste de oportunidad de Odyles. El clear sin runs tuyos es una estimación por tipo de contenido. En las **raids semanales** el mismo cálculo se hace **por clear** (sin multiplicar por horas).
+- El % de **avance/hora** (mazmorras repetibles) o **avance/clear** (raids semanales) se calcula solo sobre los materiales de tus 12 próximas mejoras y sistemas cuantificados; los fragmentos de superación se asumen 1:1 con Piedra de superación porque el juego no publica el ratio de Conversión.
+- Las recompensas de **Despertar y Diarias** figuran como garantizadas porque el catálogo no les asigna probabilidad; el catálogo tampoco publica su frecuencia máxima (diaria/semanal) ni el contenido de los cofres de mascota de progreso.
+- Solo se incluye **contenido disponible en Global** a la fecha de revisión (`GLOBAL_RELEASE` en `lib/farm.js`, 16 dic 2026): Cáliz de Muspel, Nido del Dramata Muerto, Corredor de la Ilusión, Isla del Aliento Azul, Espejo de Deseo Rojo, Templo Divino Fase 3, Caverna del Cuerno Abismal, Ciudadela del Daeva Corrupto y el evento finalizado Purificatorio de Erosión quedan fuera hasta que salgan (o vuelvan). Las fechas de la hoja de ruta pueden cambiar.
+- Las **raids de 10 jugadores disponibles** (Ludra) se tratan como **semanales** y se valoran por clear; las estimaciones de guías asumen **1 clear por semana y raid/dificultad**. El catálogo no publica el número exacto de clears semanales por dificultad ni si las dificultades comparten lockout, así que no se extrapola a por hora. El campo `ceilingCount` del catálogo es el techo de cubos para la elección garantizada, no un límite semanal.
+- Algunos materiales ligados (pergaminos y runas de enfrentamiento) solo tienen fuentes indirectas (cofres, misiones, pase Daeva): se muestran sus cofres y de dónde salen, sin inventar una probabilidad por run.
+- Las **mascotas** faltantes sin fuente en el catálogo (especiales) suelen venir de eventos o tienda; no se estima su coste.
+- Habilidades, Panteón, monolitos y apariencias no tienen CP cuantificable fiable y se muestran como estado.
+- **En vivo (Party Finder y DPS)**: se lee con **captura propia (Npcap)**, sin el programa Questlog; requiere Npcap instalado y Aion 2 en ejecución. Solo se decodifica el flujo del servidor por TCP IPv4 (los túneles tipo ExitLag que envuelven los paquetes aún no se desempaquetan). Las solicitudes del Party Finder solo las recibe el líder del grupo; el equipo se consulta en la armadura pública de NC y puede no estar disponible si el personaje no tiene ficha pública o la API falla. El DPS actual incluye daño directo y DoT de ti y tu grupo, pero no mascotas/invocaciones ni escudos/curaciones. Al abrir la app por primera vez a mitad de zona, tu personaje/grupo se sincronizan en la siguiente carga de zona, inicio de sesión o cambio de grupo. Las ventanitas mini DPS y mini solicitudes están bloqueadas (no reciben clics) por diseño; solo durante el modo colocar (Mover / `Ctrl+Mayús+E`) se pueden clicar para arrastrarlas y se vuelven a bloquear con Bloquear/Esc.
+- En personajes importados (o sin archivos locales de Questlog) no hay inventario local: el planificador valora todos los materiales comerciables a mercado.
+- La app es local y no automatiza nada dentro del juego.
+
+## Estructura
+
+```
+aion2-mejora/
+├─ Iniciar.bat / Iniciar Navegador.bat
+├─ electron/main.js + preload*.js        Ventanas overlay/mini DPS/solicitudes, bandeja, atajos
+├─ server.js                           Servidor HTTP local + API + SSE en vivo
+├─ data/
+│  ├─ seed.json                        Personajes base precalculados
+│  ├─ catalogs/*.json.gz               Catálogos Questlog compactos
+│  ├─ dungeons.json                    Zonas, requisitos y guía semanal
+│  ├─ characters/                      Caché de personajes reconstruidos/importados
+│  └─ custom-characters.json
+├─ lib/
+│  ├─ catalogs.js                      Carga de catálogos
+│  ├─ costModel.js                     Costes esperados + materiales + inventario/mercado
+│  ├─ qlStats.js                       Stats de catálogo → CP
+│  ├─ systems.js                       Análisis de todos los sistemas
+│  ├─ farm.js                          Contenido eficiente: valor/h, avance/h, fuentes, mascotas
+│  ├─ aionCapture.js / aionProtocol.js / aionLive.js  Captura Npcap propia, protocolo Aion 2 y estado en vivo
+│  ├─ aionArmory.js                    Armadura oficial de NC (equipo de solicitantes/miembros)
+│  ├─ builder.js                       Construye/reconstruye personajes
+│  ├─ plan.js / content.js / cp.js / nc.js / market.js / questlog.js / costs.js / util.js
+├─ public/                             Panel (index/app/styles) + overlay (overlay.*) + mini DPS (dps.*) + solicitudes (applicants.*)
+└─ scripts/build-seed.js + update-catalogs.js + update-database.js
+```
