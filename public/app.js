@@ -138,12 +138,13 @@
   const state = {
     chars: [], hiddenChars: [], charKey: null, data: null, view: 'resumen', loading: true, refreshing: false, error: null,
     budget: 10000000, useInventory: true, plan: null, planLoading: false, planErr: null,
-    upgrades: { mode: 'next', sort: 'kinahPerCP', cat: 'all' },
+    upgrades: { mode: 'next', sort: 'kinahPerCP', cat: 'all', runes: false },
     gearFilter: 'all', gearOpen: new Set(), sysFilter: 'all',
     live: null, liveSettings: null, liveStreamOk: false, _liveCtlSig: '', _liveBodyAt: 0,
     job: null, modal: null, _autoTimer: null, _planReq: 0, lastSyncAt: null,
   };
   try { const u = localStorage.getItem('aion2mejora.useInventory'); if (u === '0') state.useInventory = false; } catch {}
+  try { if (localStorage.getItem('aion2mejora.includeRunes') === '1') state.upgrades.runes = true; } catch {}
 
   function storedCharKey() { try { return localStorage.getItem(CHAR_STORE_KEY); } catch { return null; } }
   function persistCharKey(key) { try { localStorage.setItem(CHAR_STORE_KEY, key); } catch {} }
@@ -264,7 +265,8 @@
     try {
       const budget = Math.max(0, Math.floor(Number(state.budget) || 0));
       const inv = state.useInventory ? 1 : 0;
-      const p = await api(`/api/plan?character=${encodeURIComponent(key)}&budget=${budget}&useInventory=${inv}`);
+      const runes = state.upgrades.runes ? 1 : 0;
+      const p = await api(`/api/plan?character=${encodeURIComponent(key)}&budget=${budget}&useInventory=${inv}&runes=${runes}`);
       if (reqId !== state._planReq || key !== state.charKey) return;
       state.plan = p;
       state.planErr = null;
@@ -812,7 +814,7 @@
       <div class="grid-2 section-gap">
         <section class="card">
           <div class="card-head">
-            <div><div class="card-title">${icon('bolt')} Mejores mejoras ahora</div><div class="card-sub">Ordenadas por coste total por CP: Kinah directo + valor de mercado de los materiales comerciables. Solo el siguiente paso de cada pieza.</div></div>
+            <div><div class="card-title">${icon('bolt')} Mejores mejoras ahora</div><div class="card-sub">Ordenadas por coste total por CP: Kinah directo + valor de mercado de los materiales comerciables. Solo el siguiente paso de cada pieza. Las runas de enfrentamiento no entran por defecto: son opcionales, se destruyen al fallar y dependen de pergaminos ligados (actívalas en Mejoras).</div></div>
             <button class="card-link" data-action="goto" data-view="mejoras">Ver todas ${icon('arrow')}</button>
           </div>
           <div class="upgrade-list">${topUpgrades}</div>
@@ -1064,10 +1066,13 @@
   VIEW_RENDER.mejoras = (d) => {
     const c = d.character, u = d.upgrades, res = d.resources;
     const U = state.upgrades;
+    const isRuneOpt = (o) => [23, 24].includes(Number(o.slot)) || String(o.subCategory || '').toLowerCase() === 'rune' || /clash rune|runa de enfrentamiento/i.test(String(o.itemName || ''));
     const modeOptions = [{ id: 'next', label: 'Solo siguiente paso' }, { id: 'all', label: 'Ruta completa' }];
-    const source = U.mode === 'next' ? u.next : u.all;
+    // Las runas de enfrentamiento (destructivas, con pergaminos ligados) son opcionales: fuera del ranking por defecto.
+    const poolAll = (U.mode === 'next' ? u.all.filter(o => o.isNext) : u.all).filter(o => o.costSupported && o.cpDelta > 0);
+    const pool = U.runes ? poolAll : poolAll.filter(o => !isRuneOpt(o));
     const catFilters = [{ id: 'all', label: 'Todo' }, { id: 'weapons', label: 'Armas' }, { id: 'armor', label: 'Armadura' }, { id: 'accessories', label: 'Accesorios' }, { id: 'arcana', label: 'Otros' }];
-    let rows = source.filter(o => o.costSupported && o.cpDelta > 0);
+    let rows = pool;
     if (U.cat !== 'all') rows = rows.filter(o => optCat(o) === U.cat);
     const sorters = {
       kinahPerCP: (a, b) => a.kinahPerCP - b.kinahPerCP || b.cpDelta - a.cpDelta,
@@ -1077,8 +1082,8 @@
     };
     rows.sort(sorters[U.sort] || sorters.kinahPerCP);
     const maxCp = Math.max(1, ...rows.map(r => r.cpDelta));
-    const catCounts = { all: source.filter(o => o.costSupported && o.cpDelta > 0).length };
-    ['weapons', 'armor', 'accessories', 'arcana'].forEach(k => catCounts[k] = source.filter(o => o.costSupported && o.cpDelta > 0 && optCat(o) === k).length);
+    const catCounts = { all: pool.length };
+    ['weapons', 'armor', 'accessories', 'arcana'].forEach(k => catCounts[k] = pool.filter(o => optCat(o) === k).length);
 
     const tableRows = rows.map((o, i) => {
       const bar = Math.max(4, Math.round((o.cpDelta / maxCp) * 100));
@@ -1092,7 +1097,7 @@
         if (m.marketPrice != null) return `<span class="chip tiny gold" title="${esc(m.name)}: tienes ${fmt(have)}, necesitas ${fmt(need)} → comprar ${fmt(need - have)} (~${fmtK((need - have) * m.marketPrice)})">comprar ${fmt(need - have)} ${esc(shortMat(m.name))}</span>`;
         return `<span class="chip tiny red" title="${esc(m.name)}: tienes ${fmt(have)}, necesitas ${fmt(need)}">✗ faltan ${fmt(need - have)} ${esc(shortMat(m.name))}</span>`;
       }).join(' ');
-      const kindChip = o.kind === 'amplify' ? `<span class="chip tiny gold">Ampliar ${o.amplifyLevel}</span>` : `<span class="chip tiny">Mejora +1</span>`;
+      const kindChip = `${isRuneOpt(o) ? '<span class="chip tiny purple" title="Runa de enfrentamiento: opcional, se destruye si falla la mejora y gasta pergaminos ligados">Runa · opcional</span> ' : ''}${o.kind === 'amplify' ? `<span class="chip tiny gold">Ampliar ${o.amplifyLevel}</span>` : `<span class="chip tiny">Mejora +1</span>`}`;
       return `<tr class="${i === 0 ? 'top1' : ''}">
         <td><span class="rank-dot r${i < 3 ? i + 1 : ''}">${i + 1}</span></td>
         <td><div class="cell-item">${itemIcon(o, 'sm')}<div><div class="cell-item-name grade-text g-${esc(o.grade)}">${esc(o.itemName)}</div><div class="cell-item-sub">${esc(o.slotLabel)} · ${esc(o.gradeEs)}</div>${o.diffText ? `<div class="cell-diff">${esc(o.diffText)}</div>` : ''}</div></div></td>
@@ -1135,6 +1140,7 @@
     const invOpt = res.inventoryKnown
       ? `<label class="inv-toggle" title="Descuenta del presupuesto los materiales que ya tienes en Questlog y solo suma lo que tendrías que comprar de materiales comerciables"><input type="checkbox" id="use-inv-toggle" ${state.useInventory ? 'checked' : ''} /> <span>Usar mis materiales del inventario</span></label>`
       : `<span class="chip tiny" title="Los personajes importados no tienen inventario local de Questlog">Inventario local no disponible: se valora todo a mercado</span>`;
+    const runesOpt = `<label class="inv-toggle" title="Las runas de enfrentamiento se destruyen si falla la mejora y gastan Pergamino de mejora de Runa (vinculado): no siempre son una opción. Actívalo para incluirlas en el plan y el ranking."><input type="checkbox" id="plan-runes-toggle" ${U.runes ? 'checked' : ''} /> <span>Incluir runas de enfrentamiento (opcional)</span></label>`;
 
     return `
       <section class="card">
@@ -1149,10 +1155,11 @@
           <div class="plan-stat" title="Kinah directo ${fmt(u.summary.totalPossibleKinah)} + materiales comerciables ${fmt(u.summary.totalMaterialsMarket || 0)}"><div class="l">Coste total potencial</div><div class="v num">${fmtK(u.summary.totalPossibleCost)}</div></div>
         </div>
         <div class="muted" style="font-size:11.5px;margin-top:10px">Kinah directo de todos los pasos: <b>${fmtK(u.summary.totalPossibleKinah)}</b> · materiales comerciables a precio de mercado: <b>${fmtK(u.summary.totalMaterialsMarket || 0)}</b> (los materiales ligados sin mercado no se valoran en Kinah).</div>
+        ${u.summary.runeSteps ? `<div class="note-box" style="margin-top:10px;font-size:11.5px">${icon('alert')} <b>Runas de enfrentamiento (opcionales, fuera de los totales):</b> ${u.summary.runeSteps} paso(s) con coste · <b>+${fmt(u.summary.runePossibleCP)} CP</b> · coste ${fmtK(u.summary.runePossibleCost)} (${fmtK(u.summary.runePossibleKinah)} Kinah directo). Se destruyen si falla la mejora y gastan Pergamino de mejora de Runa (vinculado), así que no siempre son una opción; no entran en recomendaciones, plan ni totales salvo que actives «Incluir runas de enfrentamiento».</div>` : ''}
         ${(u.summary.materialsNeeded || []).length ? `<div class="done-chips" style="margin-top:8px">${u.summary.materialsNeeded.slice(0, 8).map(m => `<span class="chip tiny" title="${esc(m.name)}">${esc(shortMat(m.name))} ×${fmt(Math.round(m.expected))}${m.marketPrice ? ' · ' + fmtK(m.marketPrice) + ' c/u' : ''}</span>`).join('')}</div>` : ''}
       </section>
 
-      <div class="note-box warn section-gap">${icon('alert')} <b>Riesgo de mejora:</b> solo las <b>Runas de enfrentamiento</b> se destruyen si falla la mejora: desde +1→+2 tienen 80% de éxito y baja hasta 10% en +9→+10, <b>sin bonificación por fallos</b>; al fallar la runa desaparece y pierdes lo invertido. Su coste esperado ya incluye reconstruirla desde +0. El resto del equipo (armas, armadura, accesorios, ampliaciones, cinturón, amuleto y pulseras) <b>no se rompe ni baja de nivel</b> al fallar: solo consumes Kinah y materiales, y cada fallo aumenta la probabilidad del siguiente intento (+5% en +11…+15; +5/+4/+3/+2/+1% en Ampliar 1…5).</div>
+      <div class="note-box warn section-gap">${icon('alert')} <b>Riesgo de mejora:</b> solo las <b>Runas de enfrentamiento</b> se destruyen si falla la mejora: desde +1→+2 tienen 80% de éxito y baja hasta 10% en +9→+10, <b>sin bonificación por fallos</b>; al fallar la runa desaparece y pierdes lo invertido. Su coste esperado ya incluye reconstruirla desde +0. El resto del equipo (armas, armadura, accesorios, ampliaciones, cinturón, amuleto y pulseras) <b>no se rompe ni baja de nivel</b> al fallar: solo consumes Kinah y materiales, y cada fallo aumenta la probabilidad del siguiente intento (+5% en +11…+15; +5/+4/+3/+2/+1% en Ampliar 1…5). <b>Las Runas de enfrentamiento son opcionales</b>: no siempre son una opción ni siempre compensa subirlas, así que no se incluyen por defecto en recomendaciones, plan ni totales; activa «Incluir runas de enfrentamiento» para verlas o planificarlas.</div>
 
       <section class="card planner section-gap">
         <div class="card-head">
@@ -1161,7 +1168,7 @@
         <div class="budget-row">
           <div class="budget-field"><label for="budget-input">Presupuesto en Kinah</label><div class="budget-input-wrap"><input id="budget-input" class="input num" type="number" min="0" step="100000" value="${esc(state.budget)}" /></div></div>
           <div class="budget-field"><label>Atajos</label><div class="preset-btns">${presetsHtml}</div></div>
-          <div class="budget-field"><label>Materiales</label>${invOpt}</div>
+          <div class="budget-field"><label>Materiales y runas</label><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${invOpt}${runesOpt}</div></div>
           <button class="btn primary" data-action="plan-run">${icon('bolt')} Calcular plan</button>
         </div>
         ${planHtml}
@@ -1177,6 +1184,7 @@
             <div class="pill-tabs" style="margin:0">${catFilters.map(f => `<button class="pill ${U.cat === f.id ? 'active' : ''}" data-action="upg-cat" data-cat="${f.id}">${f.label}<span class="n">${catCounts[f.id] ?? 0}</span></button>`).join('')}</div>
           </div>
           <div class="controls-group">
+            <label class="inv-toggle" title="Las runas de enfrentamiento se destruyen si falla la mejora y gastan Pergamino de mejora de Runa (vinculado): no siempre son una opción. Márcalo para verlas en el ranking y planificarlas."><input type="checkbox" id="inc-runes-toggle" ${U.runes ? 'checked' : ''} /> <span>Incluir runas de enfrentamiento</span></label>
             <span class="input-label">Ordenar por</span>
             <select id="upg-sort" class="select">
               <option value="kinahPerCP" ${U.sort === 'kinahPerCP' ? 'selected' : ''}>Coste total por CP (menor = mejor)</option>
@@ -1195,7 +1203,7 @@
           </table>
         </div>
         <div class="divider"></div>
-        <div class="note-box">${icon('info')} <b>Cómo leerlo:</b> «Coste total» = Kinah directo + materiales comerciables a precio de mercado (los ligados sin mercado, como piedras de mejora o pergaminos, se muestran pero no se valoran en Kinah). «Coste total / CP» es lo que cuesta cada punto de CP (más bajo, mejor). «CP / 1M» es cuánto CP ganas por cada millón de Kinah de coste total (más alto, mejor). Las chapitas indican si te alcanza el inventario de Questlog o cuánto te faltaría comprar. ${u.summary.unsupportedCount ? `No entran en el ranking ${u.summary.unsupportedCount} pasos sin coste público (por ejemplo: ${esc((u.summary.unsupportedExamples || []).join('; '))}).` : ''}</div>
+        <div class="note-box">${icon('info')} <b>Cómo leerlo:</b> «Coste total» = Kinah directo + materiales comerciables a precio de mercado (los ligados sin mercado, como piedras de mejora o pergaminos, se muestran pero no se valoran en Kinah). «Coste total / CP» es lo que cuesta cada punto de CP (más bajo, mejor). «CP / 1M» es cuánto CP ganas por cada millón de Kinah de coste total (más alto, mejor). Las chapitas indican si te alcanza el inventario de Questlog o cuánto te faltaría comprar. Las <b>runas de enfrentamiento</b> no entran por defecto: son opcionales, se destruyen al fallar y dependen de pergaminos ligados; activa «Incluir runas de enfrentamiento» para verlas o planificarlas. ${u.summary.unsupportedCount ? `No entran en el ranking ${u.summary.unsupportedCount} pasos sin coste público (por ejemplo: ${esc((u.summary.unsupportedExamples || []).join('; '))}).` : ''}</div>
       </section>
     `;
   };
@@ -1841,7 +1849,7 @@
             <div class="status-line"><span class="status-dot ${m.priceSource === 'live' ? '' : 'warn'}"></span><span>Precios Questlog</span><span class="val">${esc(m.priceSource)} · ${fmtAgo(m.updatedAt ? new Date(m.updatedAt).getTime() : 0)}</span></div>
             <div class="status-line"><span class="status-dot ${m.exchange ? '' : 'warn'}"></span><span>Tipo de cambio Kinah/Quna</span><span class="val">${m.exchange?.kinahPerQuna ? fmt(m.exchange.kinahPerQuna) + ' Kinah' : '—'}</span></div>
             <div class="status-line"><span class="status-dot"></span><span>Seed de equipo y costes</span><span class="val">${fmtDate(seed)}</span></div>
-            <div class="status-line"><span class="status-dot"></span><span>Pasos con coste / totales</span><span class="val">${u.summary.totalSteps} / ${u.all.length}</span></div>
+            <div class="status-line"><span class="status-dot"></span><span>Pasos con coste (sin runas) / totales</span><span class="val">${u.summary.totalSteps} / ${u.all.length}</span></div>
             <div class="status-line"><span class="status-dot"></span><span>Versión de la app</span><span class="val">v${esc(d.appVersion || '1.1.0')} · auto-actualización cada 5 min</span></div>
             <div class="divider"></div>
             <div class="card-sub" style="margin-top:0">Pulsa <b>Actualizar</b> para comprobar si cambió tu equipo (se reconstruye solo si detecta cambios) y refrescar perfil, precios y monedas. La app revisa cambios automáticamente cada 5 minutos. Los personajes nuevos se añaden con <b>Añadir</b> en la barra lateral.</div>
@@ -2471,6 +2479,11 @@
     else if (el.id === 'use-inv-toggle') {
       state.useInventory = !!el.checked;
       try { localStorage.setItem('aion2mejora.useInventory', state.useInventory ? '1' : '0'); } catch {}
+      fetchPlan(false);
+    }
+    else if (el.id === 'inc-runes-toggle' || el.id === 'plan-runes-toggle') {
+      state.upgrades.runes = !!el.checked;
+      try { localStorage.setItem('aion2mejora.includeRunes', state.upgrades.runes ? '1' : '0'); } catch {}
       fetchPlan(false);
     }
   });

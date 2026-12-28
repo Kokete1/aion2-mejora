@@ -24,7 +24,7 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.7.2';
+let APP_VERSION = '1.7.3';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -841,7 +841,8 @@ async function handleRequest(req, res) {
         const l = await market.getListings(char.serverId);
         if (l && l.all) priceMap = new Map(Object.entries(l.all).map(([id, v]) => [Number(id), v]));
       } catch {}
-      const result = plan.buildBudgetPlan(char, budget, { priceMap, useInventory });
+      const includeRunes = u.searchParams.get('runes') === '1';
+      const result = plan.buildBudgetPlan(char, budget, { priceMap, useInventory, includeRunes });
       return sendJson(res, 200, { character: key, ...result });
     }
 

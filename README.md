@@ -1,6 +1,15 @@
-# Aion2 · Mejora (v1.7.2)
+# Aion2 · Mejora (v1.7.3)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.7.3: las Runas de enfrentamiento (Clash Rune) son opcionales, no se recomiendan siempre
+
+- **Las runas ya no se recomiendan por defecto**: subir una Runa de enfrentamiento no siempre es una opción (se destruye si falla la mejora, sin bonificación por fallos, y gasta `Pergamino de mejora de Runa de enfrentamiento (vinculado)`). Quedan fuera de:
+  - las **mejores mejoras** del Resumen, la insignia de Mejoras y **el Mini overlay**;
+  - el ranking «Solo siguiente paso», el **planificador por presupuesto** y los **materiales pendientes** de «Fuentes»;
+  - los **totales** de CP potencial, coste y pasos con coste.
+- En **Mejoras CP/Kinah** se muestra aparte el bloque de runas (pasos, CP y coste potencial, con el aviso de destrucción y pergaminos ligados) y hay una casilla **«Incluir runas de enfrentamiento»** (desactivada por defecto, se recuerda) para verlas en el ranking y planificarlas si quieres; en ese caso aparecen marcadas como «Runa · opcional» junto a su riesgo de destrucción.
+- El planificador indica en su nota si las runas quedan fuera o si se han incluido.
 
 ## Novedades v1.7.2: ocultar/mostrar el Mini DPS, nuevo orden del medidor y arreglo de la barra de jefe (Kromede)
 
