@@ -172,7 +172,7 @@ html, body {
 /* ==========================================================================
    v1.5.2 — Mini DPS horizontal estilo Loa Logs: tira fina sin marco y ancho automático
    ========================================================================== */
-.dps-h { display: inline-flex; flex-direction: column; gap: 4px; padding: 0; max-width: 100%; }
+.dps-h { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 0; max-width: 100%; }
 .dps-cols { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; padding: 0; margin: 0 auto; max-width: 696px; }
 .dps-col {
   position: relative; flex: 0 0 112px; width: 112px; height: 43px; min-width: 0; padding: 3px 0 0 0;
@@ -230,3 +230,46 @@ html, body {
 .dps-col-top { height: 17px; gap: 3px; }
 .dps-name .cls-ico { width: 13px; height: 13px; border-radius: 4px; margin-right: 1px; }
 .dps-name .cls-ico svg { width: 9px; height: 9px; }
+
+/* v1.7.0 — barra de vida del jefe y tiempo de rage (estilo Questlog) */
+.dps-boss { display: flex; flex-direction: column; gap: 3px; width: 100%; min-width: 0; margin: 0; }
+.dps-boss-bar {
+  position: relative; display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 7px;
+  border-radius: 4px; overflow: hidden; background: rgba(8, 11, 18, 0.80);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+.dps-boss-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; transition: width 0.35s ease;
+  background: linear-gradient(90deg, rgba(164, 42, 42, 0.94), rgba(224, 86, 79, 0.86));
+}
+.dps-boss-name {
+  position: relative; z-index: 1; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 10.5px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.dps-boss-timer {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0;
+  font-size: 10px; font-weight: 800; color: #ffe1a0; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); white-space: nowrap;
+}
+.dps-boss-timer svg { width: 10px; height: 10px; }
+.dps-boss-pct {
+  position: relative; z-index: 1; flex-shrink: 0; min-width: 38px; text-align: right;
+  font-size: 10.5px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); white-space: nowrap;
+}
+.dps-boss-sub {
+  display: flex; align-items: center; gap: 6px; height: 14px; padding: 0 3px;
+  font-size: 8.5px; font-weight: 700; color: #c3ccda; white-space: nowrap; overflow: hidden;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.dps-boss-hp { flex-shrink: 0; color: #dfe5f0; }
+.dps-boss-kill { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: #aeb8c9; }
+.dps-boss-verdict { flex-shrink: 0; padding: 1px 5px; border-radius: 4px; font-weight: 800; letter-spacing: 0.01em; line-height: 1.35; }
+.dps-boss-verdict.ok { color: #062116; background: linear-gradient(140deg, #6fe6b3, #34c98d); }
+.dps-boss-verdict.bad { color: #fff; background: linear-gradient(140deg, #e0564f, #b63838); }
+.dps-boss.enraged .dps-boss-fill { background: linear-gradient(90deg, rgba(116, 20, 20, 0.96), rgba(255, 92, 66, 0.92)); }
+.dps-boss.enraged .dps-boss-timer { color: #ffb1a8; }
+.dps-boss.dead .dps-boss-fill { background: linear-gradient(90deg, rgba(28, 116, 80, 0.88), rgba(63, 211, 146, 0.78)); }
+.dps-boss.dead .dps-boss-timer { color: #d5f8e8; }
+.dps-boss.dead.enraged .dps-boss-fill { background: linear-gradient(90deg, rgba(158, 104, 26, 0.92), rgba(242, 184, 75, 0.84)); }
+.dps-boss.dead.enraged .dps-boss-timer { color: #241704; }
+.dps-card.vertical .dps-boss { margin: 0 6px 6px 6px; width: auto; }
+.dps-card.vertical .dps-boss-sub { height: 15px; }

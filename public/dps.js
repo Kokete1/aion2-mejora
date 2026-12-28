@@ -47,6 +47,7 @@
     const n = parseInt(m[1], 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   };
   const SVG_SWORDS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 5 5"/><path d="m7 12-4 4"/></svg>';
+  const SVG_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
   const SVG_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
 
   const state = { snap: null, sig: '', connected: false, editing: false, layout: 'horizontal' };
@@ -77,6 +78,62 @@
       <span class="dps-mini-label">DPS</span>
       <span class="dps-mini-text ${offline ? 'offline' : ''}">${esc(offline ? text : 'En espera de combate')}</span>
       <span class="pulse"></span>
+    </div>`;
+  }
+
+  /* ---------- barra de vida del jefe + tiempo de rage (estilo Questlog) ---------- */
+  function bossPct(b) {
+    if (b.hpPercent != null) return Math.max(0, Math.min(100, Number(b.hpPercent)));
+    if (b.hpPct != null) return Math.max(0, Math.min(100, Number(b.hpPct) * 100));
+    return null;
+  }
+  function bossStripHtml(b) {
+    if (!b) return '';
+    const pct = bossPct(b);
+    const pctTxt = pct != null ? pct.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + '%' : '—';
+    const dead = !!b.dead, enraged = !!b.enraged;
+    const hasEnrage = b.enrageSeconds != null && Number(b.enrageSeconds) > 0;
+    const enrIn = b.enrageInSeconds != null ? Math.max(0, Number(b.enrageInSeconds)) : 0;
+    const kill = b.killTimeSeconds != null ? Math.max(0, Number(b.killTimeSeconds)) : null;
+    let fillCls = 'alive', stateCls = '';
+    if (dead) { fillCls = 'dead'; stateCls = enraged ? 'dead enraged' : 'dead'; }
+    else if (enraged) { fillCls = 'enraged'; stateCls = 'enraged'; }
+    else if (hasEnrage && b.willMake === true) stateCls = 'make';
+    else if (hasEnrage && b.willMake === false) stateCls = 'fail';
+    let timerHtml = '', subKill = '', verdict = '', vcls = '';
+    if (dead) {
+      timerHtml = 'DERROTADO';
+      subKill = b.willMake === false ? 'derrotado tras el rage' : 'jefe derrotado';
+      if (b.willMake === true && b.marginSeconds != null) { verdict = `+${fmtTime(b.marginSeconds)}`; vcls = 'ok'; }
+      else if (b.willMake === false) { verdict = 'TARDE'; vcls = 'bad'; }
+    } else if (enraged) {
+      timerHtml = 'ENRAGED'; subKill = 'jefe enfurecido'; verdict = 'NO LLEGAS'; vcls = 'bad';
+    } else {
+      timerHtml = hasEnrage ? `${SVG_CLOCK}<span>${fmtTime(enrIn)}</span>` : '';
+      subKill = kill != null ? `Muere en ${fmtTime(kill)}` : 'Sin DPS al jefe';
+      if (hasEnrage) {
+        if (b.willMake === true) { verdict = b.marginSeconds != null ? `✓ Llegas +${fmtTime(b.marginSeconds)}` : '✓ Llegas'; vcls = 'ok'; }
+        else if (b.willMake === false) { verdict = b.marginSeconds != null ? `✗ No llegas (faltan ${fmtTime(Math.abs(b.marginSeconds))})` : '✗ No llegas'; vcls = 'bad'; }
+      }
+    }
+    const hpTxt = b.hpMax ? `${fmtK(b.hp)} / ${fmtK(b.hpMax)}` : fmtK(b.hp);
+    const tip = [`${b.name}${b.dungeon ? ' · ' + b.dungeon : ''}`, `${fmt(b.hp)} / ${fmt(b.hpMax)} PV (${pctTxt})`, `DPS al jefe: ${fmtK(b.dps)}/s`];
+    if (hasEnrage) tip.push(`Rage: ${fmtTime(enrIn)} restante${b.enrageSeconds ? ' de ' + fmtTime(b.enrageSeconds) : ''}`);
+    if (kill != null) tip.push(`Muere en: ${fmtTime(kill)}`);
+    if (hasEnrage && b.requiredDps) tip.push(`DPS necesario: ${fmtK(b.requiredDps)}/s`);
+    if (hasEnrage && b.dpsGap) tip.push(`Te faltan: ${fmtK(b.dpsGap)}/s`);
+    return `<div class="dps-boss ${fillCls} ${stateCls}" title="${esc(tip.join(' · '))}">
+      <div class="dps-boss-bar">
+        <span class="dps-boss-fill" style="width:${pct != null ? pct : 100}%"></span>
+        <span class="dps-boss-name">${esc(b.name)}</span>
+        <span class="dps-boss-timer num">${timerHtml}</span>
+        <span class="dps-boss-pct num">${pctTxt}</span>
+      </div>
+      <div class="dps-boss-sub">
+        <span class="dps-boss-hp num">${hpTxt}</span>
+        <span class="dps-boss-kill">${subKill}</span>
+        ${verdict ? `<span class="dps-boss-verdict ${vcls}">${verdict}</span>` : ''}
+      </div>
     </div>`;
   }
 
@@ -123,6 +180,7 @@
           <div class="dps-sub num"><b>${fmtTime(f.durationSeconds)}</b> · <b>${fmtK(f.damage)}</b> daño</div>
         </div>
       </div>
+      ${f.boss ? bossStripHtml(f.boss) : ''}
       <div class="dps-rows">${rows || '<div class="dps-empty">Sin participantes registrados</div>'}</div>
       <div class="dps-foot">
         <span><b>${parts.length}</b> jugador${parts.length === 1 ? '' : 'es'}</span>
@@ -133,11 +191,11 @@
   }
 
   /* ---------- diseño horizontal estilo Loa Logs: tira fina, sin marco, ancho automático ---------- */
-  const COL_W = 112, COL_GAP = 3, INFO_W = 300;
-  function horizontalWidthFor(count) {
+  const COL_W = 112, COL_GAP = 3, INFO_W = 300, BOSS_MIN_W = 360;
+  function horizontalWidthFor(count, hasBoss = false) {
     const n = Math.min(Math.max(1, count), 6);
     const colsW = n * COL_W + (n - 1) * COL_GAP;
-    return Math.max(INFO_W, colsW) + 10; // + margen raíz (4px a cada lado) y 2 de holgura
+    return Math.max(hasBoss ? BOSS_MIN_W : INFO_W, colsW) + 10; // + margen raíz (4px a cada lado) y 2 de holgura
   }
   function fightHorizontalHtml(f) {
     const active = !!f.active && !f.ended;
@@ -166,6 +224,7 @@
     const stateTxt = active ? (paused ? 'EN PAUSA' : 'EN COMBATE') : 'ÚLTIMO COMBATE';
     const stateCls = active ? (paused ? 'paused' : 'live') : 'ended';
     return `<div class="dps-h">
+      ${f.boss ? bossStripHtml(f.boss) : ''}
       <div class="dps-cols">${cols || '<div class="dps-empty">Sin participantes registrados</div>'}</div>
       <div class="dps-hinfo ${stateCls}"${paused ? ' title="Sin daño reciente: el combate sigue abierto y se reanudará con el próximo golpe (se cierra tras 25 s sin daño)"' : ''}>
         <span class="hi-left"><i class="dot"></i><b>${stateTxt}</b> · ${fmtTime(f.durationSeconds)} · ${fmtK(f.damage)}</span>
@@ -179,7 +238,8 @@
     if (!b.connected) return 'offline:' + (b.status || '');
     const f = snap.fight;
     if (!f) return 'idle';
-    return ['fight', f.active ? 1 : 0, f.ended ? 1 : 0, f.paused ? 1 : 0, f.durationSeconds, f.damage, Math.round(f.dps || 0),
+    const bs = f.boss ? ['boss', f.boss.name, f.boss.npcId || 0, Math.round(Number(f.boss.hp) || 0), Math.round(Number(f.boss.hpMax) || 0), f.boss.enrageInSeconds != null ? Math.round(Number(f.boss.enrageInSeconds)) : -1, f.boss.killTimeSeconds != null ? Math.round(Number(f.boss.killTimeSeconds)) : -1, f.boss.willMake === true ? 1 : f.boss.willMake === false ? 0 : 2, f.boss.enraged ? 1 : 0, f.boss.dead ? 1 : 0, f.boss.status || '', Math.round(Number(f.boss.damage) || 0)].join(':') : '';
+    return ['fight', f.active ? 1 : 0, f.ended ? 1 : 0, f.paused ? 1 : 0, f.durationSeconds, f.damage, Math.round(f.dps || 0), bs,
       (f.participants || []).map((p) => `${p.entity}:${p.damage}:${Math.round(p.dps || 0)}:${p.dead ? 1 : 0}:${p.combatPower}`).join('|')].join(';');
   }
 
@@ -190,7 +250,7 @@
     let w = 0;
     if (state.layout === 'horizontal') {
       const b = state.snap && state.snap.bridge; const f = state.snap && state.snap.fight;
-      w = (b && b.connected && f) ? horizontalWidthFor((f.participants || []).length) : (INFO_W + 10);
+      w = (b && b.connected && f) ? horizontalWidthFor((f.participants || []).length, !!f.boss) : (INFO_W + 10);
     }
     if (window.liveWindow && typeof window.liveWindow.resize === 'function') {
       try { window.liveWindow.resize(h, w); } catch {}

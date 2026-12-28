@@ -1,6 +1,18 @@
-# Aion2 · Mejora (v1.6.1)
+# Aion2 · Mejora (v1.7.0)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.7.0: barra de vida del jefe y tiempo de rage (¿llegamos con este DPS?), estilo Questlog
+
+- **Barra de vida del jefe en tiempo real** (en el **Mini DPS** horizontal y vertical y en la tarjeta **DPS del combate** de «En vivo»): nombre del jefe, mazmorra, vida actual / máxima, porcentaje y barra rellena según la vida restante, con el mismo lenguaje visual que el medidor de Questlog (barra roja, porcentaje grande a la derecha y aviso de estado).
+- **Tiempo de rage (Frenzy / enrage) y veredicto con el DPS actual**:
+  - Cuenta atrás del rage desde el primer golpe al jefe (`Rage en 04:17`), tiempo estimado de muerte con el DPS actual al jefe (`Muere en 00:49`), y veredicto claro: **«✓ Llegas antes del rage (+03:27)»** en verde o **«✗ No llegas con este DPS (faltan 00:32)»** en rojo.
+  - En «En vivo» se muestra además el **DPS necesario** para matarlo antes del rage y cuánto DPS falta (`DPS necesario 48,2 K/s · te faltan 25,2 K/s`). Al agotarse el tiempo sin morir pasa a **ENRAGED · el jefe se ha enfurecido**; al morir pasa a **DERROTADO** (indicando si fue antes o después del rage).
+- **Datos propios, sin depender de Questlog en ejecución**:
+  - La vida del jefe se lee de los paquetes del juego con decodificación propia: `Spawn_NT` (`0x3641`: NPC, vida y vida máxima al aparecer) y `Gauges_NT` (`0x8D00`: cambios de vida del jefe); si aún no llegó ningún `Gauges_NT`, se estima con la vida del spawn menos el daño del grupo al jefe.
+  - `data/bosses.json` incluye 342 variantes de NPC de los 19 jefes finales de mazmorra y jefes intermedios (Global, dic 2026), con 89 variantes con tiempo de Frenzy según dificultad (p. ej. Conquest 5:00 / Hard 4:00, Ludra 10:00, Corroded/Chalice 8:00). Se identifica al jefe por el **ID de NPC de la variante** que llega en `Spawn_NT`, así que el tiempo de rage se ajusta a la dificultad (Exploration sin rage, Conquest 5:00, Hard 4:00…).
+  - El daño al jefe y su DPS se calculan sólo con los golpes del grupo al objetivo jefe (no cuentan adds). Si el jefe muere y se golpea a otro jefe, la barra cambia al nuevo jefe y su rage empieza en su primer golpe. Al cambiar de zona/teletransportarse se limpian los NPC de la zona anterior.
+- **Tamaño**: en el Mini DPS horizontal, mientras hay jefe la ventana pasa a 370 px de ancho mínimo (o el ancho de las columnas si hay más jugadores) y crece en alto (~120 px); sin jefe vuelve a su tamaño compacto LOA Logs.
 
 ## Novedades v1.6.1: el instalador comprueba Npcap y ofrece instalarlo si falta
 

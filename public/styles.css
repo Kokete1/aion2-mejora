@@ -869,3 +869,31 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .welcome-item span { font-size: 11.5px; line-height: 1.5; color: var(--muted); }
 .welcome-foot { margin: 18px 0 0; font-size: 11px; color: var(--muted-2); }
 @media (max-width: 1100px) { .welcome-grid { grid-template-columns: 1fr; } }
+
+/* v1.7.0 — barra de vida del jefe y tiempo de rage (estilo Questlog) */
+.live-boss { margin: 0 0 14px; padding: 0; border-radius: 12px; overflow: hidden; border: 1px solid rgba(224, 86, 79, 0.30); background: rgba(8, 11, 18, 0.55); }
+.live-boss-bar { position: relative; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; overflow: hidden; }
+.live-boss-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, rgba(164, 42, 42, 0.88), rgba(224, 86, 79, 0.78)); transition: width 0.35s ease; }
+.live-boss-name { position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7); }
+.live-boss-name small { font-size: 10.5px; font-weight: 700; color: rgba(255, 255, 255, 0.72); }
+.live-boss-timer { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; font-size: 13px; font-weight: 800; color: #ffe1a0; white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+.live-boss-timer svg { width: 14px; height: 14px; }
+.live-boss-pct { position: relative; z-index: 1; flex-shrink: 0; min-width: 58px; text-align: right; font-size: 16px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75); }
+.live-boss-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding: 9px 13px 10px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.live-boss-hp { color: #e6ebf4; }
+.live-boss-kill { color: var(--muted); }
+.live-boss-verdict { margin-left: auto; padding: 3px 9px; border-radius: 7px; font-weight: 800; font-size: 11.5px; white-space: nowrap; }
+.live-boss-verdict.ok { color: #062116; background: linear-gradient(140deg, #6fe6b3, #34c98d); }
+.live-boss-verdict.bad { color: #fff; background: linear-gradient(140deg, #e0564f, #b63838); }
+.live-boss-verdict.warn { color: #241704; background: linear-gradient(140deg, #ffd67d, #e7a32a); }
+.live-boss-verdict.none { color: var(--muted); background: rgba(255, 255, 255, 0.06); }
+.live-boss-detail { padding: 7px 13px 9px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 11.5px; font-weight: 600; color: #c9d3e2; background: rgba(0, 0, 0, 0.14); }
+.live-boss.enraged { border-color: rgba(255, 92, 66, 0.65); }
+.live-boss.enraged .live-boss-fill { background: linear-gradient(90deg, rgba(116, 20, 20, 0.95), rgba(255, 92, 66, 0.88)); }
+.live-boss.enraged .live-boss-timer { color: #ffb1a8; }
+.live-boss.dead { border-color: rgba(63, 211, 146, 0.35); }
+.live-boss.dead .live-boss-fill { background: linear-gradient(90deg, rgba(28, 116, 80, 0.86), rgba(63, 211, 146, 0.72)); }
+.live-boss.dead .live-boss-timer { color: #d5f8e8; }
+.live-boss.dead:has(.live-boss-verdict.warn) { border-color: rgba(242, 184, 75, 0.4); }
+.live-boss.dead:has(.live-boss-verdict.warn) .live-boss-fill { background: linear-gradient(90deg, rgba(158, 104, 26, 0.9), rgba(242, 184, 75, 0.8)); }
+.live-boss.dead:has(.live-boss-verdict.warn) .live-boss-timer { color: #241704; }
