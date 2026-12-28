@@ -24,7 +24,7 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.7.3';
+let APP_VERSION = '1.7.4';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -647,6 +647,12 @@ async function handleRequest(req, res) {
     }
 
     if (p === '/api/live' && method === 'GET') return sendJson(res, 200, liveSnapshot());
+    if (p === '/api/live/debug' && method === 'GET') {
+      let capture = {};
+      try { if (liveCtl && liveCtl.capture && typeof liveCtl.capture.debugStats === 'function') capture = liveCtl.capture.debugStats(); } catch {}
+      const live = liveCtl && typeof liveCtl.debugInfo === 'function' ? liveCtl.debugInfo() : null;
+      return sendJson(res, 200, { capture, live });
+    }
 
     if (p === '/api/live/stream' && method === 'GET') {
       res.writeHead(200, {

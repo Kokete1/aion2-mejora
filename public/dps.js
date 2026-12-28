@@ -90,7 +90,8 @@
   function bossStripHtml(b) {
     if (!b) return '';
     const pct = bossPct(b);
-    const pctTxt = pct != null ? pct.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + '%' : '—';
+    const est = !!b.hpMaxEstimated; // vida máxima estimada (no llegó el Spawn_NT del jefe; se usa primera vida vista / vida + daño)
+    const pctTxt = pct != null ? `${est ? '~' : ''}${pct.toLocaleString('es-ES', { maximumFractionDigits: 1 })}%` : '—';
     const dead = !!b.dead, enraged = !!b.enraged;
     const hasEnrage = b.enrageSeconds != null && Number(b.enrageSeconds) > 0;
     const enrIn = b.enrageInSeconds != null ? Math.max(0, Number(b.enrageInSeconds)) : 0;
@@ -116,8 +117,9 @@
         else if (b.willMake === false) { verdict = b.marginSeconds != null ? `✗ No llegas (faltan ${fmtTime(Math.abs(b.marginSeconds))})` : '✗ No llegas'; vcls = 'bad'; }
       }
     }
-    const hpTxt = b.hpMax ? `${fmtK(b.hp)} / ${fmtK(b.hpMax)}` : fmtK(b.hp);
-    const tip = [`${b.name}${b.dungeon ? ' · ' + b.dungeon : ''}`, `${fmt(b.hp)} / ${fmt(b.hpMax)} PV (${pctTxt})`, `DPS al jefe: ${fmtK(b.dps)}/s`];
+    const hpTxt = b.hpMax ? `${fmtK(b.hp)} / ${est ? '~' : ''}${fmtK(b.hpMax)}` : fmtK(b.hp);
+    const tip = [`${b.name}${b.dungeon ? ' · ' + b.dungeon : ''}`, `${fmt(b.hp)} / ${est ? '~' : ''}${fmt(b.hpMax)} PV (${pctTxt})`, `DPS al jefe: ${fmtK(b.dps)}/s`];
+    if (est) tip.push('Vida máxima estimada: el spawn del jefe no llegó a la captura');
     if (hasEnrage) tip.push(`Rage: ${fmtTime(enrIn)} restante${b.enrageSeconds ? ' de ' + fmtTime(b.enrageSeconds) : ''}`);
     if (kill != null) tip.push(`Muere en: ${fmtTime(kill)}`);
     if (hasEnrage && b.requiredDps) tip.push(`DPS necesario: ${fmtK(b.requiredDps)}/s`);
@@ -238,7 +240,7 @@
     if (!b.connected) return 'offline:' + (b.status || '');
     const f = snap.fight;
     if (!f) return 'idle';
-    const bs = f.boss ? ['boss', f.boss.name, f.boss.npcId || 0, Math.round(Number(f.boss.hp) || 0), Math.round(Number(f.boss.hpMax) || 0), f.boss.enrageInSeconds != null ? Math.round(Number(f.boss.enrageInSeconds)) : -1, f.boss.killTimeSeconds != null ? Math.round(Number(f.boss.killTimeSeconds)) : -1, f.boss.willMake === true ? 1 : f.boss.willMake === false ? 0 : 2, f.boss.enraged ? 1 : 0, f.boss.dead ? 1 : 0, f.boss.status || '', Math.round(Number(f.boss.damage) || 0)].join(':') : '';
+    const bs = f.boss ? ['boss', f.boss.name, f.boss.npcId || 0, Math.round(Number(f.boss.hp) || 0), Math.round(Number(f.boss.hpMax) || 0), f.boss.hpMaxEstimated ? 1 : 0, f.boss.enrageInSeconds != null ? Math.round(Number(f.boss.enrageInSeconds)) : -1, f.boss.killTimeSeconds != null ? Math.round(Number(f.boss.killTimeSeconds)) : -1, f.boss.willMake === true ? 1 : f.boss.willMake === false ? 0 : 2, f.boss.enraged ? 1 : 0, f.boss.dead ? 1 : 0, f.boss.status || '', Math.round(Number(f.boss.damage) || 0)].join(':') : '';
     return ['fight', f.active ? 1 : 0, f.ended ? 1 : 0, f.paused ? 1 : 0, f.durationSeconds, f.damage, Math.round(f.dps || 0), bs,
       (f.participants || []).map((p) => `${p.entity}:${p.damage}:${Math.round(p.dps || 0)}:${p.dead ? 1 : 0}:${p.combatPower}`).join('|')].join(';');
   }

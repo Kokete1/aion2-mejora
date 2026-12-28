@@ -1,6 +1,13 @@
-# Aion2 · Mejora (v1.7.3)
+# Aion2 · Mejora (v1.7.4)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.7.4: barra de jefe con vida estimada si no llega el `Spawn_NT` y jefes persistentes entre reinicios
+
+- **La barra del jefe ya baja y muestra vida aunque no se conozca su vida máxima**: si el jefe se detecta solo por sus `Gauges_NT` (por ejemplo, la app se abrió con el jefe ya delante y su `Spawn_NT` no llegó), se estima la vida máxima con la primera vida vista o con `vida actual + daño recibido` (máximo histórico, para que la barra no repunte). El porcentaje y el total se muestran con `~` (`~53,6%`, `11,53 M / ~15,04 M`), la barra rellena disminuye con la vida y el tiempo de muerte sigue funcionando.
+- **Jefes persistentes entre reinicios**: los jefes identificados (nombre, NPC, vida máxima, rage) se guardan hasta 1 hora en `live-cache.json` y se restauran al abrir la app; se limpian al cambiar de zona/puerto. Si reinicias la app dentro de la mazmorra, el siguiente pull conserva la barra real de Kromede (nombre, %, rage y vida máxima) aunque no vuelva a llegar su `Spawn_NT`.
+- **Diagnóstico**: `GET /api/live/debug` devuelve los últimos `Spawn_NT` decodificados, jefes conocidos, objetivos del combate y estadísticas de captura para comprobar qué llegó.
+- Se mantiene el lector de `Spawn_NT` para los formatos antiguo y 2.0.16 (parche del 16-dic-2026) y el resto de mejoras de jefes de v1.7.2.
 
 ## Novedades v1.7.3: las Runas de enfrentamiento (Clash Rune) son opcionales, no se recomiendan siempre
 

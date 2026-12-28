@@ -2117,7 +2117,8 @@
   }
   function bossStatusInfo(b) {
     const pct = b.hpPercent != null ? Number(b.hpPercent) : (b.hpPct != null ? Number(b.hpPct) * 100 : null);
-    const pctTxt = pct != null ? pct.toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' %' : '—';
+    const est = !!b.hpMaxEstimated;
+    const pctTxt = pct != null ? `${est ? '~' : ''}${pct.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %` : '—';
     const dead = !!b.dead, enraged = !!b.enraged;
     const hasEnrage = b.enrageSeconds != null && Number(b.enrageSeconds) > 0;
     const enrIn = b.enrageInSeconds != null ? Math.max(0, Number(b.enrageInSeconds)) : 0;
@@ -2142,12 +2143,14 @@
         + (b.dpsGap ? ` · te faltan ${fmtK(b.dpsGap)}/s` : (b.requiredDps ? ' · vais sobrados' : ''));
     }
     const killTxt = dead ? 'Derrotado' : (kill != null ? 'Muere en ' + fmtTime(kill) : 'Sin DPS al jefe');
-    return { pct, pctTxt, dead, enraged, hasEnrage, enrIn, kill, state, chip, verdict, vcls, detail, killTxt };
+    return { pct, pctTxt, dead, enraged, hasEnrage, enrIn, kill, state, chip, verdict, vcls, detail, killTxt, est };
   }
   function liveBossHtml(b) {
     if (!b) return '';
     const i = bossStatusInfo(b);
-    const tip = [`${b.name}${b.dungeon ? ' · ' + b.dungeon : ''}`, `${fmt(b.hp)} / ${fmt(b.hpMax)} PV (${i.pctTxt})`, `DPS al jefe: ${fmtK(b.dps)}/s`];
+    const est = !!b.hpMaxEstimated;
+    const tip = [`${b.name}${b.dungeon ? ' · ' + b.dungeon : ''}`, `${fmt(b.hp)} / ${est ? '~' : ''}${fmt(b.hpMax)} PV (${i.pctTxt})`, `DPS al jefe: ${fmtK(b.dps)}/s`];
+    if (est) tip.push('Vida máxima estimada: el spawn del jefe no llegó a la captura');
     if (i.hasEnrage) tip.push(`Tiempo de rage: ${fmtTime(b.enrageSeconds)} · restante ${fmtTime(i.enrIn)}`);
     if (i.kill != null) tip.push(`Tiempo estimado de muerte: ${fmtTime(i.kill)}`);
     if (b.requiredDps) tip.push(`DPS necesario: ${fmtK(b.requiredDps)}/s`);
@@ -2159,7 +2162,7 @@
         <span class="live-boss-pct num">${i.pctTxt}</span>
       </div>
       <div class="live-boss-meta">
-        <span class="live-boss-hp num">${fmtK(b.hp)} / ${fmtK(b.hpMax)} PV</span>
+        <span class="live-boss-hp num">${fmtK(b.hp)} / ${est ? '~' : ''}${fmtK(b.hpMax)} PV</span>
         <span class="live-boss-kill num">${i.killTxt}</span>
         <span class="live-boss-verdict ${i.vcls}">${esc(i.verdict)}</span>
       </div>
@@ -2240,7 +2243,7 @@
   function liveDpsSig(snap) {
     const b = snap && snap.bridge ? snap.bridge : {};
     const f = snap && snap.fight;
-    const bossSig = f && f.boss ? [f.boss.name, f.boss.npcId, Math.round(Number(f.boss.hp) || 0), Math.round(Number(f.boss.hpMax) || 0), f.boss.enrageInSeconds != null ? Math.round(Number(f.boss.enrageInSeconds)) : -1, f.boss.killTimeSeconds != null ? Math.round(Number(f.boss.killTimeSeconds)) : -1, f.boss.willMake === true ? 1 : f.boss.willMake === false ? 0 : 2, f.boss.enraged ? 1 : 0, f.boss.dead ? 1 : 0, f.boss.status || '', Math.round(Number(f.boss.damage) || 0), Math.round(Number(f.boss.requiredDps) || 0)] : null;
+    const bossSig = f && f.boss ? [f.boss.name, f.boss.npcId, Math.round(Number(f.boss.hp) || 0), Math.round(Number(f.boss.hpMax) || 0), f.boss.hpMaxEstimated ? 1 : 0, f.boss.enrageInSeconds != null ? Math.round(Number(f.boss.enrageInSeconds)) : -1, f.boss.killTimeSeconds != null ? Math.round(Number(f.boss.killTimeSeconds)) : -1, f.boss.willMake === true ? 1 : f.boss.willMake === false ? 0 : 2, f.boss.enraged ? 1 : 0, f.boss.dead ? 1 : 0, f.boss.status || '', Math.round(Number(f.boss.damage) || 0), Math.round(Number(f.boss.requiredDps) || 0)] : null;
     return JSON.stringify([!!b.connected, f ? [f.active ? 1 : 0, f.ended ? 1 : 0, f.paused ? 1 : 0, Math.round(Number(f.idleSeconds) || 0), f.durationSeconds, f.damage, Math.round(Number(f.dps) || 0), bossSig, (f.participants || []).map(p => [p.entity, p.name, p.damage, Math.round(Number(p.dps) || 0), Math.round((Number(p.share) || 0) * 10000), p.dead ? 1 : 0, p.combatPower, p.class, p.self ? 1 : 0])] : null]);
   }
   function updateLiveBadge() {
