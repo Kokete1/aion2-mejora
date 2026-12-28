@@ -1,6 +1,18 @@
-# Aion2 · Mejora (v1.7.0)
+# Aion2 · Mejora (v1.7.1)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.7.1: «Habilidades y estigmas» tiene en cuenta las Arcanas y si la habilidad te renta
+
+- **Límites reales por Arcanas** en Sistemas de progresión → Habilidades y estigmas:
+  - El margen ya no promete subir todo a Nv.20: en activas y pasivas los **puntos de habilidad** llegan hasta **Nv.10**, los **nodos Daevanion** (se leen tus nodos abiertos y a qué habilidad sube cada uno) suman hasta **+4** (Nv.14), los **anillos** hasta **+2** (Nv.16) y las **Arcanas** cubren el resto hasta **Nv.20**. Las Arcanas **nunca** suben estigmas.
+  - Se muestran tus **cartas Arcana equipadas** y cuántos niveles de habilidad aportan (líneas por grado + mejoras `+N`). El **margen «sin Arcanas»** (el que suma al total de sistemas) solo cuenta niveles alcanzables con puntos, nodos Daevanion y anillos; el **techo «con Arcanas»** es condicional (no se suma) y depende de tener una línea Arcana en esa habilidad: Cáliz + Pergamino/Brújula en activas, Cáliz + Campana/Espejo en pasivas (la Balanza cuenta como Cáliz).
+  - Las subidas que tocan Arcanas (de Nv.16 en adelante) salen en su propio bloque, marcadas **«requiere Arcanas»**, indican si la habilidad ya tiene niveles que solo pueden venir de Arcanas y qué carta habría que mejorar; no entran en las recomendaciones principales del inicio.
+- **Solo se recomiendan habilidades que te rentan**:
+  - Se priorizan activas equipadas que escalan con el nivel (daño/sanación) o ya están invertidas (nivel alto, nodos Daevanion abiertos, Arcanas), pasivas alineadas con tu rol (DPS / tanque / sanador) y estigmas equipados dentro del top 4 y cerca de su siguiente hito (Nv. 5/10/15/20).
+  - Se descartan activas sin equipar, activas de utilidad sin escalado o de nivel bajo sin invertir, pasivas de utilidad/defensa fuera de rol y estigmas fuera del top 4 o con saltos pequeños lejos de su hito. Todo lo descartado aparece en **«No compensan ahora»** con el motivo.
+  - Cada acción explica por qué renta, qué desbloquea el siguiente nivel (hitos de especialización Nv. 8/12/16/20; estigmas 5/10/15/20) y de dónde sale: puntos de habilidad (con su coste), nodos Daevanion sin abrir, línea de anillo o línea Arcana.
+- **Datos**: catálogos `skills` y `daevanion` ampliados (tipo de efecto, escalado, hitos de especialización y nodo Daevanion → habilidad + nivel) y copiados a la plantilla del instalador.
 
 ## Novedades v1.7.0: barra de vida del jefe y tiempo de rage (¿llegamos con este DPS?), estilo Questlog
 

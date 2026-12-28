@@ -91,6 +91,65 @@ function slimEquipmentItem(it) {
   return o;
 }
 
+// Habilidad enriquecida: tipo de efecto, escalado con el nivel, hitos de especialización y
+// estadísticas que toca (para valorar si renta subirla en systems.js). Sin datos de servidor.
+const SKILL_STAT_SKIP = new Set(['TRUE', 'FALSE', 'Normal', 'Critical', 'None', 'Debuff', 'Buff', 'MaxRatio', 'MinRatio', 'Millisecond', 'Second', 'Minute']);
+function slimSkill(s) {
+  const levels = (s.levels || []).map(l => l.level);
+  const specs = (s.specializations || []).map(x => ({ lv: Number(x.parentSkillLvl) || 0, slot: Number(x.slot) || 0, text: String(x.specialized || '').replace(/\s+/g, ' ').trim().slice(0, 110) }));
+  const phs = s.descriptionData?.placeholders || {};
+  const toNum = (v) => { if (v == null) return null; const m = String(v).replace(',', '.').match(/-?\d+(?:\.\d+)?/); return m ? Number(m[0]) : null; };
+  const valNum = (row) => { const vals = row?.values || []; return toNum(vals[0]) ?? toNum(vals[1]); };
+  let hasDmg = false, hasHeal = false, dmgGrow = 1, healGrow = 1, otherGrow = 1, scales = false;
+  const tokens = new Set();
+  for (const [k, v] of Object.entries(phs)) {
+    if (!v) continue;
+    const pm = /^\{([a-z_0-9]+):/.exec(k);
+    const p = pm ? pm[1] : '';
+    const healKey = /heal|hot/.test(k.toLowerCase());
+    if (p === 'se_dmg' || p === 'se_abe_dmg') { if (healKey) hasHeal = true; else hasDmg = true; }
+    for (const row of [v.base || {}, ...Object.values(v.levels || {})]) {
+      for (const x of (row.values || [])) if (typeof x === 'string' && /^[A-Z][A-Za-z]{2,}$/.test(x) && !SKILL_STAT_SKIP.has(x)) tokens.add(x);
+    }
+    if (v.levels) {
+      const ls = Object.keys(v.levels).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+      if (!ls.length) continue;
+      const a = v.levels[1] || v.levels[ls[0]];
+      const b = v.levels[20] || v.levels[ls[ls.length - 1]];
+      const n1 = valNum(a), n2 = valNum(b);
+      if (n1 != null && n2 != null && n1 > 0 && n2 > 0 && Math.abs(n2 - n1) > 1e-9) {
+        scales = true; const ratio = n2 / n1;
+        if (p === 'se_dmg' || p === 'se_abe_dmg') { if (healKey) healGrow = Math.max(healGrow, ratio); else dmgGrow = Math.max(dmgGrow, ratio); }
+        else if (!healKey) otherGrow = Math.max(otherGrow, ratio);
+      }
+    }
+  }
+  const type = s.type;
+  let kind = 'utility';
+  if (type === 'passive') kind = 'passive';
+  else if (hasDmg && hasHeal) kind = 'hybrid';
+  else if (hasDmg) kind = 'damage';
+  else if (hasHeal) kind = 'heal';
+  else if (scales) kind = 'buff';
+  const grow = kind === 'damage' ? dmgGrow : kind === 'heal' ? healGrow : kind === 'hybrid' ? Math.max(dmgGrow, healGrow) : (scales ? otherGrow : 1);
+  const ms = [];
+  if (type === 'active' && specs.length) {
+    const byLv = {}; for (const x of specs) (byLv[x.lv] = byLv[x.lv] || []).push(x.text);
+    ms.push({ lv: 8, t: '1.ª ranura de especialización (elige 1 de 3)', o: byLv[8] || [] });
+    ms.push({ lv: 12, t: '2.ª ranura de especialización (+1 opción)', o: byLv[12] || [] });
+    ms.push({ lv: 16, t: '5.ª opción de especialización', o: byLv[16] || [] });
+    ms.push({ lv: 20, t: '3.ª ranura de especialización', o: [] });
+  } else if (type === 'stigma' && specs.length) {
+    specs.forEach((x, i) => ms.push({ lv: x.lv, t: `Especialización ${i + 1}`, o: x.text ? [x.text] : [] }));
+  }
+  const desc = String(s.description || '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\{[^}]*\}/g, '…').replace(/\s+/g, ' ').trim().slice(0, 220);
+  return {
+    id: String(s.id), name: s.name, class: s.mainCategory, type, sub: s.subCategory || null, grade: s.grade,
+    lv: levels, spec: specs.length, cost: s.skillPointCosts || [],
+    kind, scales, grow: Math.round(grow * 100) / 100, desc, st: [...tokens].slice(0, 16), ms,
+  };
+}
+
 function gzipWrite(name, data) {
   ensureDir(OUT);
   const raw = JSON.stringify(data);
@@ -133,14 +192,19 @@ function gzipWrite(name, data) {
   // 7) Daevanion
   gzipWrite('daevanion', {
     boards: raw.daevanionBoards.map(b => ({ id: String(b.id), name: b.name, classId: b.classId, costType: b.costPointType, needLevel: b.needLevel, order: b.order, icon: b.icon })),
-    nodes: raw.daevanionNodes.map(n => ({ id: String(n.id), boardId: String(n.boardId), row: n.row, col: n.col, name: n.name, grade: n.grade, type: n.nodeType, cost: n.costDaevanionPoint || 0, effect: (n.effect || []).map(e => ({ t: e.type, s: e.stat_name || null, v: e.stat_value ?? null })) })),
+    nodes: raw.daevanionNodes.map(n => ({
+      id: String(n.id), boardId: String(n.boardId), row: n.row, col: n.col, name: n.name, grade: n.grade, type: n.nodeType, cost: n.costDaevanionPoint || 0,
+      effect: (n.effect || []).map(e => e.type === 'skill_level'
+        ? { t: 'skill_level', skill: String(e.skill_id || e.skill?.id || ''), inc: Number(e.level_increase) || 1, s: null, v: null }
+        : { t: e.type, s: e.stat_name || null, v: e.stat_value ?? null }),
+    })),
   });
 
   // 8) Conjuntos de objetos
   gzipWrite('itemSets', raw.itemSets.map(s => ({ id: s.id, name: s.name, items: (s.itemSetMadeOfItems || []).map(i => String(i.id)), bonus: s.itemSetBonus || [] })));
 
   // 9) Habilidades (slim)
-  const skillsSlim = raw.skills.map(s => ({ id: String(s.id), name: s.name, class: s.mainCategory, type: s.type, sub: s.subCategory || null, grade: s.grade, lv: (s.levels || []).map(l => l.level), spec: (s.specializations || []).length, cost: s.skillPointCosts || [] }));
+  const skillsSlim = raw.skills.map(slimSkill);
   gzipWrite('skills', skillsSlim);
 
   // 10) Resumen de Colección de apariencias (Closet)

@@ -944,7 +944,7 @@
     const allActions = [];
     for (const s of sy.systems) {
       if (s.id === 'arcanas') continue;
-      for (const a of s.actions || []) if (a && !a.qualitative && Number.isFinite(a.cpGain) && a.cpGain > 0) allActions.push({ ...a, sysName: s.name });
+      for (const a of s.actions || []) if (a && !a.qualitative && !a.requiresArcana && Number.isFinite(a.cpGain) && a.cpGain > 0) allActions.push({ ...a, sysName: s.name });
     }
     allActions.sort((a, b) => b.cpGain - a.cpGain);
     const top = allActions.slice(0, 4);
@@ -1230,7 +1230,7 @@
     const isolated = !!opts.isolated;
     const actions = (s.actions || []).map(a => `<div class="sys-action">
       <div class="sys-action-main">
-        <div class="sys-action-title">${esc(a.title)} ${a.estimated && a.cpGain != null ? '<span class="chip tiny gold">estimado</span>' : ''}${a.qualitative ? '<span class="chip tiny">sin CP público</span>' : ''}</div>
+        <div class="sys-action-title">${esc(a.title)} ${a.estimated && a.cpGain != null ? '<span class="chip tiny gold">estimado</span>' : ''}${a.requiresArcana ? '<span class="chip tiny purple">requiere Arcanas</span>' : (a.tier === 'alta' ? '<span class="chip tiny green">prioridad alta</span>' : '')}${a.qualitative ? '<span class="chip tiny">sin CP público</span>' : ''}</div>
         ${a.detail ? `<div class="sys-action-detail">${esc(a.detail)}</div>` : ''}
         ${a.costText ? `<div class="sys-action-cost">${icon('coins')} ${esc(a.costText)}</div>` : ''}
       </div>
