@@ -124,9 +124,17 @@
     if (kill != null) tip.push(`Muere en: ${fmtTime(kill)}`);
     if (hasEnrage && b.requiredDps) tip.push(`DPS necesario: ${fmtK(b.requiredDps)}/s`);
     if (hasEnrage && b.dpsGap) tip.push(`Te faltan: ${fmtK(b.dpsGap)}/s`);
+    // v1.7.5 — barra blanca encima de la vida del jefe (estilo Questlog): tira superior + línea vertical
+    // en el borde; ambas avanzan de derecha a izquierda según baja el tiempo de rage restante.
+    const showEnrage = hasEnrage && !dead && !enraged && b.enrageInSeconds != null;
+    const enrPct = showEnrage ? (Math.max(0, Math.min(1, Number(b.enrageInSeconds) / Number(b.enrageSeconds))) * 100).toFixed(2) : '0';
+    const enrageBar = showEnrage ? `<div class="dps-boss-enrage" aria-hidden="true"><span style="width:${enrPct}%"></span></div>` : '';
+    const enrageLine = showEnrage ? `<span class="dps-boss-enrage-line" aria-hidden="true" style="left:${enrPct}%"></span>` : '';
     return `<div class="dps-boss ${fillCls} ${stateCls}" title="${esc(tip.join(' · '))}">
+      ${enrageBar}
       <div class="dps-boss-bar">
         <span class="dps-boss-fill" style="width:${pct != null ? pct : 100}%"></span>
+        ${enrageLine}
         <span class="dps-boss-name">${esc(b.name)}</span>
         <span class="dps-boss-timer num">${timerHtml}</span>
         <span class="dps-boss-pct num">${pctTxt}</span>

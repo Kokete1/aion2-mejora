@@ -2154,9 +2154,17 @@
     if (i.hasEnrage) tip.push(`Tiempo de rage: ${fmtTime(b.enrageSeconds)} · restante ${fmtTime(i.enrIn)}`);
     if (i.kill != null) tip.push(`Tiempo estimado de muerte: ${fmtTime(i.kill)}`);
     if (b.requiredDps) tip.push(`DPS necesario: ${fmtK(b.requiredDps)}/s`);
+    // v1.7.5 — barra blanca encima de la vida del jefe (estilo Questlog): tira superior + línea vertical
+    // en el borde; ambas avanzan de derecha a izquierda según baja el tiempo de rage restante.
+    const showEnrage = i.hasEnrage && !i.dead && !i.enraged && b.enrageInSeconds != null;
+    const enrPct = showEnrage ? (Math.max(0, Math.min(1, Number(b.enrageInSeconds) / Number(b.enrageSeconds))) * 100).toFixed(2) : '0';
+    const enrageBar = showEnrage ? `<div class="live-boss-enrage" aria-hidden="true"><span style="width:${enrPct}%"></span></div>` : '';
+    const enrageLine = showEnrage ? `<span class="live-boss-enrage-line" aria-hidden="true" style="left:${enrPct}%"></span>` : '';
     return `<div class="live-boss ${i.state}" title="${esc(tip.join(' · '))}">
+      ${enrageBar}
       <div class="live-boss-bar">
         <div class="live-boss-fill" style="width:${i.pct != null ? i.pct : 100}%"></div>
+        ${enrageLine}
         <span class="live-boss-name">${esc(b.name)}${b.dungeon ? `<small>${esc(b.dungeon)}</small>` : ''}</span>
         <span class="live-boss-timer num">${icon('clock')} ${esc(i.chip)}</span>
         <span class="live-boss-pct num">${i.pctTxt}</span>

@@ -902,3 +902,17 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .live-boss.dead:has(.live-boss-verdict.warn) { border-color: rgba(242, 184, 75, 0.4); }
 .live-boss.dead:has(.live-boss-verdict.warn) .live-boss-fill { background: linear-gradient(90deg, rgba(158, 104, 26, 0.9), rgba(242, 184, 75, 0.8)); }
 .live-boss.dead:has(.live-boss-verdict.warn) .live-boss-timer { color: #241704; }
+/* v1.7.5 — barra blanca del tiempo de rage encima de la vida del jefe, estilo Questlog:
+   tira blanca superior + línea vertical luminosa en el borde; se desplazan de derecha a izquierda
+   conforme baja el rage restante (empiezan llenas y desaparecen al entrar en ENRAGED). */
+.live-boss-enrage { width: 100%; height: 4px; overflow: hidden; background: rgba(255, 255, 255, 0.14); }
+.live-boss-enrage > span {
+  display: block; height: 100%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.86), #ffffff);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
+  transition: width 0.45s linear;
+}
+.live-boss-enrage-line {
+  position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; z-index: 0; pointer-events: none;
+  border-radius: 1px; background: #ffffff; box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.45);
+}
