@@ -10,6 +10,7 @@ Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos 
   - El cliente 2.0.16 cambió el paquete `Spawn_NT` (`0x3641`) añadiendo dos bytes delante del flag de nombre; por eso ya no se leían los spawns de los jefes y la barra desaparecía. El lector acepta ahora los dos formatos (antiguo y 2.0.16) validando el trailer de vida `64 00 00 00 64 00 00 00`, comprobado también con tráfico real del juego.
   - `data/bosses.json` añade la vida base de los jefes y marca los escalados por tamaño de grupo (`ps`), como **Kromede's Desire** en Exploración (360.000 × jugadores); también completa el tiempo de Frenzy de la variante 2330371 (300 s).
   - Un nombre en el spawn ya no descarta al jefe; se ignora la «Roca gaseosa» de Fire Temple (entidad de mecánica con vida de jefe) y el jefe se recupera si sus `Gauges_NT` vuelven a marcar vida tras un 0 puntual.
+  - Si al abrir la app el jefe ya estaba delante y no llega su `Spawn_NT`, los `Gauges_NT` de vida alta crean una barra genérica «Jefe» (con su vida actual) que se completa con nombre, rage y vida máxima en cuanto llega el `Spawn_NT` o un gauge con máximo.
 
 ## Novedades v1.7.1: «Habilidades y estigmas» tiene en cuenta las Arcanas y si la habilidad te renta
 
