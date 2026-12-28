@@ -841,6 +841,11 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .hud-qbtn.edit:hover { background: rgba(90, 169, 255, 0.2); color: #d6e9ff; }
 .hud-qbtn.edit.on { color: #062116; background: linear-gradient(140deg, #8cc4ff, #4b93f0); border-color: transparent; box-shadow: 0 2px 10px rgba(90, 169, 255, 0.35); }
 .hud-qbtn.edit.on:hover { filter: brightness(1.07); color: #062116; }
+/* v1.7.2 — ocultar/mostrar el Mini DPS desde la barra superior */
+.hud-qbtn.toggle { color: #ffb1a8; background: rgba(255, 107, 107, 0.10); border-color: rgba(255, 107, 107, 0.30); }
+.hud-qbtn.toggle:hover { background: rgba(255, 107, 107, 0.20); color: #ffe0dc; }
+.hud-qbtn.toggle.off { color: #7bf0bd; background: rgba(63, 211, 146, 0.10); border-color: rgba(63, 211, 146, 0.32); }
+.hud-qbtn.toggle.off:hover { background: rgba(63, 211, 146, 0.20); color: #d0fbe9; }
 .hud-qsep { width: 1px; height: 18px; background: var(--border-strong); flex-shrink: 0; }
 .hud-qseg { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
 .hud-qbtn.seg { padding: 3px 8px; border-radius: 6px; font-size: 11px; color: var(--muted); }

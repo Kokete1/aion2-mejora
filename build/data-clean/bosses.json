@@ -1,5 +1,5 @@
 {
- "source": "Aion2Data (game files Global, dic 2026): guías de mazmorras y variantes de jefes; tiempos de Frenzy (rage) por dificultad",
+ "source": "Aion2Data (game files Global, dic 2026): guías de mazmorras y variantes de jefes; tiempos de Frenzy por dificultad; HP base y escalado por tamaño de grupo (ps) de NpcData del cliente Global (dic 2026)",
  "updatedAt": "2026-12-28",
  "bosses": {
   "2300000": {
@@ -110,12 +110,14 @@
   "2300104": {
    "name": "Enhanced Harcon",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 3600000
   },
   "2300108": {
    "name": "Neglected Gadioton",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 3600000
   },
   "2300116": {
    "name": "Submerged Emon",
@@ -165,7 +167,8 @@
   "2300171": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 6800000
   },
   "2300172": {
    "name": "Ultimate Berk",
@@ -205,17 +208,20 @@
   "2300206": {
    "name": "Guardian Captain Raur",
    "dungeon": "Urugugu Canyon",
-   "enrage": null
+   "enrage": null,
+   "hp": 5220000
   },
   "2300207": {
    "name": "Judge Urahum",
    "dungeon": "Urugugu Canyon",
-   "enrage": null
+   "enrage": null,
+   "hp": 5220000
   },
   "2300218": {
    "name": "Divine Auldor",
    "dungeon": "Urugugu Canyon",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 9860000
   },
   "2300219": {
    "name": "Wise Baumnute",
@@ -290,17 +296,20 @@
   "2300310": {
    "name": "Silver Blade Rotan",
    "dungeon": "Fire Temple",
-   "enrage": null
+   "enrage": null,
+   "hp": 570000
   },
   "2300311": {
    "name": "Red Spark Ignus",
    "dungeon": "Fire Temple",
-   "enrage": null
+   "enrage": null,
+   "hp": 8208000
   },
   "2300312": {
    "name": "Black Smoke Murute",
    "dungeon": "Fire Temple",
-   "enrage": null
+   "enrage": null,
+   "hp": 8208000
   },
   "2300317": {
    "name": "Kromede's Desolation",
@@ -340,17 +349,20 @@
   "2300371": {
    "name": "Kromede's Desire",
    "dungeon": "Fire Temple",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 15504000
   },
   "2300401": {
    "name": "Phantasmal Lakshmi",
    "dungeon": "Draupnir",
-   "enrage": null
+   "enrage": null,
+   "hp": 3600000
   },
   "2300403": {
    "name": "Predator Saraswati",
    "dungeon": "Draupnir",
-   "enrage": null
+   "enrage": null,
+   "hp": 3600000
   },
   "2300470": {
    "name": "Afflicted Bakarma",
@@ -360,7 +372,8 @@
   "2300471": {
    "name": "Transcendent Bakarma",
    "dungeon": "Draupnir",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 6800000
   },
   "2300473": {
    "name": "Kapu",
@@ -500,37 +513,44 @@
   "2300810": {
    "name": "Tiere",
    "dungeon": "Vakron Sky Island",
-   "enrage": null
+   "enrage": null,
+   "hp": 5220000
   },
   "2300811": {
    "name": "Thamon",
    "dungeon": "Vakron Sky Island",
-   "enrage": null
+   "enrage": null,
+   "hp": 5220000
   },
   "2300812": {
    "name": "Vakron",
    "dungeon": "Vakron Sky Island",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 9860000
   },
   "2300907": {
    "name": "Shining Mau Totem",
    "dungeon": "Ferocious Horn Den",
-   "enrage": null
+   "enrage": null,
+   "hp": 304000
   },
   "2300908": {
    "name": "Watchdog Kwapo",
    "dungeon": "Ferocious Horn Den",
-   "enrage": null
+   "enrage": null,
+   "hp": 8208000
   },
   "2300909": {
    "name": "Necromancer Duanka",
    "dungeon": "Ferocious Horn Den",
-   "enrage": null
+   "enrage": null,
+   "hp": 8208000
   },
   "2300910": {
    "name": "Ferocious Horn Nuakum",
    "dungeon": "Ferocious Horn Den",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 15504000
   },
   "2301006": {
    "name": "Isolation Specialist Rahu",
@@ -695,87 +715,121 @@
   "2310104": {
    "name": "Enhanced Harcon",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 61500,
+   "ps": true
   },
   "2310108": {
    "name": "Neglected Gadioton",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 61500,
+   "ps": true
   },
   "2310171": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 123000,
+   "ps": true
   },
   "2310172": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 123000,
+   "ps": true
   },
   "2310173": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 123000,
+   "ps": true
   },
   "2310174": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 123000,
+   "ps": true
   },
   "2310206": {
    "name": "Guardian Captain Raur",
    "dungeon": "Urugugu Canyon",
-   "enrage": null
+   "enrage": null,
+   "hp": 112449,
+   "ps": true
   },
   "2310207": {
    "name": "Judge Urahum",
    "dungeon": "Urugugu Canyon",
-   "enrage": null
+   "enrage": null,
+   "hp": 112442,
+   "ps": true
   },
   "2310218": {
    "name": "Divine Auldor",
    "dungeon": "Urugugu Canyon",
-   "enrage": null
+   "enrage": null,
+   "hp": 225000,
+   "ps": true
   },
   "2310310": {
    "name": "Silver Blade Rotan",
    "dungeon": "Fire Temple",
-   "enrage": null
+   "enrage": null,
+   "hp": 120000,
+   "ps": true
   },
   "2310311": {
    "name": "Red Spark Ignus",
    "dungeon": "Fire Temple",
-   "enrage": null
+   "enrage": null,
+   "hp": 180000,
+   "ps": true
   },
   "2310312": {
    "name": "Black Smoke Murute",
    "dungeon": "Fire Temple",
-   "enrage": null
+   "enrage": null,
+   "hp": 180000,
+   "ps": true
   },
   "2310371": {
    "name": "Kromede's Desire",
    "dungeon": "Fire Temple",
-   "enrage": null
+   "enrage": null,
+   "hp": 360000,
+   "ps": true
   },
   "2310401": {
    "name": "Phantasmal Lakshmi",
    "dungeon": "Draupnir",
-   "enrage": null
+   "enrage": null,
+   "hp": 300000,
+   "ps": true
   },
   "2310403": {
    "name": "Predator Saraswati",
    "dungeon": "Draupnir",
-   "enrage": null
+   "enrage": null,
+   "hp": 299849,
+   "ps": true
   },
   "2310470": {
    "name": "Afflicted Bakarma",
    "dungeon": "Draupnir",
-   "enrage": null
+   "enrage": null,
+   "hp": 600000,
+   "ps": true
   },
   "2310471": {
    "name": "Transcendent Bakarma",
    "dungeon": "Draupnir",
-   "enrage": null
+   "enrage": null,
+   "hp": 600000,
+   "ps": true
   },
   "2310502": {
    "name": "Decaying Durvati (Specimen)",
@@ -825,37 +879,51 @@
   "2310810": {
    "name": "Tiere",
    "dungeon": "Vakron Sky Island",
-   "enrage": null
+   "enrage": null,
+   "hp": 434852,
+   "ps": true
   },
   "2310811": {
    "name": "Thamon",
    "dungeon": "Vakron Sky Island",
-   "enrage": null
+   "enrage": null,
+   "hp": 435000,
+   "ps": true
   },
   "2310812": {
    "name": "Vakron",
    "dungeon": "Vakron Sky Island",
-   "enrage": null
+   "enrage": null,
+   "hp": 870000,
+   "ps": true
   },
   "2310907": {
    "name": "Shining Mau Totem",
    "dungeon": "Ferocious Horn Den",
-   "enrage": null
+   "enrage": null,
+   "hp": 50317,
+   "ps": true
   },
   "2310908": {
    "name": "Watchdog Kwapo",
    "dungeon": "Ferocious Horn Den",
-   "enrage": null
+   "enrage": null,
+   "hp": 570000,
+   "ps": true
   },
   "2310909": {
    "name": "Necromancer Duanka",
    "dungeon": "Ferocious Horn Den",
-   "enrage": null
+   "enrage": null,
+   "hp": 569686,
+   "ps": true
   },
   "2310910": {
    "name": "Ferocious Horn Nuakum",
    "dungeon": "Ferocious Horn Den",
-   "enrage": null
+   "enrage": null,
+   "hp": 1140000,
+   "ps": true
   },
   "2311301": {
    "name": "Afflicted Bakarma",
@@ -890,17 +958,20 @@
   "2320104": {
    "name": "Enhanced Harcon",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 18575033
   },
   "2320108": {
    "name": "Neglected Gadioton",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": null,
+   "hp": 18575115
   },
   "2320171": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": 240
+   "enrage": 240,
+   "hp": 24316500
   },
   "2320172": {
    "name": "Ultimate Berk",
@@ -955,12 +1026,14 @@
   "2320401": {
    "name": "Phantasmal Lakshmi",
    "dungeon": "Draupnir",
-   "enrage": null
+   "enrage": null,
+   "hp": 18575189
   },
   "2320403": {
    "name": "Predator Saraswati",
    "dungeon": "Draupnir",
-   "enrage": null
+   "enrage": null,
+   "hp": 18575127
   },
   "2320470": {
    "name": "Afflicted Bakarma",
@@ -970,7 +1043,8 @@
   "2320471": {
    "name": "Transcendent Bakarma",
    "dungeon": "Draupnir",
-   "enrage": 240
+   "enrage": 240,
+   "hp": 24316500
   },
   "2320502": {
    "name": "Decaying Durvati (Specimen)",
@@ -1005,17 +1079,20 @@
   "2320601": {
    "name": "Atiel",
    "dungeon": "Deus Research Base",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 10347645
   },
   "2320615": {
    "name": "Nazmun",
    "dungeon": "Deus Research Base",
-   "enrage": null
+   "enrage": null,
+   "hp": 5478165
   },
   "2320616": {
    "name": "Gelcos",
    "dungeon": "Deus Research Base",
-   "enrage": null
+   "enrage": null,
+   "hp": 5478165
   },
   "2320810": {
    "name": "Tiere",
@@ -1400,7 +1477,7 @@
   "2330371": {
    "name": "Kromede's Desire",
    "dungeon": "Fire Temple",
-   "enrage": null
+   "enrage": 300
   },
   "2330401": {
    "name": "Phantasmal Lakshmi",
@@ -1440,32 +1517,38 @@
   "2330707": {
    "name": "Siliator of Deceit",
    "dungeon": "Shattered Arkanis",
-   "enrage": null
+   "enrage": null,
+   "hp": 5478165
   },
   "2330708": {
    "name": "Ruthilis of Pain",
    "dungeon": "Shattered Arkanis",
-   "enrage": null
+   "enrage": null,
+   "hp": 5478165
   },
   "2330709": {
    "name": "Talisra of the Void",
    "dungeon": "Shattered Arkanis",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 10347645
   },
   "2340601": {
    "name": "Atiel",
    "dungeon": "Deus Research Base",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 12795475
   },
   "2340615": {
    "name": "Nazmun",
    "dungeon": "Deus Research Base",
-   "enrage": null
+   "enrage": null,
+   "hp": 6774075
   },
   "2340616": {
    "name": "Gelcos",
    "dungeon": "Deus Research Base",
-   "enrage": null
+   "enrage": null,
+   "hp": 6773589
   },
   "2340707": {
    "name": "Siliator of Deceit",
@@ -1515,17 +1598,20 @@
   "2343601": {
    "name": "Atiel",
    "dungeon": "Deus Research Base",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 18298800
   },
   "2343615": {
    "name": "Nazmun",
    "dungeon": "Deus Research Base",
-   "enrage": null
+   "enrage": null,
+   "hp": 9687600
   },
   "2343616": {
    "name": "Gelcos",
    "dungeon": "Deus Research Base",
-   "enrage": null
+   "enrage": null,
+   "hp": 9686762
   },
   "2344601": {
    "name": "Atiel",
@@ -1560,17 +1646,20 @@
   "2346601": {
    "name": "Atiel",
    "dungeon": "Deus Research Base",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 20175600
   },
   "2346615": {
    "name": "Nazmun",
    "dungeon": "Deus Research Base",
-   "enrage": null
+   "enrage": null,
+   "hp": 10679461
   },
   "2346616": {
    "name": "Gelcos",
    "dungeon": "Deus Research Base",
-   "enrage": null
+   "enrage": null,
+   "hp": 10679953
   },
   "2347601": {
    "name": "Atiel",
@@ -1590,17 +1679,20 @@
   "2350707": {
    "name": "Siliator of Deceit",
    "dungeon": "Shattered Arkanis",
-   "enrage": null
+   "enrage": null,
+   "hp": 6774075
   },
   "2350708": {
    "name": "Ruthilis of Pain",
    "dungeon": "Shattered Arkanis",
-   "enrage": null
+   "enrage": null,
+   "hp": 6774075
   },
   "2350709": {
    "name": "Talisra of the Void",
    "dungeon": "Shattered Arkanis",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 12795475
   },
   "2351707": {
    "name": "Siliator of Deceit",
@@ -1635,17 +1727,20 @@
   "2353707": {
    "name": "Siliator of Deceit",
    "dungeon": "Shattered Arkanis",
-   "enrage": null
+   "enrage": null,
+   "hp": 9685945
   },
   "2353708": {
    "name": "Ruthilis of Pain",
    "dungeon": "Shattered Arkanis",
-   "enrage": null
+   "enrage": null,
+   "hp": 9687600
   },
   "2353709": {
    "name": "Talisra of the Void",
    "dungeon": "Shattered Arkanis",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 18298800
   },
   "2354707": {
    "name": "Siliator of Deceit",
@@ -1680,17 +1775,20 @@
   "2356707": {
    "name": "Siliator of Deceit",
    "dungeon": "Shattered Arkanis",
-   "enrage": null
+   "enrage": null,
+   "hp": 10681200
   },
   "2356708": {
    "name": "Ruthilis of Pain",
    "dungeon": "Shattered Arkanis",
-   "enrage": null
+   "enrage": null,
+   "hp": 10679948
   },
   "2356709": {
    "name": "Talisra of the Void",
    "dungeon": "Shattered Arkanis",
-   "enrage": 300
+   "enrage": 300,
+   "hp": 20175600
   },
   "2357707": {
    "name": "Siliator of Deceit",

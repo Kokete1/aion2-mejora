@@ -42,6 +42,8 @@
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
     monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
     move: '<polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-3.3 4.3"/><path d="M6.5 6.7C3.6 8.7 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   };
   const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
@@ -1910,24 +1912,27 @@
     return `<select id="${esc(id)}" class="live-select">${opts.map(o => `<option value="${esc(o.value)}" ${String(o.value) === String(value) ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
   }
   // Controles rápidos del Mini DPS siempre visibles en la barra superior del programa principal:
-  // desbloquear/bloquear su movimiento y elegir orientación horizontal o vertical.
+  // ocultar/mostrar el medidor, desbloquear/bloquear su movimiento y elegir orientación horizontal o vertical.
   function hudQuickHtml() {
     if (!window.desktopLive) return '';
     const d = liveWinCfg().dps || {};
+    const visible = d.visible !== false;
     const editing = !!d.editing;
     const layout = d.layout === 'vertical' ? 'vertical' : 'horizontal';
     return `<span class="hud-quick-title">Mini DPS</span>
+      <button class="hud-qbtn toggle ${visible ? '' : 'off'}" type="button" data-action="hud-dps-toggle" aria-pressed="${!visible}" title="${visible ? 'Ocultar el Mini DPS: la ventanita desaparece de la pantalla y puedes volver a mostrarla con este mismo botón (o Ctrl+Mayús+D)' : 'Volver a mostrar el Mini DPS (también Ctrl+Mayús+D)'}">${icon(visible ? 'eyeOff' : 'eye')}<span>${visible ? 'Ocultar DPS' : 'Mostrar DPS'}</span></button>
+      ${visible ? `<span class="hud-qsep"></span>
       <button class="hud-qbtn edit ${editing ? 'on' : ''}" type="button" data-action="hud-dps-edit" aria-pressed="${editing}" title="${editing ? 'Bloquear el movimiento del Mini DPS: vuelve a quedar fijo y no clicable' : 'Desbloquear el movimiento del Mini DPS para arrastrarlo con el ratón desde su barra azul'}">${icon(editing ? 'lock' : 'move')}<span>${editing ? 'Bloquear movimiento' : 'Desbloquear movimiento'}</span></button>
       <span class="hud-qsep"></span>
       <span class="hud-qseg" role="group" aria-label="Orientación del Mini DPS">
         <button class="hud-qbtn seg ${layout === 'horizontal' ? 'on' : ''}" type="button" data-action="hud-dps-layout" data-layout="horizontal" aria-pressed="${layout === 'horizontal'}" title="Mini DPS horizontal: tira fina con una columna por jugador y ancho automático">Horizontal</button>
         <button class="hud-qbtn seg ${layout === 'vertical' ? 'on' : ''}" type="button" data-action="hud-dps-layout" data-layout="vertical" aria-pressed="${layout === 'vertical'}" title="Mini DPS vertical: lista compacta de jugadores">Vertical</button>
-      </span>`;
+      </span>` : ''}`;
   }
   function updateHudQuick(force = false) {
     const slot = $('#hud-quick-slot'); if (!slot) return;
     const d = liveWinCfg().dps || {};
-    const sig = [!!window.desktopLive, !!d.editing, d.layout === 'vertical' ? 'v' : 'h'].join('|');
+    const sig = [!!window.desktopLive, d.visible !== false ? 'on' : 'off', !!d.editing, d.layout === 'vertical' ? 'v' : 'h'].join('|');
     if (!force && sig === state._hudQuickSig) return;
     state._hudQuickSig = sig;
     slot.innerHTML = hudQuickHtml();
@@ -1975,7 +1980,7 @@
     const cfg = liveWinCfg();
     const windowsHtml = window.desktopLive
       ? `<div class="live-win-grid">
-          ${liveWinColHtml('dps', 'Mini DPS', 'Tira fina estilo Loa Logs (ancho automático según jugadores), siempre encima. Pulsa Mover para arrastrarlo y Bloquear para dejarlo fijo y no clicable (Ctrl+Mayús+E).', cfg)}
+          ${liveWinColHtml('dps', 'Mini DPS', 'Tira fina estilo Loa Logs (ancho automático según jugadores), siempre encima. Pulsa Mover para arrastrarlo y Bloquear para dejarlo fijo y no clicable (Ctrl+Mayús+E). Para ocultarlo o volver a mostrarlo usa «Ocultar/Mostrar DPS» en la barra superior (Ctrl+Mayús+D).', cfg)}
           ${liveWinColHtml('applicants', 'Mini solicitudes', 'Solicitantes con CP y equipo; aparece al recibir solicitudes. Pulsa Mover para colocarla y Bloquear para fijarla (Ctrl+Mayús+A la oculta).', cfg)}
         </div>`
       : `<div class="live-win-browser">${icon('monitor')} Las ventanitas superpuestas sobre el juego (mini DPS y mini solicitudes, no clicables) sólo están disponibles en la app de escritorio. Abre la app con <b>Iniciar.bat</b>.</div>`;
@@ -2418,6 +2423,10 @@
         const cfg = liveWinCfg();
         setLiveSetting(kind, { editing: !cfg[kind].editing });
       }
+    } else if (action === 'hud-dps-toggle') {
+      const cfg = liveWinCfg();
+      const visible = cfg.dps.visible !== false;
+      setLiveSetting('dps', visible ? { visible: false, editing: false } : { visible: true });
     } else if (action === 'hud-dps-edit') {
       const cfg = liveWinCfg();
       setLiveSetting('dps', { editing: !cfg.dps.editing });

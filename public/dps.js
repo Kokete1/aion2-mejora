@@ -167,6 +167,7 @@
     const stateTxt = active ? (paused ? 'EN PAUSA' : 'EN COMBATE') : 'ÚLTIMO COMBATE';
     const stateCls = active ? (paused ? 'paused' : 'live') : 'ended';
     return `<div class="dps-card vertical ${active ? (paused ? 'live paused' : 'live') : 'ended'}">
+      ${f.boss ? bossStripHtml(f.boss) : ''}
       <div class="dps-head">
         <div class="dps-brand">
           <span class="dps-mark">${SVG_SWORDS}</span>
@@ -180,7 +181,6 @@
           <div class="dps-sub num"><b>${fmtTime(f.durationSeconds)}</b> · <b>${fmtK(f.damage)}</b> daño</div>
         </div>
       </div>
-      ${f.boss ? bossStripHtml(f.boss) : ''}
       <div class="dps-rows">${rows || '<div class="dps-empty">Sin participantes registrados</div>'}</div>
       <div class="dps-foot">
         <span><b>${parts.length}</b> jugador${parts.length === 1 ? '' : 'es'}</span>
@@ -225,11 +225,11 @@
     const stateCls = active ? (paused ? 'paused' : 'live') : 'ended';
     return `<div class="dps-h">
       ${f.boss ? bossStripHtml(f.boss) : ''}
-      <div class="dps-cols">${cols || '<div class="dps-empty">Sin participantes registrados</div>'}</div>
       <div class="dps-hinfo ${stateCls}"${paused ? ' title="Sin daño reciente: el combate sigue abierto y se reanudará con el próximo golpe (se cierra tras 25 s sin daño)"' : ''}>
         <span class="hi-left"><i class="dot"></i><b>${stateTxt}</b> · ${fmtTime(f.durationSeconds)} · ${fmtK(f.damage)}</span>
         <span class="hi-right num"><b>${fmtK(f.dps)}</b><small>/s</small></span>
       </div>
+      <div class="dps-cols">${cols || '<div class="dps-empty">Sin participantes registrados</div>'}</div>
     </div>`;
   }
 

@@ -395,7 +395,9 @@ function createLiveWindows() {
 
 function toggleLiveWin(kind) {
   if (!settings[kind]) return;
-  settings[kind].visible = !(settings[kind].visible !== false);
+  const sm = settings[kind];
+  sm.visible = !(sm.visible !== false);
+  if (!sm.visible) sm.editing = false; // ocultar también desactiva el modo colocar
   applyLiveWindow(kind);
   saveSettings(); broadcastLiveWinState(); rebuildTrayMenu();
 }
@@ -571,6 +573,8 @@ ipcMain.handle('livewin:set', (_ev, patch) => {
         }
         clean.editing = !!p.editing;
       }
+      // Ocultar la ventanita (eliminar el DPS meter de la pantalla) desactiva también el modo colocar.
+      if ('visible' in p && !p.visible) clean.editing = false;
       if ('position' in p) { if (LIVE_POSITIONS.includes(p.position)) clean.position = p.position; }
       if ('width' in p) clean.width = clamp(Math.round(Number(p.width) || s.width), 300, kind === 'dps' ? 920 : 560);
       if ('opacity' in p) clean.opacity = clamp(Number(p.opacity) || 0.96, 0.4, 1);

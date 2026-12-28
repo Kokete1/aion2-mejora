@@ -195,7 +195,7 @@ html, body {
 .dps-col-dps small { font-size: 7.5px; font-weight: 700; opacity: 0.75; margin-left: 1px; }
 .dps-col-pct { font-size: 9px; font-weight: 700; color: rgba(255, 255, 255, 0.9); }
 .dps-hinfo {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 300px; max-width: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; max-width: 100%;
   height: 20px; margin: 0 auto; padding: 0 7px; border-radius: 3px;
   background: rgba(16, 20, 28, 0.62); color: #c3ccda; font-size: 8.5px; font-weight: 600; line-height: 1;
   white-space: nowrap; overflow: hidden; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
@@ -271,5 +271,7 @@ html, body {
 .dps-boss.dead .dps-boss-timer { color: #d5f8e8; }
 .dps-boss.dead.enraged .dps-boss-fill { background: linear-gradient(90deg, rgba(158, 104, 26, 0.92), rgba(242, 184, 75, 0.84)); }
 .dps-boss.dead.enraged .dps-boss-timer { color: #241704; }
-.dps-card.vertical .dps-boss { margin: 0 6px 6px 6px; width: auto; }
+/* v1.7.2 — orden: barra del jefe arriba, último combate encima de los indicadores de DPS */
+.dps-card.vertical .dps-boss { margin: 7px 6px 0 6px; width: auto; }
+.dps-card.vertical .dps-boss + .dps-head { padding-top: 5px; }
 .dps-card.vertical .dps-boss-sub { height: 15px; }
