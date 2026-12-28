@@ -271,7 +271,6 @@ html, body {
 .dps-boss.dead .dps-boss-timer { color: #d5f8e8; }
 .dps-boss.dead.enraged .dps-boss-fill { background: linear-gradient(90deg, rgba(158, 104, 26, 0.92), rgba(242, 184, 75, 0.84)); }
 .dps-boss.dead.enraged .dps-boss-timer { color: #241704; }
-/* v1.7.2 — orden: barra del jefe arriba, último combate encima de los indicadores de DPS */
-.dps-card.vertical .dps-boss { margin: 7px 6px 0 6px; width: auto; }
-.dps-card.vertical .dps-boss + .dps-head { padding-top: 5px; }
+/* v1.7.2 — orden: último combate arriba, indicadores de DPS en medio y barra del jefe debajo */
+.dps-card.vertical .dps-boss { margin: 2px 6px 7px 6px; width: auto; }
 .dps-card.vertical .dps-boss-sub { height: 15px; }

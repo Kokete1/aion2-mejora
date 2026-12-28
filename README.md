@@ -5,7 +5,7 @@ Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos 
 ## Novedades v1.7.2: ocultar/mostrar el Mini DPS, nuevo orden del medidor y arreglo de la barra de jefe (Kromede)
 
 - **Ocultar y volver a mostrar el Mini DPS**: nuevo botón en los controles rápidos de la barra superior (`Ocultar DPS` / `Mostrar DPS`). Al ocultarlo la ventanita desaparece de la pantalla y se desactiva el modo colocar; el botón queda visible para volver a mostrarlo cuando quieras. También se puede alternar con `Ctrl+Mayús+D`, desde la bandeja o con el interruptor «Visible/Oculto» de «En vivo», y el estado se recuerda al reiniciar.
-- **Nuevo orden del Mini DPS**: la barra de vida del jefe queda arriba, debajo la fila del último combate (estado, tiempo, daño total y DPS total) y debajo los indicadores de DPS por jugador; se aplica en horizontal y en vertical.
+- **Nuevo orden del Mini DPS**: primero la fila del último combate (estado, tiempo, daño total y DPS total), después los indicadores de DPS por jugador y **debajo la barra de vida del jefe**; se aplica en horizontal y en vertical.
 - **Barra de jefe en Kromede (Fire Temple) y tras el parche del 16-dic-2026**:
   - El cliente 2.0.16 cambió el paquete `Spawn_NT` (`0x3641`) añadiendo dos bytes delante del flag de nombre; por eso ya no se leían los spawns de los jefes y la barra desaparecía. El lector acepta ahora los dos formatos (antiguo y 2.0.16) validando el trailer de vida `64 00 00 00 64 00 00 00`, comprobado también con tráfico real del juego.
   - `data/bosses.json` añade la vida base de los jefes y marca los escalados por tamaño de grupo (`ps`), como **Kromede's Desire** en Exploración (360.000 × jugadores); también completa el tiempo de Frenzy de la variante 2330371 (300 s).
