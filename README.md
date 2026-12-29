@@ -1,6 +1,14 @@
-# Aion2 · Mejora (v1.7.5)
+# Aion2 · Mejora (v1.7.6)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.7.6: el DPS vuelve a contar a todos los compañeros del grupo (Party Finder / caché de otra sesión)
+
+- **Party desde la sala del Party Finder**: cuando la sala ya está en la mazmorra (`dungeonState` 2 o 3), sus miembros se usan para reconstruir la party si no han llegado los paquetes `PartyInfo_NT` / `PartyAddMember_NT` (por ejemplo, si abres la app con el grupo ya formado dentro) o si la party guardada no coincide; las claves de entidad se enlazan por `dbid` con los `CharAppear_NT` de la zona. El **Mini DPS** y **«En vivo»** vuelven a mostrar el daño y DPS de todos los miembros, no solo el tuyo.
+- **Caché de party/sala/entidades sólo de la misma sesión**: antes, al abrir la app horas después (p. ej. al día siguiente), se restauraba la party de la sesión anterior (12 h de margen) y el medidor sólo atribuía daño a tu personaje; ahora party, sala y entidades se restauran solo si se confirmaron hace menos de 30 min (`partyAt` / `roomAt`). Un reinicio rápido de la app en la misma sesión sigue conservando grupo y claves.
+- Al salir o ser expulsado de la sala se limpia la party derivada de ella; si cambias de sala se rehace con la nueva; los paquetes reales de grupo (`PartyInfo_NT`, `PartyAddMember_NT`) siguen teniendo prioridad y confirman la party.
+- **Barra blanca de enrage también en jefes sin `Spawn_NT`**: si un jefe solo se detecta por sus `Gauges_NT` (barra genérica «Jefe») y su vida máxima (del servidor o estimada con la primera vida vista) coincide con la de jefes de la base que comparten el mismo rage — por ejemplo 15.504.000 PV = Kromede's Desire / Ferocious Horn Nuakum, ambos 300 s — se adopta ese tiempo de rage y se muestra la barra blanca con su cuenta atrás aunque no llegue el spawn (si la vida no identifica a un jefe con rage, o varios candidatos no coinciden, no se inventa rage).
+- **Diagnóstico**: `GET /api/live/debug` añade ahora `party` (miembros con su clave de entidad, `fromRoom`, `at`) y `room.dungeonState` / `room.at`.
 
 ## Novedades v1.7.5: barra blanca de enrage en los jefes (estilo Questlog) y solicitudes del Party Finder que se limpian al rechazarlas o caducar
 
