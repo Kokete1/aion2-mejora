@@ -24,7 +24,7 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.7.8';
+let APP_VERSION = '1.7.9';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);

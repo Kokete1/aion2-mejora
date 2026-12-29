@@ -1,6 +1,6 @@
 {
- "source": "Aion2Data (game files Global, dic 2026): guías de mazmorras y variantes de jefes; tiempos de Frenzy por dificultad; HP base y escalado por tamaño de grupo (ps) de NpcData del cliente Global (dic 2026)",
- "updatedAt": "2026-12-28",
+ "source": "Enrage: ficha de cada NPC en aion2.gg (cliente Global, dic 2026). Nombres, mazmorras, HP base y escalado por grupo: Aion2Data (game files Global, dic 2026)",
+ "updatedAt": "2026-12-29",
  "bosses": {
   "2300000": {
    "name": "Submerged Emon",
@@ -162,7 +162,7 @@
   "2300155": {
    "name": "Decaying Durvati",
    "dungeon": "Dying Dramata's Nest",
-   "enrage": 300
+   "enrage": 240
   },
   "2300171": {
    "name": "Ultimate Berk",
@@ -173,22 +173,22 @@
   "2300172": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": 300
+   "enrage": null
   },
   "2300173": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": 300
+   "enrage": null
   },
   "2300174": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": 300
+   "enrage": null
   },
   "2300188": {
    "name": "Awakened Alturadon",
    "dungeon": "Azure Breath Island",
-   "enrage": 300
+   "enrage": null
   },
   "2300189": {
    "name": "Wise Baumnute",
@@ -236,7 +236,7 @@
   "2300243": {
    "name": "Awakened Alturadon",
    "dungeon": "Azure Breath Island",
-   "enrage": 300
+   "enrage": 240
   },
   "2300244": {
    "name": "Wise Baumnute",
@@ -423,7 +423,7 @@
   "2300509": {
    "name": "Decaying Durvati",
    "dungeon": "Dying Dramata's Nest",
-   "enrage": 300
+   "enrage": null
   },
   "2300515": {
    "name": "Decaying Durvati (Specimen)",
@@ -478,12 +478,12 @@
   "2300582": {
    "name": "Vakron",
    "dungeon": "Vakron Sky Island",
-   "enrage": 300
+   "enrage": 210
   },
   "2300601": {
    "name": "Atiel",
    "dungeon": "Deus Research Base",
-   "enrage": 300
+   "enrage": null
   },
   "2300615": {
    "name": "Nazmun",
@@ -585,7 +585,7 @@
   "2301061": {
    "name": "Kaldrix",
    "dungeon": "Chalice of Muspel",
-   "enrage": 480
+   "enrage": null
   },
   "2301089": {
    "name": "Iscariel",
@@ -600,7 +600,7 @@
   "2301091": {
    "name": "Kaldrix",
    "dungeon": "Chalice of Muspel",
-   "enrage": 480
+   "enrage": null
   },
   "2301207": {
    "name": "Black Blood Blatt",
@@ -610,7 +610,7 @@
   "2301208": {
    "name": "Terminator Bargott",
    "dungeon": "Corroded Decontamination Facility",
-   "enrage": 480
+   "enrage": 600
   },
   "2301209": {
    "name": "Devouring Klawfly",
@@ -625,7 +625,7 @@
   "2301301": {
    "name": "Afflicted Bakarma",
    "dungeon": "Cradle of Nihility",
-   "enrage": 300
+   "enrage": null
   },
   "2301302": {
    "name": "Multiverse Veltiras",
@@ -650,7 +650,7 @@
   "2301403": {
    "name": "Nathara",
    "dungeon": "Hall of Illusion",
-   "enrage": 300
+   "enrage": null
   },
   "2301501": {
    "name": "Submerged Emon",
@@ -680,7 +680,7 @@
   "2301603": {
    "name": "Basilus the False",
    "dungeon": "Citadel of the Fallen Daeva",
-   "enrage": 300
+   "enrage": null
   },
   "2301701": {
    "name": "Willful Turgen",
@@ -849,7 +849,7 @@
   "2310509": {
    "name": "Decaying Durvati",
    "dungeon": "Dying Dramata's Nest",
-   "enrage": null
+   "enrage": 300
   },
   "2310515": {
    "name": "Decaying Durvati (Specimen)",
@@ -928,7 +928,7 @@
   "2311301": {
    "name": "Afflicted Bakarma",
    "dungeon": "Cradle of Nihility",
-   "enrage": null
+   "enrage": 300
   },
   "2311302": {
    "name": "Multiverse Veltiras",
@@ -953,7 +953,7 @@
   "2311403": {
    "name": "Nathara",
    "dungeon": "Hall of Illusion",
-   "enrage": null
+   "enrage": 300
   },
   "2320104": {
    "name": "Enhanced Harcon",
@@ -976,17 +976,17 @@
   "2320172": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": 240
+   "enrage": null
   },
   "2320173": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": 240
+   "enrage": null
   },
   "2320174": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": 240
+   "enrage": null
   },
   "2320206": {
    "name": "Guardian Captain Raur",
@@ -1132,7 +1132,7 @@
   "2321301": {
    "name": "Afflicted Bakarma",
    "dungeon": "Cradle of Nihility",
-   "enrage": 300
+   "enrage": 240
   },
   "2321302": {
    "name": "Multiverse Veltiras",
@@ -1157,7 +1157,7 @@
   "2321403": {
    "name": "Nathara",
    "dungeon": "Hall of Illusion",
-   "enrage": 300
+   "enrage": 240
   },
   "2321502": {
    "name": "Decaying Durvati (Specimen)",
@@ -1442,7 +1442,7 @@
   "2330171": {
    "name": "Ultimate Berk",
    "dungeon": "Krao Cave",
-   "enrage": null
+   "enrage": 300
   },
   "2330206": {
    "name": "Guardian Captain Raur",
@@ -1457,7 +1457,7 @@
   "2330218": {
    "name": "Divine Auldor",
    "dungeon": "Urugugu Canyon",
-   "enrage": null
+   "enrage": 300
   },
   "2330310": {
    "name": "Silver Blade Rotan",
@@ -1497,7 +1497,7 @@
   "2330424": {
    "name": "Transcendent Bakarma",
    "dungeon": "Draupnir",
-   "enrage": null
+   "enrage": 300
   },
   "2330601": {
    "name": "Atiel",

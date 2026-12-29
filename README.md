@@ -1,6 +1,16 @@
-# Aion2 · Mejora (v1.7.8)
+# Aion2 · Mejora (v1.7.9)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.7.9: tiempos de enrage corregidos por variante (Decaying Durvati en Hard son 4:00, no 5:00)
+
+- **El timer de enrage ya usa el tiempo real de cada variante de jefe**. Los tiempos anteriores salían de una guía de Aion2Data que daba un único valor por jefe y se aplicaba a todas sus variantes; por eso **Decaying Durvati** (`2300155`, Conquest [Hard]) mostraba 5:00 cuando en el juego enfurece a los **4:00** (y la variante de Conquest `2310509` se quedaba sin timer, y la de Exploration `2300509` mostraba 5:00 cuando no tiene).
+- Se han revisado las **342 variantes** contra la ficha de cada NPC en **aion2.gg** (cliente Global) y corregido 26:
+  - **Decaying Durvati**: `2300155` Hard **04:00**; `2310509` Conquest **05:00**; `2320509` Stage 1 05:00; `2300509` Exploration sin enrage.
+  - **Awakened Alturadon** Hard `2300243` 04:00; **Afflicted Bakarma** Conquest `2311301` 05:00 / Hard `2321301` 04:00; **Nathara** Conquest `2311403` 05:00 / Hard `2321403` 04:00; **Ultimate Berk** Transcendence `2330171` 05:00; **Divine Auldor** Transcendence `2330218` 05:00; **Transcendent Bakarma** `2330424` 05:00.
+  - **Terminator Bargott** `2301208` 10:00; **Vakron** `2300582` 03:30; variantes de Exploration/antiguas sin enrage (Atiel `2300601`, Alturadon `2300188`, Bakarma `2301301`, Nathara `2301403`, Basilus `2301603`, Kaldrix `2301061`/`2301091`, Berk `2300172-174`/`2320172-174`).
+- **Jefes restaurados de la caché**: su rage se toma siempre de `bosses.json` actualizado, no del valor guardado en `live-cache.json`, para que un reinicio no recupere un tiempo viejo.
+- `data/bosses.json` y `build/data-clean/bosses.json` actualizados (82 variantes con Enrage propio; el resto sin enrage).
 
 ## Novedades v1.7.8: morir y revivir en un combate ya no pierde el DPS al jefe
 
@@ -86,7 +96,7 @@ Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos 
   - En «En vivo» se muestra además el **DPS necesario** para matarlo antes del rage y cuánto DPS falta (`DPS necesario 48,2 K/s · te faltan 25,2 K/s`). Al agotarse el tiempo sin morir pasa a **ENRAGED · el jefe se ha enfurecido**; al morir pasa a **DERROTADO** (indicando si fue antes o después del rage).
 - **Datos propios, sin depender de Questlog en ejecución**:
   - La vida del jefe se lee de los paquetes del juego con decodificación propia: `Spawn_NT` (`0x3641`: NPC, vida y vida máxima al aparecer) y `Gauges_NT` (`0x8D00`: cambios de vida del jefe); si aún no llegó ningún `Gauges_NT`, se estima con la vida del spawn menos el daño del grupo al jefe.
-  - `data/bosses.json` incluye 342 variantes de NPC de los 19 jefes finales de mazmorra y jefes intermedios (Global, dic 2026), con 89 variantes con tiempo de Frenzy según dificultad (p. ej. Conquest 5:00 / Hard 4:00, Ludra 10:00, Corroded/Chalice 8:00). Se identifica al jefe por el **ID de NPC de la variante** que llega en `Spawn_NT`, así que el tiempo de rage se ajusta a la dificultad (Exploration sin rage, Conquest 5:00, Hard 4:00…).
+  - `data/bosses.json` incluye 342 variantes de NPC de los 19 jefes finales de mazmorra y jefes intermedios (Global, dic 2026), con 82 variantes con tiempo de Enrage propio (ficha de cada NPC en aion2.gg, cliente Global; p. ej. Conquest 5:00 / Hard 4:00, Ludra 10:00, Bargott 10:00). Se identifica al jefe por el **ID de NPC de la variante** que llega en `Spawn_NT`, así que el tiempo de rage se ajusta a la dificultad (Exploration sin rage, Conquest 5:00, Hard 4:00…).
   - El daño al jefe y su DPS se calculan sólo con los golpes del grupo al objetivo jefe (no cuentan adds). Si el jefe muere y se golpea a otro jefe, la barra cambia al nuevo jefe y su rage empieza en su primer golpe. Al cambiar de zona/teletransportarse se limpian los NPC de la zona anterior.
 - **Tamaño**: en el Mini DPS horizontal, mientras hay jefe la ventana pasa a 370 px de ancho mínimo (o el ancho de las columnas si hay más jugadores) y crece en alto (~120 px); sin jefe vuelve a su tamaño compacto LOA Logs.
 
