@@ -1,6 +1,6 @@
 {
   "name": "aion2-mejora",
-  "version": "1.7.7",
+  "version": "1.7.8",
   "description": "Asesor de mejoras, costes reales con materiales y contenido eficiente (farmeo, mascotas, mazmorras) para Aion 2 Global, con overlay siempre visible, captura propia de Aion 2 (Party Finder y mini DPS) sin depender de Questlog.",
   "author": "Aion2 Mejora",
   "private": true,

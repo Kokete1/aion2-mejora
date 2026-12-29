@@ -1,6 +1,14 @@
-# Aion2 · Mejora (v1.7.7)
+# Aion2 · Mejora (v1.7.8)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.7.8: morir y revivir en un combate ya no pierde el DPS al jefe
+
+- **`CharDie_NT` (`0x8D04`)**: se decodifica la muerte de personajes y NPCs. Si muere tu personaje se marca la muerte (y «caído» en los marcos de grupo) **sin cerrar el combate**; si muere un compañero se marca caído pero su daño y el combate siguen.
+- **Revivir conserva todo el combate**: al elegir revivir, el juego manda `MyCharAppear_NT` al recargar el mapa; si acabamos de morir y el combate sigue vivo (jefe vivo), ese paquete ya **no reinicia el medidor**: se conservan el daño total, el **daño/DPS aplicado al jefe**, su vida y rage, los participantes y el grupo, actualizando sólo la clave de entidad propia (nueva o la misma). Los golpes posteriores a revivir se suman al mismo combate.
+- Funciona también si `MyCharAppear_NT` llega con la misma clave o si llega un primer `MyCharAppear_NT` aún con vida 0: sigue constando la muerte y el siguiente (ya con vida) conserva el combate.
+- Un `MyCharAppear_NT` con clave nueva **sin haber muerto** (cambio de zona/teletransporte) sigue cerrando el combate como antes; morir y cambiar de conexión/zona (`lock`) también lo cierra; y si el jefe muere mientras estás caído, al volver el combate se cierra normalmente.
+- **`MyCharAppear_NT` más completo**: ahora se leen también `dbid` (identidad fiable del personaje), `mapId`, `state` (vida/máxima) y efecto de teletransporte; el `dbid` propio sale siempre de ahí y se usa para detectar cambios de personaje. Si un parche cambiara el formato, se conserva al menos `key/detail` (lectura parcial tolerante).
 
 ## Novedades v1.7.7: filtros del sistema de DPS para que no se rompa con datos raros o cambios del juego
 
