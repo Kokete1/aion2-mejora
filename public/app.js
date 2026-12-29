@@ -61,6 +61,7 @@
     return fmt(Math.round(n));
   };
   const fmtSign = (n, dec = 1) => (n === null || n === undefined ? '—' : (n > 0 ? '+' : '') + Number(n).toLocaleString('es-ES', { maximumFractionDigits: dec }) + '%');
+  const fmtChance = (v) => (v === null || v === undefined || Number.isNaN(Number(v)) ? '—' : (Math.round(Number(v) * 10) / 10).toLocaleString('es-ES') + ' %');
   const fmtDate = (ts) => { if (!ts) return '—'; const d = new Date(ts); return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); };
   const fmtAgo = (ts) => { if (!ts) return '—'; const s = Math.max(0, Math.round((Date.now() - ts) / 1000)); if (s < 60) return 'hace ' + s + ' s'; if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min'; if (s < 86400) return 'hace ' + Math.round(s / 3600) + ' h'; return 'hace ' + Math.round(s / 86400) + ' días'; };
   const fmtTime = (sec) => { const s = Math.max(0, Math.floor(Number(sec) || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60; const p = (n) => String(n).padStart(2, '0'); return h > 0 ? `${h}:${p(m)}:${p(r)}` : `${p(m)}:${p(r)}`; };
@@ -94,6 +95,7 @@
     const n = parseInt(m[1], 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   };
   const VIEWS = {
+    ahora: { title: 'Qué hacer ahora', icon: 'bolt', sub: 'Lo próximo que más te conviene: mejoras, contenido para CP y para Kinah' },
     resumen: { title: 'Resumen', icon: 'home', sub: 'Asesor de progresión' },
     equipo: { title: 'Mi equipo', icon: 'shield', sub: 'Equipo y siguiente mejora' },
     mejoras: { title: 'Mejoras por CP / Kinah', icon: 'trend', sub: 'Ranking y planificador' },
@@ -104,6 +106,7 @@
     fuentes: { title: 'Fuentes y método', icon: 'database', sub: 'De dónde salen los números' },
   };
   const NAV = [
+    { id: 'ahora', label: 'Qué hacer ahora', icon: 'bolt' },
     { id: 'resumen', label: 'Resumen', icon: 'home' },
     { id: 'equipo', label: 'Mi equipo', icon: 'shield' },
     { id: 'mejoras', label: 'Mejoras CP/Kinah', icon: 'trend' },
@@ -136,8 +139,9 @@
     { id: 'as', label: 'Asia' }, { id: 'la', label: 'Latinoamérica' },
   ];
   const state = {
-    chars: [], hiddenChars: [], charKey: null, data: null, view: 'resumen', loading: true, refreshing: false, error: null,
+    chars: [], hiddenChars: [], charKey: null, data: null, view: 'ahora', loading: true, refreshing: false, error: null,
     budget: 10000000, useInventory: true, plan: null, planLoading: false, planErr: null,
+    whatNow: { sort: 'mejora', showAll: false },
     upgrades: { mode: 'next', sort: 'kinahPerCP', cat: 'all', runes: false },
     gearFilter: 'all', gearOpen: new Set(), sysFilter: 'all',
     live: null, liveSettings: null, liveStreamOk: false, _liveCtlSig: '', _liveBodyAt: 0,
@@ -739,6 +743,193 @@
   // ------------------------------------------------------------------ views
   const VIEW_RENDER = {};
 
+  // ===== QUÉ HACER AHORA (vista por defecto) =====
+  const KINAH_NOW_KEY = 'aion2mejora.kinahNow.';
+  function storedKinahNow(key) { try { const v = localStorage.getItem(KINAH_NOW_KEY + key); return v == null || v === '' ? null : Math.max(0, Number(v) || 0); } catch { return null; } }
+  function persistKinahNow(key, v) { try { if (v == null || !Number.isFinite(Number(v))) localStorage.removeItem(KINAH_NOW_KEY + key); else localStorage.setItem(KINAH_NOW_KEY + key, String(Math.max(0, Math.floor(Number(v))))); } catch {} }
+
+  VIEW_RENDER.ahora = (d) => {
+    const c = d.character, wn = d.whatNow, res = d.resources || {};
+    if (!wn) return `<div class="empty-state"><b>Sin datos de «Qué hacer ahora»</b>No se pudo calcular el resumen accionable de este personaje. Revisa Resumen, Mejoras o Contenido eficiente.</div>`;
+    const cpNow = Number((wn.character && wn.character.combatPower) ?? c.combatPower) || 0;
+    const stored = storedKinahNow(c.key);
+    const detected = wn.kinahDetected != null ? Number(wn.kinahDetected) : (res.kinahKnown && res.kinah != null ? Number(res.kinah) : null);
+    const kinahNow = stored != null ? stored : (detected != null && detected > 0 ? detected : null);
+    const bestKinahRate = (wn.farmKinah && wn.farmKinah.best && wn.farmKinah.best.kinahNetPerHour) || 0;
+    const bestKinahTitle = (wn.farmKinah && wn.farmKinah.best && wn.farmKinah.best.title) || null;
+    const sort = state.whatNow.sort === 'kinah' ? 'kinah' : 'mejora';
+
+    // Enriquece cada acción con el % de Kinah actual y la asequibilidad según el Kinah indicado.
+    const items = (wn.improvements || []).map(x => {
+      const kinahPct = kinahNow != null && kinahNow > 0 && x.costKinah != null ? (x.costKinah / kinahNow) * 100 : null;
+      const affordable = x.costKinah != null && kinahNow != null && x.materialsOk !== false ? kinahNow >= x.costKinah : null;
+      const shortfall = x.costKinah != null && kinahNow != null ? Math.max(0, x.costKinah - kinahNow) : null;
+      const farmHours = shortfall > 0 && bestKinahRate > 0 && x.materialsOk !== false ? shortfall / bestKinahRate : null;
+      return { ...x, kinahPct, affordable, shortfall, farmHours };
+    });
+    const sorted = [...items].sort((a, b) => {
+      if (sort === 'kinah') {
+        const ak = a.kinahPct, bk = b.kinahPct;
+        if (ak != null && bk != null) return ak - bk || (b.cpPct ?? -1) - (a.cpPct ?? -1) || b.cpGain - a.cpGain;
+        if (ak != null) return -1;
+        if (bk != null) return 1;
+        const ac = a.costKinah, bc = b.costKinah;
+        if (ac != null && bc != null) return ac - bc || (b.cpPct ?? -1) - (a.cpPct ?? -1);
+        if (ac != null) return -1;
+        if (bc != null) return 1;
+        return (b.cpPct ?? -1) - (a.cpPct ?? -1);
+      }
+      return (b.cpPct ?? -1) - (a.cpPct ?? -1) || b.cpGain - a.cpGain || (a.costKinah ?? Infinity) - (b.costKinah ?? Infinity);
+    });
+    const top = sorted[0] || null;
+    const visible = state.whatNow.showAll ? sorted : sorted.slice(0, 8);
+
+    const impRow = (x, i) => {
+      const rank = i + 1;
+      const costKinahTxt = x.costKinah != null ? `${fmtK(x.costKinah)} Kinah` : (x.costText ? 'Sin Kinah' : '—');
+      const costSub = x.costKinah != null
+        ? (x.kinahPct != null ? `${fmt(x.kinahPct, 1)} % de tu Kinah` : 'indica tu Kinah para el %') + (x.costTotal != null && x.costTotal !== x.costKinah ? ` · total ${fmtK(x.costTotal)}` : '')
+        : (x.costText || 'coste no medido en Kinah');
+      let chip = '';
+      if (x.materialsOk === false) chip = `<span class="chip tiny red" title="${esc(x.materialsNote || 'Faltan materiales en tu inventario')}">Faltan materiales</span>`;
+      else if (x.affordable === true) chip = `<span class="chip tiny green">✓ te llega</span>`;
+      else if (x.affordable === false) chip = `<span class="chip tiny red">Faltan ${fmtK(x.shortfall)} Kinah</span>${x.farmHours > 0 && bestKinahTitle ? `<small class="wn-farm-hint" title="Tiempo estimado de farmeo de Kinah en tu mejor mazmorra para Kinah">≈ ${fmt(x.farmHours, 1)} h en ${esc(bestKinahTitle)}</small>` : ''}`;
+      else if (x.costKinah == null) chip = `<span class="chip tiny" title="${esc(x.costText || '')}">Materiales / otros</span>`;
+      else chip = `<span class="chip tiny">Indica tu Kinah abajo</span>`;
+      return `<div class="wn-imp ${rank === 1 ? 'top' : ''}">
+        <span class="rank-dot r${Math.min(rank, 3)}">${rank}</span>
+        <div class="wn-imp-main">
+          <div class="wn-imp-title">${esc(x.title)} <span class="chip tiny">${esc(x.systemShort || x.systemName || '')}</span>${x.estimated ? ' <span class="chip tiny gold">estimado</span>' : ''}${x.riskNote ? ` <span class="chip tiny ${x.destructive ? 'red' : 'gold'}" title="${esc(x.riskNote)}">${esc(x.riskNote)}</span>` : ''} <button class="card-link" data-action="goto" data-view="${esc(x.view || 'mejoras')}" style="padding:0;font-size:10.5px">Ver detalle ${icon('arrow')}</button></div>
+          <div class="wn-imp-sub">${esc(x.subtitle || '')}${x.detail ? ` · ${esc(x.detail)}` : ''}</div>
+        </div>
+        <div class="wn-metrics">
+          <div class="wn-metric" title="CP que da esta acción y % que supone sobre tu CP actual (${fmt(cpNow)} CP)"><b class="num green">+${fmt(x.cpGain)} CP</b><small>${x.cpPct != null ? '+' + fmt(x.cpPct, 2) + ' % de mejora' : '—'}</small></div>
+          <div class="wn-metric" title="${esc(x.costText || (x.costKinah != null ? `Coste en Kinah: ${fmt(x.costKinah)}` : 'Coste no medido en Kinah'))}"><b class="num gold">${esc(costKinahTxt)}</b><small>${esc(costSub)}</small></div>
+          <div class="wn-metric wn-afford">${chip}</div>
+        </div>
+      </div>`;
+    };
+
+    const whyList = (why) => (why && why.length) ? `<ul class="wn-why">${why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : '';
+    const fc = wn.farmCp || { best: null, rows: [], note: '' };
+    const fk = wn.farmKinah || { best: null, rows: [], note: '' };
+
+    const topCard = top ? `<button class="wn-card" data-action="goto" data-view="mejoras">
+      <div class="wn-card-kicker">${icon('trend')} Mejor mejora por ${sort === 'kinah' ? '% de Kinah' : '% de mejora'}</div>
+      <div class="wn-card-title">${esc(top.title)}</div>
+      <div class="wn-card-val"><b class="num green">+${fmt(top.cpGain)} CP</b>${top.cpPct != null ? ` · <b>+${fmt(top.cpPct, 2)} %</b> de mejora` : ''}</div>
+      <div class="wn-card-sub">${top.costKinah != null ? `${fmtK(top.costKinah)} Kinah${top.kinahPct != null ? ` · ${fmt(top.kinahPct, 1)} % de tu Kinah` : ''}` : esc(top.costText || 'Sin coste Kinah')}</div>
+    </button>` : `<div class="wn-card"><div class="wn-card-kicker">${icon('trend')} Mejor mejora</div><div class="wn-card-title muted">Sin mejoras pendientes con coste</div></div>`;
+    const cpCard = fc.best ? `<button class="wn-card" data-action="goto" data-view="contenido">
+      <div class="wn-card-kicker">${icon('target')} Contenido para CP · mayor rentabilidad</div>
+      <div class="wn-card-title">${esc(fc.best.title)}</div>
+      <div class="wn-card-val"><b class="num green">${fmt(fc.best.progressPerDay, 1)} %/día</b> de tus materiales pendientes · ${fmt(fc.best.progressPerHour, 1)} %/h</div>
+      <div class="wn-card-sub">${esc((fc.best.why && fc.best.why[1]) || (fc.best.why && fc.best.why[0]) || '')}</div>
+    </button>` : `<div class="wn-card"><div class="wn-card-kicker">${icon('target')} Contenido para CP</div><div class="wn-card-title muted">Sin materiales pendientes con fuente medida</div></div>`;
+    const kinahCard = fk.best ? `<button class="wn-card" data-action="goto" data-view="contenido">
+      <div class="wn-card-kicker">${icon('coins')} Contenido para Kinah · mayor rentabilidad</div>
+      <div class="wn-card-title">${esc(fk.best.title)}</div>
+      <div class="wn-card-val"><b class="num gold">${fmtK(fk.best.kinahNetPerHour)} Kinah/h netos</b> · ${fmtK(fk.best.kinahNetPerDay)}/día</div>
+      <div class="wn-card-sub">${esc((fk.best.why && fk.best.why[0]) || '')}</div>
+    </button>` : `<div class="wn-card"><div class="wn-card-kicker">${icon('coins')} Contenido para Kinah</div><div class="wn-card-title muted">Ninguna mazmorra desbloqueada da Kinah neto positivo</div></div>`;
+
+    const cpRowsHtml = (fc.rows || []).length ? `<div class="wn-farm-rows">${fc.rows.map((r, i) => {
+      const drops = (r.usefulDrops || []).slice(0, 2).map(u => `${shortMat(u.name)} <b>${fmt(u.perHour, 1)}/h</b> (${fmt(u.coveragePerHourPct, 1)} % de lo que falta${u.runsForNeed ? ` · ~${fmt(u.runsForNeed)} runs` : ''})`).join(' · ');
+      const meta = [r.clearMin != null ? `clear ${fmt(r.clearMin, 1)} min ${r.clearObserved ? 'obs.' : 'est.'}` : '', r.energyPerRun != null ? `${fmt(r.energyPerRun)} E/cubo` : '', r.claimsPerDay != null ? `${fmt(r.claimsPerDay, 2)} cubos/día` : '', r.kinahNetPerHour > 0 ? `${fmtK(r.kinahNetPerHour)} Kinah/h netos` : ''].filter(Boolean).join(' · ');
+      return `<div class="wn-farm-row">
+        <span class="rank-dot r${Math.min(i + 1, 3)}">${i + 1}</span>
+        <div class="wn-farm-main">
+          <div class="wn-farm-name">${esc(r.title)} ${r.gateCombatPower != null ? `<span class="chip tiny green" title="${esc(r.gateNote || 'Requisito de CP')}">✓ CP ${fmt(r.gateCombatPower)}</span>` : ''}</div>
+          <div class="wn-farm-sub">${drops || 'Sin materiales directos para tus mejoras'}${meta ? ` · ${esc(meta)}` : ''}</div>
+        </div>
+        <div class="wn-farm-metric"><b class="num green">${fmt(r.progressPerDay, 1)} %/día</b><small>${fmt(r.progressPerHour, 1)} %/h de juego</small></div>
+      </div>`;
+    }).join('')}</div>` : '';
+
+    const kinahRowsHtml = (fk.rows || []).length ? `<div class="wn-farm-rows">${fk.rows.map((r, i) => {
+      const meta = [r.clearMin != null ? `clear ${fmt(r.clearMin, 1)} min ${r.clearObserved ? 'obs.' : 'est.'}` : '', r.energyPerRun != null ? `${fmt(r.energyPerRun)} E/cubo` : '', r.claimsPerDay != null ? `${fmt(r.claimsPerDay, 2)} cubos/día` : '', r.kinahNetPerRun != null ? `${fmtK(r.kinahNetPerRun)} netos/cubo` : ''].filter(Boolean).join(' · ');
+      return `<div class="wn-farm-row">
+        <span class="rank-dot r${Math.min(i + 1, 3)}">${i + 1}</span>
+        <div class="wn-farm-main">
+          <div class="wn-farm-name">${esc(r.title)} ${r.gateCombatPower != null ? `<span class="chip tiny green" title="${esc(r.gateNote || 'Requisito de CP')}">✓ CP ${fmt(r.gateCombatPower)}</span>` : ''}</div>
+          <div class="wn-farm-sub">${esc(meta)}</div>
+        </div>
+        <div class="wn-farm-metric"><b class="num gold">${fmtK(r.kinahNetPerHour)} /h</b><small>netos · ${fmtK(r.kinahNetPerDay)}/día</small></div>
+      </div>`;
+    }).join('')}</div>` : '';
+
+    const cpBestHtml = fc.best ? `<div class="wn-farm-best">
+      <div class="wn-farm-head"><span class="chip tiny green">${icon('target')} La mejor para CP</span><b class="wn-farm-title">${esc(fc.best.title)}</b>
+        <span class="chip tiny green">${fmt(fc.best.progressPerDay, 1)} %/día</span><span class="chip tiny">${fmt(fc.best.progressPerHour, 1)} %/h de juego</span>${fc.best.energyPerRun != null ? `<span class="chip tiny gold">⚡ ${fmt(fc.best.energyPerRun)} E/cubo</span>` : ''}${fc.best.clearMin != null ? `<span class="chip tiny">Clear ${fmt(fc.best.clearMin, 1)} min ${fc.best.clearObserved ? 'observado' : 'estimado'}</span>` : ''}</div>
+      ${whyList(fc.best.why)}</div>` : `<div class="note-box">${icon('info')} ${esc(fc.note || 'Sin datos de avance en CP.')}</div>`;
+    const kinahBestHtml = fk.best ? `<div class="wn-farm-best">
+      <div class="wn-farm-head"><span class="chip tiny gold">${icon('coins')} La mejor para Kinah</span><b class="wn-farm-title">${esc(fk.best.title)}</b>
+        <span class="chip tiny gold">${fmtK(fk.best.kinahNetPerHour)} Kinah/h netos</span><span class="chip tiny">${fmtK(fk.best.kinahNetPerDay)}/día</span>${fk.best.energyPerRun != null ? `<span class="chip tiny gold">⚡ ${fmt(fk.best.energyPerRun)} E/cubo</span>` : ''}${fk.best.clearMin != null ? `<span class="chip tiny">Clear ${fmt(fk.best.clearMin, 1)} min ${fk.best.clearObserved ? 'observado' : 'estimado'}</span>` : ''}</div>
+      ${whyList(fk.best.why)}</div>` : `<div class="note-box">${icon('info')} ${esc(fk.note || 'Sin datos de Kinah.')}</div>`;
+
+    const lockedHtml = fc.lockedNext ? `<div class="muted" style="font-size:11.5px;margin-top:8px">${icon('lock')} Siguiente mazmorra bloqueada por CP: <b>${esc(fc.lockedNext.title)}</b> pide ${fmt(fc.lockedNext.gateCombatPower)} CP${fc.lockedNext.gateEstimated ? ' (est.)' : ''} — te faltan <b>${fmt(fc.lockedNext.missingCp)} CP</b>. <button class="card-link" data-action="goto" data-view="mejoras" style="padding:0;font-size:11.5px">Ver mejoras de CP ${icon('arrow')}</button></div>` : '';
+    const restCount = sorted.length - visible.length;
+
+    return `
+      <section class="card wn-head">
+        <div class="wn-head-main">
+          <div class="wn-kicker">${icon('bolt')} Qué hacer ahora · ${esc(c.name)} · ${esc(classEs(c.classId, c.className))} · Nv. ${esc(c.level)}</div>
+          <div class="wn-title">Lo que más te conviene hacer ahora mismo</div>
+          <div class="wn-sub">Tu CP actual: <b>${fmt(cpNow)}</b> · Kinah detectado: <b>${detected != null ? fmtK(detected) + ' Kinah' : 'no detectado'}</b> · ${fmt(items.length)} acciones con CP analizadas.</div>
+        </div>
+        <div class="wn-kinah-box">
+          <label for="wn-kinah-input">Tu Kinah actual</label>
+          <input id="wn-kinah-input" class="input num" type="number" min="0" step="100000" value="${kinahNow != null ? Math.round(kinahNow) : ''}" placeholder="p. ej. 25000000">
+          <div class="muted">${kinahNow != null ? `Los % de Kinah se calculan sobre ${fmtK(kinahNow)} Kinah (se guarda en este navegador).` : 'Escribe cuánto Kinah tienes para ver qué % representa cada coste y si te llega.'}</div>
+        </div>
+      </section>
+      <div class="wn-cards">${topCard}${cpCard}${kinahCard}</div>
+
+      <section class="card section-gap" id="wn-mejoras">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${icon('trend')} Mejoras: cuánto mejoras y cuánto Kinah cuesta</div>
+            <div class="card-sub"><b>% de mejora</b> = CP que da la acción ÷ tu CP actual (${fmt(cpNow)} CP) × 100. <b>% de Kinah</b> = coste ÷ tu Kinah actual (${kinahNow != null ? fmtK(kinahNow) + ' Kinah' : 'indícalo arriba'}) × 100. Cambia el orden con las pestañas: por <b>% de mejora</b> (lo que más sube tu CP) o por <b>% de Kinah</b> (lo que menos parte de tu Kinah gasta).</div>
+          </div>
+          <div class="pill-tabs" style="margin:0">
+            <button class="pill ${sort === 'mejora' ? 'active' : ''}" data-action="wn-sort" data-sort="mejora" title="Ordenar por % de mejora (ΔCP ÷ CP actual × 100)">% de mejora</button>
+            <button class="pill ${sort === 'kinah' ? 'active' : ''}" data-action="wn-sort" data-sort="kinah" title="Ordenar por % de Kinah (coste ÷ Kinah actual × 100); primero lo que menos parte de tu Kinah gasta">% de Kinah</button>
+          </div>
+        </div>
+        <div class="wn-list">${visible.map(impRow).join('') || `<div class="empty-state"><b>Sin acciones pendientes</b>No hay mejoras con CP pendientes para este personaje.</div>`}</div>
+        ${restCount > 0 || state.whatNow.showAll ? `<div style="margin-top:10px"><button class="btn-ghost" data-action="wn-toggle-all">${state.whatNow.showAll ? 'Ver solo las 8 primeras' : `Ver las ${fmt(restCount)} restantes`}</button></div>` : ''}
+        <div class="plan-note" style="margin-top:10px">Incluye el siguiente paso de cada pieza de equipo (con su coste real: Kinah directo + materiales de mercado) y las acciones con CP de los sistemas (líneas de alma/Soul Add con la tabla de soulbind, Arcanas, Daevanion, habilidades, piedras de maná…). Las runas de enfrentamiento quedan fuera por defecto. Los costes de sistemas sin precio Kinah público se muestran como «sin coste Kinah».</div>
+      </section>
+
+      <div class="grid-2 section-gap" style="align-items:start">
+        <section class="card wn-farm green">
+          <div class="card-head">
+            <div>
+              <div class="card-title">${icon('target')} Contenido para CP</div>
+              <div class="card-sub">Qué mazmorra te da más rentabilidad para avanzar en CP: cuánto cubre por día de energía de los materiales que te faltan para tus próximas mejoras (equipo y sistemas), con el desglose de por qué.</div>
+            </div>
+            <button class="card-link" data-action="goto" data-view="contenido">Contenido eficiente ${icon('arrow')}</button>
+          </div>
+          ${cpBestHtml}
+          ${cpRowsHtml}
+          ${lockedHtml}
+          <div class="plan-note" style="margin-top:10px">El avance % se calcula con los materiales que piden tus próximas mejoras (pasos de equipo y sistemas) y lo que cada mazmorra desbloqueada deja por hora/run, contando la energía Odyle (${fmt((wn.farmCp && wn.farmCp.best && wn.farmCp.best.energyPerRun) || 40)} E/cubo).</div>
+        </section>
+        <section class="card wn-farm blue">
+          <div class="card-head">
+            <div>
+              <div class="card-title">${icon('coins')} Contenido para Kinah</div>
+              <div class="card-sub">Qué mazmorra te da más Kinah y por qué: Kinah neto por hora y por cubo después de descontar el coste de la energía Odyle, y cuánto puedes sacar al día con la regeneración.</div>
+            </div>
+            <button class="card-link" data-action="goto" data-view="contenido">Contenido eficiente ${icon('arrow')}</button>
+          </div>
+          ${kinahBestHtml}
+          ${kinahRowsHtml}
+          <div class="plan-note" style="margin-top:10px">Kinah neto = Kinah directo de la mazmorra (y Odyles si aplica) − coste de oportunidad de la energía (2.500 Kinah/E; 40 E = 100.000 Kinah). Los cálculos usan los precios de mercado y tus runs registrados cuando están disponibles.</div>
+        </section>
+      </div>`;
+  };
+
   // ===== RESUMEN =====
   VIEW_RENDER.resumen = (d) => {
     const c = d.character, u = d.upgrades, res = d.resources, content = d.content;
@@ -1017,14 +1208,25 @@
       const diffLines = ns ? (ns.cpDiff || []).map(x => `<div class="diff-line"><span>${esc(x.label)} <span class="muted">${x.delta > 0 ? '+' : ''}${fmt(x.delta, 2)}${(x.percent || x.key.includes('%')) ? '%' : ''}${x.estimated ? ' · peso estimado' : ''}</span></span><span class="cpv">+${fmt(x.cp)} CP</span></div>`).join('') : '';
       const matRows = ns && ns.materials ? ns.materials.map(m => `<div class="mat-line"><span>${fmt(Math.max(0, Math.ceil((m.expected || 0) - 1e-6)))} × ${esc(m.name)} <span class="muted">(esperado ${fmt(m.expected, 1)}${m.perTry ? `, ${fmt(m.perTry)}/intento` : ''}${m.marketPrice ? `, ${fmtK(m.marketPrice)} c/u` : ''})</span></span><span>${matHaveLine(m, m.tracked)}</span></div>`).join('') : '';
       const soulLines = g.soulLines || [];
-      const soulRows = soulLines.map(l => `<div class="diff-line"><span>${esc(l.label)} <span class="muted">${esc(l.valueText || l.value || '')}${l.added ? ' · añadida (Soul Add)' : ''}${l.givesCp && l.estimated ? ' · peso estimado' : ''}</span></span><span class="cpv ${l.givesCp ? '' : 'muted'}">${l.givesCp ? '+' + fmt(l.cp) + ' CP' : 'Sin CP'}</span></div>`).join('');
-      const soulBlock = soulLines.length ? `<div><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:5px">Líneas de vinculación (alma) <span class="green">(+${fmt(g.soulCp || 0)} CP)</span></div><div class="diff-list">${soulRows}</div><div class="muted" style="font-size:11px;margin-top:4px">${g.soulCpLines ?? soulLines.filter(l => l.givesCp).length} de ${soulLines.length} líneas aportan CP en el modelo Global (atreia.app); las demás se muestran como «Sin CP». La línea añadida (Soul Add) va marcada.</div></div>` : '';
+      const soulTier = g.soulTable && g.soulTable.tier ? g.soulTable.tier : null;
+      const soulByTable = !!(g.soulTable && g.soulTable.source === 'tabla' && soulTier);
+      const soulTierChip = soulTier ? `<span class="chip tiny ${soulByTable ? 'gold' : ''}" style="text-transform:none;letter-spacing:0" title="${esc(soulByTable ? `Tabla de soulbind: ${soulTier.detail || soulTier.label}` : 'Pieza fuera de la tabla de soulbind: CP según el modelo empírico (atreia.app)')}">${soulByTable ? 'Tabla' : 'Modelo'} · ${esc(soulTier.label)}</span>` : '';
+      const soulRows = soulLines.map(l => `<div class="diff-line"><span>${esc(l.label)} <span class="muted">${esc(l.valueText || l.value || '')}${l.added ? ' · añadida (Soul Add)' : ''}${l.givesCp && l.chance != null ? ` · ${fmtChance(l.chance)} de salir` : ''}${l.givesCp && l.estimated ? ' · peso estimado' : ''}</span></span><span class="cpv ${l.givesCp ? '' : 'muted'}">${l.givesCp ? '+' + fmt(l.cp) + ' CP' : 'Sin CP'}</span></div>`).join('');
+      const soulBlock = soulLines.length ? `<div><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:5px">Líneas de vinculación (alma) <span class="green">(+${fmt(g.soulCp || 0)} CP)</span> ${soulTierChip}</div><div class="diff-list">${soulRows}</div><div class="muted" style="font-size:11px;margin-top:4px">${g.soulCpLines ?? soulLines.filter(l => l.givesCp).length} de ${soulLines.length} líneas dan CP ${soulByTable ? `según la tabla de soulbind (${esc(soulTier.detail || soulTier.label)})` : 'según el modelo empírico (pieza fuera de la tabla de soulbind)'}; las demás no suman. La línea añadida (Soul Add) va marcada.</div></div>` : '';
       const sa = g.soulAdd;
       let soulOptionsHtml = '';
-      if (sa && !sa.alreadyAdded && Array.isArray(sa.options) && sa.options.length) {
+      if (sa && Array.isArray(sa.options) && sa.options.length) {
         const withCp = sa.options.filter(o => o.givesCp), noCp = sa.options.filter(o => !o.givesCp);
-        const chips = sa.options.map(o => `<span class="stat-chip" title="${esc(o.label)}: ${esc(o.minText)}–${esc(o.maxText)}${o.givesCp ? ` · media +${fmt(o.cpAvg)} CP` : ' · sin CP en el modelo Global'}">${esc(o.label)} <b class="${o.givesCp ? '' : 'muted'}">${o.givesCp ? '+' + fmt(o.cpAvg) + ' CP' : 'sin CP'}</b></span>`).join('');
-        soulOptionsHtml = `<details style="margin-top:5px"><summary class="muted" style="cursor:pointer;font-size:11px">Ver ${sa.options.length} líneas posibles de Soul Add · ${withCp.length} dan CP, ${noCp.length} no · media +${fmt(sa.estimatedCp || 0)} CP (si toca línea con CP: +${fmt(sa.avgIfCp || 0)} CP)</summary><div class="gear-stats" style="margin-top:6px">${chips}</div></details>`;
+        const bestList = (sa.best && sa.best.length) ? sa.best : withCp.slice(0, 3);
+        const bestIds = new Set(bestList.map(o => o.label));
+        const chips = sa.options.map(o => {
+          const good = o.givesCp && bestIds.has(o.label);
+          const tip = `${o.label}: ${o.minText}–${o.maxText}${o.chance != null ? ` · ${fmtChance(o.chance)} de salir` : ''}${o.givesCp ? ` · media +${fmt(o.cpAvg)} CP (tirada máx. +${fmt(o.cpMax ?? o.cpAvg)} CP)` : ' · no da CP'}`;
+          return `<span class="stat-chip${good ? ' good' : ''}" title="${esc(tip)}">${good ? '<span class="good-tag">Buena</span> ' : ''}${esc(o.label)} <b class="${o.givesCp ? '' : 'muted'}">${o.givesCp ? '+' + fmt(o.cpAvg) + ' CP' : 'sin CP'}</b>${o.chance != null ? `<span class="muted"> · ${fmtChance(o.chance)}</span>` : ''}</span>`;
+        }).join('');
+        const bestTxt = bestList.map(o => `${o.label} (+${fmt(o.cpAvg)} CP${o.chance != null ? ' · ' + fmtChance(o.chance) : ''})`).join(' · ');
+        const srcTxt = sa.source === 'tabla' ? `Tabla de soulbind${sa.tier ? ' · ' + esc(sa.tier.label) : ''}` : 'Modelo empírico';
+        soulOptionsHtml = `<details style="margin-top:5px"><summary class="muted" style="cursor:pointer;font-size:11px">Ver ${sa.options.length} líneas posibles de Soul Add · ${withCp.length} dan CP, ${noCp.length} no · media +${fmt(sa.estimatedCp || 0)} CP (si toca línea con CP: +${fmt(sa.avgIfCp || 0)} CP)</summary>${bestTxt ? `<div style="font-size:11px;margin-top:5px"><span class="good-tag">Buenas</span> ${esc(bestTxt)} <span class="muted">· ${srcTxt}; el % es la probabilidad de cada línea y la media no se pondera por ella</span></div>` : ''}<div class="gear-stats" style="margin-top:6px">${chips}</div></details>`;
       }
       const pvpLines = (g.pvpSteps || []).length ? `<div class="divider"></div><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:5px">Potencial de Abismo (PvP, estimado)</div>${g.pvpSteps.slice(0, 2).map(st => `<div class="gear-detail-row"><span>${esc(st.fromLabel)} → ${esc(st.toLabel)} · ${esc(st.diffText || '')}</span><b>+${fmt(st.cpDelta)} CP · ${fmt(Math.round(st.cost?.abyssPoints || 0))} P. Abismo</b></div>`).join('')}` : '';
       const soulLine = sa ? `<div class="gear-detail-row"><span>Línea de alma adicional (Soul Add)</span><b>${sa.alreadyAdded ? `<span class="green">Ya añadida</span>${sa.totalOptions ? ` · <span class="muted" style="font-weight:500">${sa.withCpCount}/${sa.totalOptions} líneas posibles dan CP</span>` : ''}` : `Disponible · ${fmtK(sa.cost?.kinah || 1000000)} Kinah + ${sa.cost?.materials?.[0]?.perTry || 2} × Piedra filosofal · media estimada +${fmt(sa.estimatedCp || 0)} CP${sa.totalOptions ? ` (${sa.withCpCount}/${sa.totalOptions} líneas posibles dan CP)` : ''}`}</b></div>${soulOptionsHtml}` : '';
@@ -1832,6 +2034,7 @@
         <div class="source-card"><h4>${icon('shieldCheck')} 2 · API oficial de NC (Aion 2 Global)</h4><p>Perfil del personaje (CP, nivel de objeto, título, tableros Daevanion) y estadísticas reales de cada objeto en cada nivel de mejora/ampliación. Se usa para calcular el ΔCP de cada paso y para detectar cambios de equipo. Estado actual: <b>${esc(c.sources.profile)}</b>.</p></div>
         <div class="source-card"><h4>${icon('store')} 3 · Mercado público (Questlog)</h4><p>Precios de Odyles y tipo de cambio Kinah/Quna del servidor ${esc(m.serverId)} vía los endpoints públicos de Questlog. Estado actual: <b>${esc(m.priceSource === 'live' ? 'en vivo' : 'guardado')}</b> · última actualización: <b>${fmtDate(m.updatedAt)}</b>.</p></div>
         <div class="source-card"><h4>${icon('trend')} 4 · Costes y materiales (catálogos incluidos + Atool)</h4><p>El coste esperado por paso (Kinah directo, <b>materiales</b>, intentos y probabilidad) sale de los catálogos públicos incluidos en la app: mejora, ampliación, potencial de Abismo y línea de alma, incluidas runas, cinturón, amuleto y pulseras. Atool queda como respaldo. Los materiales comerciables se valoran a precio de mercado y los ligados se muestran como cantidad necesaria.</p></div>
+        <div class="source-card"><h4>${icon('material')} 5 · Líneas de alma (soulbind) y «Qué hacer ahora»</h4><p>El CP de las líneas de alma sale de la tabla <b>«Soulbind Stat Scaling»</b> (hoja Combined: CP GAIN por ranura y etapa de engranaje —86, 86/98/110/126 IL mejorado— para la tirada máxima, más el Chance % de cada línea), incluida en <code>data/soulbind-stats.json</code>. Cada pieza elige su columna por nivel de objeto y mejora (interpolando IL intermedias); las estadísticas que no están en la tabla no suman CP y las piezas fuera de tabla (pulseras, IL &lt; 86) usan el modelo empírico. <b>Qué hacer ahora</b> combina las mejoras con CP (equipo y sistemas) y el contenido eficiente: % de mejora = ΔCP ÷ CP actual; % de Kinah = coste ÷ el Kinah actual que indiques; el contenido para CP usa la cobertura de materiales de tus próximas mejoras y el de Kinah el Kinah neto tras la energía Odyle.</p></div>
       </div>
 
       <div class="grid-2 section-gap">
@@ -1858,7 +2061,7 @@
             <div class="card-head"><div><div class="card-title">${icon('alert')} Límites y avisos</div></div></div>
             <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:12px;line-height:1.7">
               <li><b>Equipo:</b> el CP es una <b>estimación</b> con el modelo empírico de atreia.app (pesos por estadística, factor de ofensiva/guardia y nivel de objeto); el coste es el <b>valor esperado</b> con las probabilidades del catálogo (la suerte real puede variar). El coste total suma Kinah directo + materiales comerciables a precio de mercado; los materiales ligados se muestran aparte.</li>
-              <li><b>Sistemas:</b> piedras de maná, arcanas, Daevanion, títulos, alas, Genus, líneas de alma y PvP usan estadísticas reales de catálogo con los mismos pesos estimados. Los «márgenes» son techos teóricos (mejor opción/valor posible), no medias garantizadas.</li>
+              <li><b>Sistemas:</b> piedras de maná, arcanas, Daevanion, títulos, alas, Genus y PvP usan estadísticas reales de catálogo con los mismos pesos estimados; las líneas de alma usan la tabla de soulbind (tabla «Soulbind Stat Scaling», por ranura y etapa de engranaje). Los «márgenes» son techos teóricos (mejor opción/valor posible), no medias garantizadas.</li>
               <li><b>Sin CP cuantificable:</b> habilidades/estigmas (nivel), Panteón, monolitos y Colección de apariencias no tienen fórmula pública fiable; se muestran como estado y recomendaciones cualitativas.</li>
               <li><b>Planificador:</b> con «usar mis materiales» solo suma al presupuesto el Kinah directo y lo que falte comprar; si un material ligado no alcanza, el paso se descarta. Sin esa opción valora todos los materiales comerciables a mercado.</li>
               <li>Los precios pueden variar rápido o sufrir manipulación de listados; se usa el criterio de Questlog (mínimo actual vs. 2× mediana 7d). Esta herramienta es local y no automatiza nada dentro del juego.</li>
@@ -2422,6 +2625,10 @@
       state.upgrades.mode = el.dataset.mode; renderView();
     } else if (action === 'upg-cat') {
       state.upgrades.cat = el.dataset.cat; renderView();
+    } else if (action === 'wn-sort') {
+      state.whatNow.sort = el.dataset.sort === 'kinah' ? 'kinah' : 'mejora'; renderView();
+    } else if (action === 'wn-toggle-all') {
+      state.whatNow.showAll = !state.whatNow.showAll; renderView();
     } else if (action === 'budget-preset') {
       state.budget = Number(el.dataset.amount); state.planLoading = true; renderView(); fetchPlan(false);
     } else if (action === 'plan-run') {
@@ -2483,6 +2690,12 @@
       return;
     }
     if (el.id === 'upg-sort') { state.upgrades.sort = el.value; renderView(); }
+    else if (el.id === 'wn-kinah-input') {
+      const raw = String(el.value || '').trim();
+      const v = raw === '' ? null : Math.max(0, Math.floor(Number(raw) || 0));
+      if (state.charKey) persistKinahNow(state.charKey, v);
+      renderView();
+    }
     else if (el.id === 'budget-input') {
       state.budget = Math.max(0, Math.floor(Number(el.value) || 0));
       fetchPlan(false);
@@ -2502,6 +2715,9 @@
     if (ev.target && ev.target.id === 'budget-input' && ev.key === 'Enter') {
       state.budget = Math.max(0, Math.floor(Number(ev.target.value) || 0));
       fetchPlan(false);
+    }
+    if (ev.target && ev.target.id === 'wn-kinah-input' && ev.key === 'Enter') {
+      ev.preventDefault(); ev.target.blur();
     }
     if (ev.target && ev.target.id === 'add-query' && ev.key === 'Enter') {
       ev.preventDefault(); runAddSearch();

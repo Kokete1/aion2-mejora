@@ -20,11 +20,12 @@ const builder = require('./lib/builder');
 const costs = require('./lib/costs');
 const systems = require('./lib/systems');
 const farm = require('./lib/farm');
+const whatNow = require('./lib/whatNow');
 const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.7.9';
+let APP_VERSION = '1.8.0';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -400,6 +401,12 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
       upgrades: { next, all: options, pvp: pvpOptions }, systems: systemsData,
     });
   } catch (e) { console.error('[farm error]', e.message, e.stack); }
+  let whatNowData = null;
+  try {
+    whatNowData = whatNow.buildWhatNow(char, {
+      upgrades: { next, all: options, summary }, systems: systemsData, farm: farmData, resources: plan.resourcesOf(char),
+    });
+  } catch (e) { console.error('[whatNow error]', e.message, e.stack); }
 
   const gearView = char.gear.map(g => {
     const enriched = (g.steps || []).map((st, i) => plan.enrichStep(char, g, st, i, planCtx));
@@ -409,7 +416,7 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
     try { soul = builder.analyzeSoulLines(g, catalogs.equipmentItem(g.itemId), char.cpContext); } catch {}
     return {
       ...rest, nextStep: enriched[0] || null, stepCount: (g.steps || []).length, costedStepCount: enriched.filter(x => x.costSupported).length, pvpSteps: pvpEnriched,
-      ...(soul ? { soulLines: soul.lines, soulCp: soul.totalCp, soulCpLines: soul.cpLines, soulLinesCount: soul.totalLines, soulAdd: soul.soulAdd || g.soulAdd } : {}),
+      ...(soul ? { soulLines: soul.lines, soulCp: soul.totalCp, soulCpLines: soul.cpLines, soulLinesCount: soul.totalLines, soulAdd: soul.soulAdd || g.soulAdd, soulTable: soul.table || null } : {}),
     };
   });
 
@@ -448,6 +455,7 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
     systems: systemsData,
     content: contentData,
     farm: farmData,
+    whatNow: whatNowData,
     market: (() => {
       const { all, ...pub } = mkt;
       // materiales de mejora relevantes con precio de mercado
