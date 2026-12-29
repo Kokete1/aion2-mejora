@@ -1,6 +1,19 @@
-# Aion2 · Mejora (v1.7.6)
+# Aion2 · Mejora (v1.7.7)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.7.7: filtros del sistema de DPS para que no se rompa con datos raros o cambios del juego
+
+- **Filtros de daño** (`SkillEffect_NT` / `SkillEffectByAbnormal_NT`): se descartan los golpes fallados o resistidos (`hitType` 1 y 6), valores no finitos o absurdos (> 1.000.000.000 en un golpe), objetivos inválidos (`key` 0) y auto-golpes. Se mantienen las exclusiones de efectos (`data/effect-exclusions.json`: curas, escudos, barreras, aturdimiento…). Si un parche del juego cambia algo, los valores raros se ignoran en vez de ensuciar el total.
+- **Filtros de atribución y claves de grupo**:
+  - **Cambio de personaje**: si entra otro personaje de la cuenta (cambia nombre, clase o servidor), se limpia por completo el contexto del anterior (party, sala, entidades, jefes, combate y `dbid` propio); antes podía heredar el `dbid` del personaje anterior y arrastrar su party. La caché guarda ahora `partyOwner`/`roomOwner` (nombre + servidor + clase) y solo restaura party/sala si coinciden con el personaje actual.
+  - Las claves de entidad restauradas de la caché al abrir la app quedan **sin verificar** y no atribuyen daño hasta que las confirma un paquete de la sesión (un `PartyUpdateMemberHPMP_NT` coherente, un `CharAppear_NT` con su `dbid` o un `PartyInfo_NT`). En cuanto se confirman, el daño del grupo cuenta con normalidad.
+  - **Colisión de claves**: si un `PartyUpdateMemberHPMP_NT` llega con una vida máxima que no cuadra con la del miembro (la clave pasó a otra entidad), no se le asigna esa vida y se desenlaza la clave; si el registro de entidad era sintético (creado desde el miembro y no por `CharAppear`), se borra para que los golpes de esa clave no se le atribuyan.
+  - Los miembros del grupo con clave confirmada en la zona siguen atribuyendo daño aunque salgan del rango de visión; las claves viejas se descartan cuando `CharAppear_NT` muestra que pertenecen a otro jugador (con `keyVerified` por miembro).
+- **Filtros de jefes**:
+  - Un NPC desconocido (sin ficha en `bosses.json`) con vida de jefe que aparece **en oleada** (≥ 2 ejemplares vivos con el mismo `npcId`, p. ej. varios mobs de 20 M) se degrada a monstruo normal y no se muestra como jefe; el `npcId` queda vetado en esa zona hasta cambiar de zona/conexión. Si era el jefe de la barra, la barra se retira.
+  - La caché de jefes (`bossNpcs` de `live-cache.json`) solo guarda y restaura **jefes conocidos** de `bosses.json`: los «Jefe» genéricos de NPCs desconocidos ya no se cuelan en la caché ni reaparecen tras reiniciar.
+- **Diagnóstico**: `GET /api/live/debug` añade `filters` (contadores de golpes ignorados por fallo/inválidos, lanzadores ignorados, claves sin verificar, colisiones de clave y jefes degradados) y `multiNpcIds` (NPCs vetados como jefes por aparecer en oleada).
 
 ## Novedades v1.7.6: el DPS vuelve a contar a todos los compañeros del grupo (Party Finder / caché de otra sesión)
 
