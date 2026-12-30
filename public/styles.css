@@ -985,3 +985,26 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .soul-reroll { margin-top: 7px; padding: 6px 9px; border-radius: 8px; font-size: 11.5px; line-height: 1.45; border: 1px solid var(--border); }
 .soul-reroll.warn { background: rgba(242, 184, 75, 0.08); border-color: var(--accent-border); }
 .soul-reroll.ok { background: rgba(63, 211, 146, 0.06); border-color: rgba(63, 211, 146, 0.25); }
+
+/* ===== Panteón (estatuas, colosos y cuadros) ===== */
+.pn-deities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pn-deity { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255, 255, 255, .018); }
+.pn-deity.off { opacity: .72; }
+.pn-deity-main { flex: 1; min-width: 0; }
+.pn-deity-name { font-weight: 700; font-size: 13px; }
+.pn-deity-effect { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.pn-deity-cp { text-align: right; display: flex; flex-direction: column; flex-shrink: 0; }
+.pn-deity-cp b { font-size: 13px; }
+.pn-deity-cp small { font-size: 10.5px; color: var(--muted); }
+.pn-scroll { max-height: 560px; overflow: auto; }
+.pn-table td, .pn-table th { padding: 6px 6px; }
+.pn-table td.right, .pn-table th.right { text-align: right; white-space: nowrap; }
+.pn-filters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin-bottom: 8px; }
+.pn-kpc-card { border-color: var(--accent-border); }
+.pn-mini { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pn-mini-col { min-width: 0; }
+.pn-mini-title { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
+.pn-mini-row { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 11.5px; padding: 3px 0; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+.pn-mini-row:last-child { border-bottom: 0; }
+.pn-mini-name { font-weight: 700; }
+@media (max-width: 1100px) { .pn-deities { grid-template-columns: 1fr; } .pn-mini { grid-template-columns: 1fr; } }

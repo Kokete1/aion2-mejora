@@ -1,6 +1,16 @@
-# Aion2 · Mejora (v1.8.3)
+# Aion2 · Mejora (v1.8.4)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.8.4: Panteón · estatuas, colosos y cuadros con mejores stats divinos y Kinah por CP
+
+- **Nueva pestaña «Panteón»** en el menú lateral y tarjeta **Panteón · estatuas y cuadros** en Sistemas:
+  - **Mejores stats divinos para tu personaje**: CP por punto de cada stat divino según tu contexto (en el Asesino de ejemplo: Destrucción 50,3 CP/pt, Sabiduría 38,4, Ilusión 28,1, Tiempo 20,3, Muerte 6,5, Justicia 4,1, Libertad 2,2, Vida 1,6) con lo que da cada uno y su dios (Zikel, Lumiel, Kaisinel…). Destino y Espacio dan 0 CP en el modelo empírico (MP/Aguante y Velocidad de movimiento/Bloqueo) y se indica.
+  - **Comparativa de las 156 piezas** del catálogo (124 cuadros, 26 esculturas y 6 colosos): stats divinos, CP con tu contexto, grado, precio y Kinah/CP. Filtros por tipo (Todos / Cuadros / Esculturas / Colosos), orden por CP, Kinah/CP o precio, y «Solo con precio».
+  - **Kinah por CP**: tabla de los cuadros con precio en tu servidor (26 en Kaisinel) ordenada de mejor a peor Kinah/CP, con la mediana y etiquetas **chollo** (≤60 % de la mediana), **buen precio**, **normal**, **caro** (>160 %) y **sin CP útil** (cuadros con Destino, que dan 0 CP en el modelo). En el ejemplo, mejor Kinah/CP: Kernon del oeste (77 CP por 500 K = 6.494 K/CP) frente a cuadros de 20-24 M con 200 CP.
+  - **Acciones de compra**: las mejores compras por Kinah/CP aparecen como acciones (también en «Qué hacer ahora») con su coste real de mercado y CP, para comparar su % de mejora y % de Kinah como cualquier otra mejora.
+  - La tarjeta de Sistemas muestra un resumen (mejores stats, mejor Kinah/CP y piezas con más CP) con enlace a la pestaña completa.
+- `pantheonSystem` de `lib/systems.js` calcula todo desde el catálogo de equipo (campo `pan`), el modelo de CP y los precios de mercado de tu servidor; `GET /api/overview` lo envía en `systems` (`panteon.meta`).
 
 ## Novedades v1.8.3: «Qué rolear» en las líneas de alma (Sync/Reset) y opción para separarlo de Soul Add
 

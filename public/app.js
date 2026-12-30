@@ -100,6 +100,7 @@
     equipo: { title: 'Mi equipo', icon: 'shield', sub: 'Equipo y siguiente mejora' },
     mejoras: { title: 'Mejoras por CP / Kinah', icon: 'trend', sub: 'Ranking y planificador' },
     sistemas: { title: 'Sistemas de progresión', icon: 'layers', sub: 'Todos los sistemas, materiales y potencial' },
+    panteon: { title: 'Panteón · estatuas y cuadros', icon: 'trophy', sub: 'Mejores stats divinos, comparativa de cuadros y Kinah por CP' },
     contenido: { title: 'Contenido eficiente', icon: 'compass', sub: 'Qué hacer para avanzar más rápido' },
     vivo: { title: 'En vivo', icon: 'activity', sub: 'Party Finder, solicitudes con CP y equipo, y DPS en tiempo real' },
     mercado: { title: 'Mercado · Kaisinel', icon: 'store', sub: 'Precios y tipo de cambio' },
@@ -111,6 +112,7 @@
     { id: 'equipo', label: 'Mi equipo', icon: 'shield' },
     { id: 'mejoras', label: 'Mejoras CP/Kinah', icon: 'trend' },
     { id: 'sistemas', label: 'Sistemas', icon: 'layers' },
+    { id: 'panteon', label: 'Panteón', icon: 'trophy' },
     { id: 'contenido', label: 'Contenido eficiente', icon: 'compass' },
     { id: 'vivo', label: 'En vivo', icon: 'activity' },
     { id: 'mercado', label: 'Mercado', icon: 'store' },
@@ -142,6 +144,7 @@
     chars: [], hiddenChars: [], charKey: null, data: null, view: 'ahora', loading: true, refreshing: false, error: null,
     budget: 10000000, useInventory: true, plan: null, planLoading: false, planErr: null,
     whatNow: { sort: 'mejora', showAll: false, filter: 'all' },
+    pantheon: { type: 'all', sort: 'cp', pricedOnly: false },
     upgrades: { mode: 'next', sort: 'kinahPerCP', cat: 'all', runes: false },
     gearFilter: 'all', gearOpen: new Set(), sysFilter: 'all',
     live: null, liveSettings: null, liveStreamOk: false, _liveCtlSig: '', _liveBodyAt: 0,
@@ -1437,7 +1440,7 @@
   };
 
   // ===== SISTEMAS =====
-  const SYS_ICON = { manastones: 'gem', souladd: 'material', soulroll: 'refresh', arcanas: 'layers', daevanion: 'shieldCheck', titulos: 'star', alas: 'compass', genus: 'target', mascotas: 'bag', skills: 'bolt', panteon: 'shield', monolitos: 'layers', skins: 'bag', pvp: 'swords' };
+  const SYS_ICON = { manastones: 'gem', souladd: 'material', soulroll: 'refresh', arcanas: 'layers', daevanion: 'shieldCheck', titulos: 'star', alas: 'compass', genus: 'target', mascotas: 'bag', skills: 'bolt', panteon: 'trophy', monolitos: 'layers', skins: 'bag', pvp: 'swords' };
   function arcanaAdvisorHtml(adv) {
     if (!adv || !adv.recommendedPve) return '';
     const pve = adv.recommendedPve, cp = adv.bestCp, pvp = adv.recommendedPvp;
@@ -1464,6 +1467,19 @@
       <div class="muted" style="font-size:11px">${esc(adv.recommendedPveReason || '')}</div>
     </div>`;
   }
+  function pantheonMiniHtml(pn) {
+    if (!pn) return '';
+    const topD = (pn.deities || []).filter(d => d.cpPerPoint > 0).slice(0, 3);
+    const topV = (pn.priced || []).slice(0, 3);
+    const topC = (pn.bestByCp || []).slice(0, 3);
+    const row = (x) => `<div class="pn-mini-row"><span class="pn-mini-name">${esc(x.shortName)}</span><span class="muted">${esc(x.statsText)}</span><b class="num green">${fmt(x.cp)} CP</b>${x.price != null ? `<span class="num gold">${fmtK(x.price)} · ${fmt(x.kinahPerCP)} K/CP</span>` : '<span class="muted">—</span>'}</div>`;
+    return `<div class="pn-mini">
+      <div class="pn-mini-col"><div class="pn-mini-title">${icon('star')} Mejores stats divinos</div>${topD.map(d => `<div class="pn-mini-row"><span class="pn-mini-name">${esc(d.label)}</span><b class="num green">${fmt(d.cpPerPoint, 2)} CP/pt</b></div>`).join('')}</div>
+      <div class="pn-mini-col"><div class="pn-mini-title">${icon('coins')} Mejor Kinah/CP</div>${topV.map(row).join('') || '<div class="muted" style="font-size:11.5px">Sin precios en tu servidor.</div>'}</div>
+      <div class="pn-mini-col"><div class="pn-mini-title">${icon('trophy')} Más CP</div>${topC.map(row).join('')}</div>
+    </div>
+    <div style="margin-top:8px"><button class="card-link" data-action="goto" data-view="panteon" style="padding:0;font-size:11.5px">Abrir comparativa completa de Panteón ${icon('arrow')}</button></div>`;
+  }
   function sysCardHtml(s, opts = {}) {
     const isolated = !!opts.isolated;
     const actions = (s.actions || []).map(a => `<div class="sys-action">
@@ -1488,6 +1504,7 @@
         </div>
       </div>
       ${s.id === 'arcanas' ? arcanaAdvisorHtml(s.meta && s.meta.advisor) : ''}
+      ${s.id === 'panteon' ? pantheonMiniHtml(s.meta) : ''}
       ${actions ? `<div class="sys-actions">${actions}</div>` : ''}
       ${details}
       ${notes}
@@ -1635,6 +1652,101 @@
       ${hours.length ? `<div class="ft-foot">${hours.join('')}</div>` : ''}
     </div>`;
   }
+
+  // ===== PANTEÓN =====
+  VIEW_RENDER.panteon = (d) => {
+    const sy = d.systems && d.systems.systems ? d.systems.systems.find(s => s.id === 'panteon') : null;
+    const pn = sy && sy.meta;
+    if (!pn) return `<div class="empty-state"><b>Sin datos de Panteón</b>No se pudo calcular la comparativa de estatuas y cuadros.</div>`;
+    const cfg = state.pantheon || (state.pantheon = { type: 'all', sort: 'cp', pricedOnly: false });
+    const deities = pn.deities || [];
+    const items = pn.items || [];
+    const priced = pn.priced || [];
+    const topDeity = deities.find(x => x.cpPerPoint > 0);
+    const bestValue = pn.bestValue;
+    const kpis = `<div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Mejor stat divino para ti</span><span class="kpi-icon green">${icon('star')}</span></div>
+        <div class="kpi-value num small green">${topDeity ? esc(topDeity.label) : '—'}</div>
+        <div class="kpi-sub">${topDeity ? `<b>${fmt(topDeity.cpPerPoint, 2)} CP por punto</b> · ${esc(topDeity.effect)}` : 'Sin datos'}</div></div>
+      <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Mejor pieza por CP</span><span class="kpi-icon gold">${icon('trophy')}</span></div>
+        <div class="kpi-value num small">${pn.bestColossus ? esc(pn.bestColossus.shortName) : '—'}</div>
+        <div class="kpi-sub">${pn.bestColossus ? `<b>+${fmt(pn.bestColossus.cp)} CP</b> · ${esc(pn.bestColossus.statsText)} · Coloso (vinculado)` : '—'}</div></div>
+      <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Mejor cuadro por CP</span><span class="kpi-icon blue">${icon('layers')}</span></div>
+        <div class="kpi-value num small">${pn.bestArtwork ? esc(pn.bestArtwork.shortName) : '—'}</div>
+        <div class="kpi-sub">${pn.bestArtwork ? `<b>+${fmt(pn.bestArtwork.cp)} CP</b> · ${esc(pn.bestArtwork.statsText)}` : '—'}</div></div>
+      <div class="kpi-card"><div class="kpi-top"><span class="kpi-label">Mejor Kinah / CP</span><span class="kpi-icon purple">${icon('coins')}</span></div>
+        <div class="kpi-value num small gold">${bestValue ? `${fmt(bestValue.kinahPerCP)} K/CP` : '—'}</div>
+        <div class="kpi-sub">${bestValue ? `<b>${esc(bestValue.shortName)}</b> · ${fmt(bestValue.cp)} CP por ${fmtK(bestValue.price)} Kinah · ${priced.length} piezas con precio` : 'Sin precios de Panteón en tu servidor'}</div></div>
+    </div>`;
+
+    const deityRows = deities.map((x, i) => `<div class="pn-deity ${x.givesCp ? '' : 'off'}">
+      <span class="rank-dot r${Math.min(i + 1, 3)}">${i + 1}</span>
+      <div class="pn-deity-main"><div class="pn-deity-name">${esc(x.label)} <span class="muted" style="font-weight:500">· ${esc(x.god)}</span></div><div class="pn-deity-effect">${esc(x.effect)}</div></div>
+      <div class="pn-deity-cp"><b class="num ${x.givesCp ? 'green' : 'muted'}">${x.givesCp ? fmt(x.cpPerPoint, 2) + ' CP/punto' : '0 CP en el modelo'}</b><small>${x.givesCp ? 'con tu contexto actual' : 'no lo cuenta el modelo empírico'}</small></div>
+    </div>`).join('');
+
+    const tagChip = (x) => {
+      if (!x.valueTag) return '';
+      const cls = x.valueTag === 'chollo' ? 'green' : x.valueTag === 'buen precio' ? 'blue' : (x.valueTag === 'caro' || x.valueTag === 'sin CP útil') ? 'red' : 'gold';
+      return `<span class="chip tiny ${cls}">${esc(x.valueTag)}</span>`;
+    };
+    const kpcRows = priced.map((x, i) => `<tr>
+      <td class="num">${i + 1}</td>
+      <td><b>${esc(x.shortName)}</b> <span class="muted" style="font-size:11px">· ${esc(x.gradeEs)}</span></td>
+      <td class="muted" style="font-size:11.5px">${esc(x.statsText)}</td>
+      <td class="right num"><b class="green">+${fmt(x.cp)}</b></td>
+      <td class="right num">${x.price != null ? fmtK(x.price) : '—'}</td>
+      <td class="right num"><b class="gold">${x.kinahPerCP != null ? fmt(x.kinahPerCP) : '—'}</b> <span class="muted" style="font-size:10.5px">K/CP</span></td>
+      <td>${tagChip(x)}</td>
+    </tr>`).join('');
+    const kpcTable = priced.length ? `<div class="table-wrap pn-scroll"><table class="caps-table pn-table"><thead><tr><th class="num">#</th><th>Cuadro</th><th>Stats divinos</th><th class="right">CP</th><th class="right">Precio</th><th class="right">Kinah/CP</th><th>Valoración</th></tr></thead><tbody>${kpcRows}</tbody></table></div>` : `<div class="note-box">${icon('info')} No hay cuadros de Panteón con precio en el mercado de tu servidor ahora mismo.</div>`;
+
+    const type = cfg.type || 'all';
+    const sort = cfg.sort || 'cp';
+    let list = items.filter(x => (type === 'all' || x.type === type) && (!cfg.pricedOnly || x.price != null));
+    const cmp = {
+      cp: (a, b) => b.cp - a.cp || (a.kinahPerCP ?? Infinity) - (b.kinahPerCP ?? Infinity),
+      price: (a, b) => (a.price == null ? Infinity : a.price) - (b.price == null ? Infinity : b.price) || b.cp - a.cp,
+      kpc: (a, b) => (a.kinahPerCP == null ? Infinity : a.kinahPerCP) - (b.kinahPerCP == null ? Infinity : b.kinahPerCP) || b.cp - a.cp,
+    }[sort];
+    list = [...list].sort(cmp);
+    const typePill = (id, label) => { const n = id === 'all' ? items.length : ((pn.typeCounts && pn.typeCounts[id]) || 0); return `<button class="pill ${type === id ? 'active' : ''}" data-action="pn-type" data-type="${id}">${label} <span class="n">${n}</span></button>`; };
+    const sortPill = (id, label) => `<button class="pill ${sort === id ? 'active' : ''}" data-action="pn-sort" data-sort="${id}">${label}</button>`;
+    const compRows = list.map((x, i) => `<tr>
+      <td class="num">${i + 1}</td>
+      <td><b>${esc(x.shortName)}</b>${x.bound ? ' <span class="chip tiny">vinculado</span>' : ''}</td>
+      <td>${esc(x.typeLabel)} <span class="muted" style="font-size:11px">· ${esc(x.gradeEs)}</span></td>
+      <td class="muted" style="font-size:11.5px">${esc(x.statsText)}</td>
+      <td class="right num"><b class="green">+${fmt(x.cp)}</b></td>
+      <td class="right num">${x.price != null ? fmtK(x.price) : '—'}</td>
+      <td class="right num">${x.kinahPerCP != null ? fmt(x.kinahPerCP) + ' K/CP' : '—'}</td>
+      <td>${tagChip(x)}</td>
+    </tr>`).join('');
+    const compTable = list.length ? `<div class="table-wrap pn-scroll"><table class="caps-table pn-table"><thead><tr><th class="num">#</th><th>Pieza</th><th>Tipo</th><th>Stats divinos</th><th class="right">CP</th><th class="right">Precio</th><th class="right">Kinah/CP</th><th>Valoración</th></tr></thead><tbody>${compRows}</tbody></table></div>` : `<div class="empty-state"><b>Sin piezas con esos filtros</b>Prueba con «Todos» o quita «Solo con precio».</div>`;
+
+    return `
+      ${kpis}
+      <section class="card section-gap">
+        <div class="card-head"><div><div class="card-title">${icon('star')} Mejores stats divinos para tu personaje</div><div class="card-sub">CP que vale cada punto de stat divino para tu personaje (según tu ofensiva/guardia y tus totales). Los cuadros, esculturas y colosos dan puntos de estos stats: fíjate en los primeros al elegir pieza. El CP de cada pieza de abajo ya usa estos valores.</div></div></div>
+        <div class="pn-deities">${deityRows}</div>
+        <div class="plan-note" style="margin-top:8px">El modelo empírico de CP no cuenta <b>Destino</b> (MP/Aguante) ni <b>Espacio</b> (velocidad de movimiento/bloqueo): dan 0 CP en la estimación, aunque en el juego aportan utilidad. Por eso los cuadros con Destino suelen tener peor Kinah/CP.</div>
+      </section>
+      <section class="card section-gap pn-kpc-card">
+        <div class="card-head"><div><div class="card-title">${icon('coins')} Kinah por CP · qué cuadros merecen la pena</div><div class="card-sub">Precios del mercado de tu servidor (Questlog). Ordenado de mejor a peor Kinah/CP: los primeros son los que más CP dan por cada Kinah; los últimos son los caros. Mediana: <b>${pn.medianKpc ? fmt(pn.medianKpc) + ' K/CP' : '—'}</b>. «Chollo» = ≤60 % de la mediana; «caro» = &gt;160 %.</div></div><span class="chip tiny gold">${priced.length} con precio</span></div>
+        ${kpcTable}
+        <div class="plan-note" style="margin-top:10px">Los cuadros con <b>Destino</b> dan 0 CP en el modelo (por eso aparecen al final con Kinah/CP altísimo). Las esculturas y colosos no se venden (vinculados). El Kinah/CP usa el CP de la pieza con tu contexto: cuanto más alto tu factor ofensivo/guardia, más CP da cada punto y mejor sale el ratio.</div>
+      </section>
+      <section class="card section-gap">
+        <div class="card-head">
+          <div><div class="card-title">${icon('layers')} Comparativa de piezas: cuadros, esculturas y colosos</div><div class="card-sub">Todas las piezas del Panteón del catálogo con sus stats divinos, CP, precio y Kinah/CP. ${list.length} de ${items.length} piezas mostradas.</div></div>
+        </div>
+        <div class="pn-filters">
+          <div class="pill-tabs" style="margin:0">${typePill('all', 'Todos')}${typePill('artwork', 'Cuadros')}${typePill('statue', 'Esculturas')}${typePill('colossus', 'Colosos')}</div>
+          <div class="pill-tabs" style="margin:0">${sortPill('cp', 'Ordenar por CP')}${sortPill('kpc', 'Ordenar por Kinah/CP')}${sortPill('price', 'Ordenar por precio')}<button class="pill ${cfg.pricedOnly ? 'active' : ''}" data-action="pn-priced" title="Ver solo piezas con precio en el mercado de tu servidor">Solo con precio</button></div>
+        </div>
+        ${compTable}
+      </section>`;
+  };
 
   VIEW_RENDER.contenido = (d) => {
     const c = d.character, content = d.content, cl = content.checklist, gates = content.gates, farm = d.farm;
@@ -2692,6 +2804,12 @@
       state.whatNow.sort = el.dataset.sort === 'kinah' ? 'kinah' : 'mejora'; renderView();
     } else if (action === 'wn-filter') {
       state.whatNow.filter = ['souladd', 'soulroll'].includes(el.dataset.filter) ? el.dataset.filter : 'all'; state.whatNow.showAll = false; renderView();
+    } else if (action === 'pn-type') {
+      state.pantheon.type = ['artwork', 'statue', 'colossus'].includes(el.dataset.type) ? el.dataset.type : 'all'; renderView();
+    } else if (action === 'pn-sort') {
+      state.pantheon.sort = ['cp', 'kpc', 'price'].includes(el.dataset.sort) ? el.dataset.sort : 'cp'; renderView();
+    } else if (action === 'pn-priced') {
+      state.pantheon.pricedOnly = !state.pantheon.pricedOnly; renderView();
     } else if (action === 'wn-toggle-all') {
       state.whatNow.showAll = !state.whatNow.showAll; renderView();
     } else if (action === 'budget-preset') {
