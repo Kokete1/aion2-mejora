@@ -1,6 +1,14 @@
-# Aion2 · Mejora (v1.8.1)
+# Aion2 · Mejora (v1.8.2)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.8.2: arreglo de los «huecos de piedra de maná» fantasma (datos viejos de las piezas) y «Actualizar» que relee el equipo
+
+- **Por qué salía «Rellenar 8 hueco(s) de piedra de maná» sin haber huecos**: la app guardaba el detalle de cada pieza tal como estaba al analizarla y solo volvía a analizar si cambiaba el equipo de nivel (objeto, +nivel o ampliación). Meter o cambiar piedras de maná (o líneas de alma) no cambia el +nivel, así que el análisis se quedaba con las piedras viejas: en un personaje de ejemplo faltaban las 4 piedras del casco y las 4 del segundo pendiente (8 huecos fantasma, +1.792 CP). Además, la caché de detalles de objeto de la API oficial se guardaba por objeto+ranura+nivel sin el personaje y duraba 30 días, así que un análisis podía reutilizar datos viejos (o de otro personaje) al reconstruirse.
+- **Caché de detalles por personaje**: `lib/nc.js` guarda ahora los detalles de objeto con servidor y personaje en la clave y descarta las claves antiguas sin personaje; la pieza equipada (nivel actual) se pide siempre fresca a la API al analizar (`useCache: false` en `lib/builder.js`), así que piedras de maná, líneas de alma y tasa de vinculación se releen en cada análisis.
+- **«Actualizar» rehace el análisis siempre**: el botón «Actualizar» envía `force: true` a `/api/update/sync` y reconstruye el personaje aunque el +nivel del equipo no haya cambiado (releyendo las piezas); la auto-actualización de cada 5 min sigue siendo ligera (solo reconstruye si cambia el equipo de nivel).
+- **Trazabilidad de huecos de piedra de maná**: el sistema *Piedras de maná y sagradas* indica ahora en el resumen «N hueco(s) libre(s)» o «sin huecos libres», añade un detalle «Huecos de piedra de maná (N de M ranuras)» con las piezas y cuántos huecos tiene cada una, y la acción «Rellenar N hueco(s)» lista esas piezas y muestra su coste Kinah (antes salía como «Sin Kinah»).
+- Personajes ya analizados antes del arreglo: al pulsar «Actualizar» se reconstruyen con las piedras y líneas reales (el personaje de ejemplo pasa de 56/64 a 64/64 piedras y desaparece la acción de rellenar huecos).
 
 ## Novedades v1.8.1: guía PvE de Kanonxo integrada (líneas ideales, topes de Accuracy/Crítico, BIS de Genus, Arcanas, Daevanion y alas)
 

@@ -26,7 +26,7 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.8.1';
+let APP_VERSION = '1.8.2';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -487,7 +487,11 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
 }
 
 // ---------- comprobar si el equipo cambió y reconstruir ----------
-async function syncCharacter(key) {
+// `force: true` (botón «Actualizar») rehace el análisis siempre, aunque el equipo no haya cambiado de
+// nivel: así se releen las piedras de maná, las líneas de alma y la vinculación de cada pieza, que
+// pueden cambiar en el juego sin tocar +nivel/ampliación (el chequeo automático solo mira el equipo).
+async function syncCharacter(key, opts = {}) {
+  const force = !!opts.force;
   const record = resolveRecord(key);
   if (!record) { const e = new Error('Personaje no encontrado'); e.status = 404; throw e; }
   if (!record.built) {
@@ -497,6 +501,13 @@ async function syncCharacter(key) {
   }
   const char = record.char;
   const region = char.region || 'eu';
+  if (force) {
+    const job = startBuildJob({
+      key, name: char.name, serverId: char.serverId, region, characterId: char.ncCharacterId,
+      mode: char.source === 'custom' ? 'custom' : 'local',
+    });
+    return { gearChanged: false, needsBuild: false, job: sanitizeJob(job), forced: true };
+  }
   const equip = await nc.getEquipment(char.serverId, char.ncCharacterId, region);
   const oldFp = char.buildMeta?.fingerprint || builder.fingerprintFromGearList(char.gear || []);
   const newFp = builder.fingerprintFromEquipment(equip);
@@ -833,7 +844,7 @@ async function handleRequest(req, res) {
     if (p === '/api/update/sync' && method === 'POST') {
       const body = await readBody(req);
       const key = String(body.key || '');
-      const result = await syncCharacter(key);
+      const result = await syncCharacter(key, { force: !!body.force });
       return sendJson(res, 200, { key, ...result });
     }
 

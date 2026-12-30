@@ -328,9 +328,11 @@
     updateSidebarOnly();
     try {
       const key = state.charKey;
-      const resp = await api('/api/update/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) });
+      // `force`: al pulsar «Actualizar» se rehace el análisis aunque el equipo no haya cambiado de
+      // nivel, para releer piedras de maná, líneas de alma y vinculación de cada pieza.
+      const resp = await api('/api/update/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, force: !!force }) });
       if (resp.job) {
-        toast('Equipo cambiado: reconstruyendo el análisis…', 'good');
+        toast(resp.forced ? 'Revisando equipo, piedras de maná y líneas de alma: reconstruyendo el análisis…' : 'Equipo cambiado: reconstruyendo el análisis…', 'good');
         state.job = resp.job;
         const final = await waitForJob(resp.job.id, () => updateSidebarOnly());
         if (final.status === 'error') throw new Error(final.error || 'Error al reconstruir el equipo');
