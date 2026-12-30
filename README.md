@@ -1,6 +1,17 @@
-# Aion2 · Mejora (v1.8.2)
+# Aion2 · Mejora (v1.8.3)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.8.3: «Qué rolear» en las líneas de alma (Sync/Reset) y opción para separarlo de Soul Add
+
+- **Nueva recomendación «Qué rolear» por pieza**: con la guía PvE (líneas ideales por ranura), la tabla de soulbind (CP medio/máximo y % de salida) y tus líneas actuales, la app dice qué líneas no son ideales y cuáles buscar:
+  - En el detalle de cada pieza aparece el bloque **«Qué rolear»**: p. ej. «cambia Resistencia a Perfecto % 3.2% (0 CP) por Velocidad de movimiento % (media +2.701 CP · 2,4 % de salida)»; si todas tus líneas son ideales (o habilidades aceptables) indica que no hace falta rolear; si tus líneas no ideales ya dan más CP que las ideales que faltan, lo dice y no propone gastar. También muestra la **tasa de vinculación** (Bind con Soul Codex sube las líneas actuales sin cambiarlas).
+  - Solo propone cambios que dan más CP que la línea actual, emparejando la peor línea no ideal con la mejor ideal que falte (por CP medio; desempate por prioridad de la guía), con su % de salida. Los objetivos incluyen el relleno de habilidad que admite la guía (pasiva en armaduras/accesorios, activa en anillos).
+- **Las líneas de habilidad de la vinculación ya cuentan**: se leen los `subSkills` de la API oficial (p. ej. «Defense Break +1»); la tabla les da +200 CP por nivel a las activas y +100 CP a las pasivas, y se marcan como «Guía PvE ✓» cuando son el relleno recomendado. En el personaje de ejemplo las líneas de alma pasan de 53.361 a 57.842 CP (12 piezas con habilidades).
+- **Sistema separado «Líneas de alma · qué rolear (Sync/Reset)»**: nueva tarjeta en Sistemas con sus propias acciones (hasta 10 piezas), detalle pieza por pieza (incluye Bind si la tasa es <100 % y el % de salida) y notas (Sync tira una línea con Synch Stones; Reset tira todas con Soul Codex: Reset). «Líneas de alma · añadir (Soul Add)» queda como tarjeta aparte con el mismo contenido de antes. Ambas tienen su botón «Aislar».
+- **Opción para separarlo en «Qué hacer ahora»**: nuevas pestañas **Todo / Soul Add / Rolear líneas** en la sección de mejoras; cada acción de alma lleva su tipo (`soul-add` o `soul-reroll`) y el filtro deja ver solo las de añadir línea o solo las de rolear (en Sistemas ya van en tarjetas separadas).
+- **Reconstrucciones conservan los sistemas de Questlog**: al rehacer un personaje desde la API de NC se conservan Genus, alas, mascotas, Panteón, monolitos, apariencias, Abismo, títulos en colección, checklist y monedas que ya tuviera (la API oficial no los trae), para que «Actualizar» no vacíe esos sistemas.
+- `GET /api/overview` añade `soulReroll` por pieza y `soulroll` en `systems`.
 
 ## Novedades v1.8.2: arreglo de los «huecos de piedra de maná» fantasma (datos viejos de las piezas) y «Actualizar» que relee el equipo
 

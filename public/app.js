@@ -141,7 +141,7 @@
   const state = {
     chars: [], hiddenChars: [], charKey: null, data: null, view: 'ahora', loading: true, refreshing: false, error: null,
     budget: 10000000, useInventory: true, plan: null, planLoading: false, planErr: null,
-    whatNow: { sort: 'mejora', showAll: false },
+    whatNow: { sort: 'mejora', showAll: false, filter: 'all' },
     upgrades: { mode: 'next', sort: 'kinahPerCP', cat: 'all', runes: false },
     gearFilter: 'all', gearOpen: new Set(), sysFilter: 'all',
     live: null, liveSettings: null, liveStreamOk: false, _liveCtlSig: '', _liveBodyAt: 0,
@@ -760,6 +760,7 @@
     const bestKinahRate = (wn.farmKinah && wn.farmKinah.best && wn.farmKinah.best.kinahNetPerHour) || 0;
     const bestKinahTitle = (wn.farmKinah && wn.farmKinah.best && wn.farmKinah.best.title) || null;
     const sort = state.whatNow.sort === 'kinah' ? 'kinah' : 'mejora';
+    const wnFilter = ['souladd', 'soulroll'].includes(state.whatNow.filter) ? state.whatNow.filter : 'all';
 
     // Enriquece cada acción con el % de Kinah actual y la asequibilidad según el Kinah indicado.
     const items = (wn.improvements || []).map(x => {
@@ -769,7 +770,11 @@
       const farmHours = shortfall > 0 && bestKinahRate > 0 && x.materialsOk !== false ? shortfall / bestKinahRate : null;
       return { ...x, kinahPct, affordable, shortfall, farmHours };
     });
-    const sorted = [...items].sort((a, b) => {
+    // Filtro para separar Soul Add (añadir línea) del roleo de líneas (Sync/Reset).
+    const itemsShown = wnFilter === 'souladd' ? items.filter(x => x.kind === 'soul-add')
+      : wnFilter === 'soulroll' ? items.filter(x => x.kind === 'soul-reroll')
+      : items;
+    const sorted = [...itemsShown].sort((a, b) => {
       if (sort === 'kinah') {
         const ak = a.kinahPct, bk = b.kinahPct;
         if (ak != null && bk != null) return ak - bk || (b.cpPct ?? -1) - (a.cpPct ?? -1) || b.cpGain - a.cpGain;
@@ -877,7 +882,7 @@
         <div class="wn-head-main">
           <div class="wn-kicker">${icon('bolt')} Qué hacer ahora · ${esc(c.name)} · ${esc(classEs(c.classId, c.className))} · Nv. ${esc(c.level)}</div>
           <div class="wn-title">Lo que más te conviene hacer ahora mismo</div>
-          <div class="wn-sub">Tu CP actual: <b>${fmt(cpNow)}</b> · Kinah detectado: <b>${detected != null ? fmtK(detected) + ' Kinah' : 'no detectado'}</b> · ${fmt(items.length)} acciones con CP analizadas.</div>
+          <div class="wn-sub">Tu CP actual: <b>${fmt(cpNow)}</b> · Kinah detectado: <b>${detected != null ? fmtK(detected) + ' Kinah' : 'no detectado'}</b> · ${wnFilter !== 'all' ? `${fmt(itemsShown.length)} de ` : ''}${fmt(items.length)} acciones con CP analizadas${wnFilter !== 'all' ? ' (filtro de líneas de alma activo)' : ''}.</div>
         </div>
         <div class="wn-kinah-box">
           <label for="wn-kinah-input">Tu Kinah actual</label>
@@ -891,16 +896,23 @@
         <div class="card-head">
           <div>
             <div class="card-title">${icon('trend')} Mejoras: cuánto mejoras y cuánto Kinah cuesta</div>
-            <div class="card-sub"><b>% de mejora</b> = CP que da la acción ÷ tu CP actual (${fmt(cpNow)} CP) × 100. <b>% de Kinah</b> = coste ÷ tu Kinah actual (${kinahNow != null ? fmtK(kinahNow) + ' Kinah' : 'indícalo arriba'}) × 100. Cambia el orden con las pestañas: por <b>% de mejora</b> (lo que más sube tu CP) o por <b>% de Kinah</b> (lo que menos parte de tu Kinah gasta).</div>
+            <div class="card-sub"><b>% de mejora</b> = CP que da la acción ÷ tu CP actual (${fmt(cpNow)} CP) × 100. <b>% de Kinah</b> = coste ÷ tu Kinah actual (${kinahNow != null ? fmtK(kinahNow) + ' Kinah' : 'indícalo arriba'}) × 100. Cambia el orden con las pestañas: por <b>% de mejora</b> (lo que más sube tu CP) o por <b>% de Kinah</b> (lo que menos parte de tu Kinah gasta). Usa <b>Todo / Soul Add / Rolear líneas</b> para separar las acciones de añadir una línea nueva de las de rolear las líneas de alma.</div>
           </div>
-          <div class="pill-tabs" style="margin:0">
-            <button class="pill ${sort === 'mejora' ? 'active' : ''}" data-action="wn-sort" data-sort="mejora" title="Ordenar por % de mejora (ΔCP ÷ CP actual × 100)">% de mejora</button>
-            <button class="pill ${sort === 'kinah' ? 'active' : ''}" data-action="wn-sort" data-sort="kinah" title="Ordenar por % de Kinah (coste ÷ Kinah actual × 100); primero lo que menos parte de tu Kinah gasta">% de Kinah</button>
+          <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+            <div class="pill-tabs" style="margin:0">
+              <button class="pill ${sort === 'mejora' ? 'active' : ''}" data-action="wn-sort" data-sort="mejora" title="Ordenar por % de mejora (ΔCP ÷ CP actual × 100)">% de mejora</button>
+              <button class="pill ${sort === 'kinah' ? 'active' : ''}" data-action="wn-sort" data-sort="kinah" title="Ordenar por % de Kinah (coste ÷ Kinah actual × 100); primero lo que menos parte de tu Kinah gasta">% de Kinah</button>
+            </div>
+            <div class="pill-tabs" style="margin:0" title="Separar las acciones de líneas de alma: añadir línea (Soul Add) o rolear las existentes (Sync/Reset)">
+              <button class="pill ${wnFilter === 'all' ? 'active' : ''}" data-action="wn-filter" data-filter="all">Todo</button>
+              <button class="pill ${wnFilter === 'souladd' ? 'active' : ''}" data-action="wn-filter" data-filter="souladd" title="Ver solo añadir línea de alma (Soul Add)">Soul Add</button>
+              <button class="pill ${wnFilter === 'soulroll' ? 'active' : ''}" data-action="wn-filter" data-filter="soulroll" title="Ver solo qué rolear en las líneas de alma (Sync/Reset)">Rolear líneas</button>
+            </div>
           </div>
         </div>
-        <div class="wn-list">${visible.map(impRow).join('') || `<div class="empty-state"><b>Sin acciones pendientes</b>No hay mejoras con CP pendientes para este personaje.</div>`}</div>
+        <div class="wn-list">${visible.map(impRow).join('') || `<div class="empty-state"><b>Sin acciones${wnFilter === 'souladd' ? ' de Soul Add' : (wnFilter === 'soulroll' ? ' de roleo de líneas' : ' pendientes')}</b>${wnFilter !== 'all' ? 'Prueba con «Todo» para ver el resto de mejoras.' : 'No hay mejoras con CP pendientes para este personaje.'}</div>`}</div>
         ${restCount > 0 || state.whatNow.showAll ? `<div style="margin-top:10px"><button class="btn-ghost" data-action="wn-toggle-all">${state.whatNow.showAll ? 'Ver solo las 8 primeras' : `Ver las ${fmt(restCount)} restantes`}</button></div>` : ''}
-        <div class="plan-note" style="margin-top:10px">Incluye el siguiente paso de cada pieza de equipo (con su coste real: Kinah directo + materiales de mercado) y las acciones con CP de los sistemas (líneas de alma/Soul Add con la tabla de soulbind, Arcanas, Daevanion, habilidades, piedras de maná…). Las runas de enfrentamiento quedan fuera por defecto. Los costes de sistemas sin precio Kinah público se muestran como «sin coste Kinah».</div>
+        <div class="plan-note" style="margin-top:10px">Incluye el siguiente paso de cada pieza de equipo (con su coste real: Kinah directo + materiales de mercado) y las acciones con CP de los sistemas (roleo de líneas de alma y Soul Add con la tabla de soulbind, Arcanas, Daevanion, habilidades, piedras de maná…). Las runas de enfrentamiento quedan fuera por defecto. Los costes de sistemas sin precio Kinah público se muestran como «sin coste Kinah».</div>
       </section>
 
       <div class="grid-2 section-gap" style="align-items:start">
@@ -1214,7 +1226,19 @@
       const soulByTable = !!(g.soulTable && g.soulTable.source === 'tabla' && soulTier);
       const soulTierChip = soulTier ? `<span class="chip tiny ${soulByTable ? 'gold' : ''}" style="text-transform:none;letter-spacing:0" title="${esc(soulByTable ? `Tabla de soulbind: ${soulTier.detail || soulTier.label}` : 'Pieza fuera de la tabla de soulbind: CP según el modelo empírico (atreia.app)')}">${soulByTable ? 'Tabla' : 'Modelo'} · ${esc(soulTier.label)}</span>` : '';
       const soulRows = soulLines.map(l => `<div class="diff-line"><span>${esc(l.label)} <span class="muted">${esc(l.valueText || l.value || '')}${l.added ? ' · añadida (Soul Add)' : ''}${l.givesCp && l.chance != null ? ` · ${fmtChance(l.chance)} de salir` : ''}${l.givesCp && l.estimated ? ' · peso estimado' : ''}${l.ideal && l.givesCp ? ` · <span class="guide-inline" title="${esc('Línea recomendada por la guía PvE de Kanonxo' + (l.idealNote ? ': ' + l.idealNote : ''))}">Guía PvE ✓</span>` : ''}</span></span><span class="cpv ${l.givesCp ? '' : 'muted'}">${l.givesCp ? '+' + fmt(l.cp) + ' CP' : 'Sin CP'}</span></div>`).join('');
-      const soulBlock = soulLines.length ? `<div><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:5px">Líneas de vinculación (alma) <span class="green">(+${fmt(g.soulCp || 0)} CP)</span> ${soulTierChip}</div><div class="diff-list">${soulRows}</div><div class="muted" style="font-size:11px;margin-top:4px">${g.soulCpLines ?? soulLines.filter(l => l.givesCp).length} de ${soulLines.length} líneas dan CP ${soulByTable ? `según la tabla de soulbind (${esc(soulTier.detail || soulTier.label)})` : 'según el modelo empírico (pieza fuera de la tabla de soulbind)'}; las demás no suman. La línea añadida (Soul Add) va marcada.</div></div>` : '';
+      const soulReroll = g.soulReroll || null;
+      let rerollHtml = '';
+      if (soulReroll) {
+        if (soulReroll.verdict === 'reroll' && soulReroll.best) {
+          const b = soulReroll.best;
+          const alts = (soulReroll.targets || []).filter(t => t.statId !== b.target.statId).slice(0, 2).map(t => `${esc(t.label)} (${t.kind === 'skill' ? 'habilidad' : (t.chance != null ? fmtChance(t.chance) : '—') + ', media +' + fmt(t.cpAvg) + ' CP'})`).join(' · ');
+          rerollHtml = `<div class="soul-reroll warn"><b>Qué rolear:</b> cambia <b>${esc(b.from.label)} ${esc(b.from.valueText)}</b> (${fmt(b.from.cp)} CP${b.from.cp ? '' : ' · no da CP'}) por <b>${esc(b.target.label)}</b> (media +${fmt(b.target.cpAvg)} CP${b.target.chance != null ? ` · ${fmtChance(b.target.chance)} de salida` : ''}).${alts ? ` <span class="muted">Otras ideales que faltan: ${alts}.</span>` : ''}${soulReroll.bad.length > 1 ? ` <span class="muted">Tienes ${soulReroll.bad.length} líneas no ideales; el resto no mejora el CP con las ideales disponibles.</span>` : ''}</div>`;
+        } else {
+          rerollHtml = `<div class="soul-reroll ok"><b>Qué rolear:</b> ${esc(soulReroll.text)}</div>`;
+        }
+      }
+      const bindTxt = g.soulBindRate != null ? ` · Tasa de vinculación ${fmt(g.soulBindRate, 1)} %${g.soulBindRate < 100 ? ' (Bind con Soul Codex sube el valor de las líneas actuales sin cambiarlas)' : ''}.` : '';
+      const soulBlock = soulLines.length ? `<div><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:5px">Líneas de vinculación (alma) <span class="green">(+${fmt(g.soulCp || 0)} CP)</span> ${soulTierChip}</div><div class="diff-list">${soulRows}</div><div class="muted" style="font-size:11px;margin-top:4px">${g.soulCpLines ?? soulLines.filter(l => l.givesCp).length} de ${soulLines.length} líneas dan CP ${soulByTable ? `según la tabla de soulbind (${esc(soulTier.detail || soulTier.label)})` : 'según el modelo empírico (pieza fuera de la tabla de soulbind)'}; las demás no suman. La línea añadida (Soul Add) va marcada.${bindTxt}</div>${rerollHtml}</div>` : '';
       const sa = g.soulAdd;
       let soulOptionsHtml = '';
       if (sa && Array.isArray(sa.options) && sa.options.length) {
@@ -1413,7 +1437,7 @@
   };
 
   // ===== SISTEMAS =====
-  const SYS_ICON = { manastones: 'gem', souladd: 'material', arcanas: 'layers', daevanion: 'shieldCheck', titulos: 'star', alas: 'compass', genus: 'target', mascotas: 'bag', skills: 'bolt', panteon: 'shield', monolitos: 'layers', skins: 'bag', pvp: 'swords' };
+  const SYS_ICON = { manastones: 'gem', souladd: 'material', soulroll: 'refresh', arcanas: 'layers', daevanion: 'shieldCheck', titulos: 'star', alas: 'compass', genus: 'target', mascotas: 'bag', skills: 'bolt', panteon: 'shield', monolitos: 'layers', skins: 'bag', pvp: 'swords' };
   function arcanaAdvisorHtml(adv) {
     if (!adv || !adv.recommendedPve) return '';
     const pve = adv.recommendedPve, cp = adv.bestCp, pvp = adv.recommendedPvp;
@@ -2666,6 +2690,8 @@
       state.upgrades.cat = el.dataset.cat; renderView();
     } else if (action === 'wn-sort') {
       state.whatNow.sort = el.dataset.sort === 'kinah' ? 'kinah' : 'mejora'; renderView();
+    } else if (action === 'wn-filter') {
+      state.whatNow.filter = ['souladd', 'soulroll'].includes(el.dataset.filter) ? el.dataset.filter : 'all'; state.whatNow.showAll = false; renderView();
     } else if (action === 'wn-toggle-all') {
       state.whatNow.showAll = !state.whatNow.showAll; renderView();
     } else if (action === 'budget-preset') {

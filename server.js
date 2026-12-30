@@ -26,7 +26,7 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.8.2';
+let APP_VERSION = '1.8.3';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -233,6 +233,20 @@ function startBuildJob(opts) {
           job.current = p.current || null;
         },
       });
+      // Conservar los datos de sistemas que solo venían de Questlog (Genus, alas, mascotas,
+      // Panteón, monolitos, apariencias, abismo, títulos en colección, checklist, monedas…) al
+      // reconstruir un personaje que ya los tenía (seed antiguo o análisis anterior): la API
+      // oficial de NC no los trae y, sin esto, un reanálisis los dejaría vacíos.
+      try {
+        const prevList = [readOverride(opts.key), (getSeed().characters && getSeed().characters[opts.key]) || null].filter(Boolean);
+        const KEEP = ['genus', 'wingsOwned', 'equippedWingId', 'petsOwned', 'pantheon', 'monoliths', 'skinsUnique', 'skinsCount', 'abyss', 'currencies', 'checklist', 'ownedTitlesIds', 'ownedTitlesCount', 'totalTitlesCount'];
+        const isEmpty = (v) => v == null || (Array.isArray(v) && v.length === 0);
+        for (const k of KEEP) {
+          if (!isEmpty(char[k])) continue;
+          const src = prevList.find(p => !isEmpty(p[k]));
+          if (src) char[k] = src[k];
+        }
+      } catch {}
       writeOverride(opts.key, char);
       try { nc.memItemCache.save(); } catch {}
       try { costs.flush(); } catch {}
@@ -417,7 +431,7 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
     try { soul = builder.analyzeSoulLines(g, catalogs.equipmentItem(g.itemId), char.cpContext); } catch {}
     return {
       ...rest, nextStep: enriched[0] || null, stepCount: (g.steps || []).length, costedStepCount: enriched.filter(x => x.costSupported).length, pvpSteps: pvpEnriched,
-      ...(soul ? { soulLines: soul.lines, soulCp: soul.totalCp, soulCpLines: soul.cpLines, soulLinesCount: soul.totalLines, soulAdd: soul.soulAdd || g.soulAdd, soulTable: soul.table || null } : {}),
+      ...(soul ? { soulLines: soul.lines, soulCp: soul.totalCp, soulCpLines: soul.cpLines, soulLinesCount: soul.totalLines, soulAdd: soul.soulAdd || g.soulAdd, soulTable: soul.table || null, soulReroll: soul.reroll || null } : {}),
     };
   });
 

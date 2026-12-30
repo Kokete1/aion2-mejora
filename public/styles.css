@@ -980,3 +980,8 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .caps-table td { padding: 7px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: top; }
 .caps-table td.num, .caps-table th.num { text-align: right; white-space: nowrap; }
 .caps-table tr:last-child td { border-bottom: 0; }
+
+/* ===== Qué rolear en las líneas de alma (detalle de pieza) ===== */
+.soul-reroll { margin-top: 7px; padding: 6px 9px; border-radius: 8px; font-size: 11.5px; line-height: 1.45; border: 1px solid var(--border); }
+.soul-reroll.warn { background: rgba(242, 184, 75, 0.08); border-color: var(--accent-border); }
+.soul-reroll.ok { background: rgba(63, 211, 146, 0.06); border-color: rgba(63, 211, 146, 0.25); }
