@@ -325,6 +325,8 @@ table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .stat-chip.good { border-color: rgba(63, 211, 146, 0.5); background: rgba(63, 211, 146, 0.11); color: var(--text); }
 .stat-chip.good b { color: var(--good, var(--green)); }
 .good-tag { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #06251a; background: var(--green); border-radius: 4px; padding: 0 4px; line-height: 14px; vertical-align: 1px; }
+.guide-tag { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #0b1c33; background: var(--blue); border-radius: 4px; padding: 0 4px; line-height: 14px; vertical-align: 1px; }
+.guide-inline { color: var(--blue); font-weight: 600; }
 .gear-next { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 10px; background: rgba(8, 11, 18, 0.4); border: 1px solid var(--border); padding: 8px 10px; }
 .gear-next.main { border-color: rgba(242, 184, 75, 0.16); background: rgba(242, 184, 75, 0.045); }
 .gear-next-label { color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; }
@@ -971,3 +973,10 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
   .wn-metric { align-items: flex-start; text-align: left; }
   .wn-afford { align-items: flex-start; }
 }
+
+/* ===== Guía PvE (Kanonxo): tabla de topes de raid ===== */
+.caps-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.caps-table th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.caps-table td { padding: 7px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: top; }
+.caps-table td.num, .caps-table th.num { text-align: right; white-space: nowrap; }
+.caps-table tr:last-child td { border-bottom: 0; }

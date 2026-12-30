@@ -1211,7 +1211,7 @@
       const soulTier = g.soulTable && g.soulTable.tier ? g.soulTable.tier : null;
       const soulByTable = !!(g.soulTable && g.soulTable.source === 'tabla' && soulTier);
       const soulTierChip = soulTier ? `<span class="chip tiny ${soulByTable ? 'gold' : ''}" style="text-transform:none;letter-spacing:0" title="${esc(soulByTable ? `Tabla de soulbind: ${soulTier.detail || soulTier.label}` : 'Pieza fuera de la tabla de soulbind: CP según el modelo empírico (atreia.app)')}">${soulByTable ? 'Tabla' : 'Modelo'} · ${esc(soulTier.label)}</span>` : '';
-      const soulRows = soulLines.map(l => `<div class="diff-line"><span>${esc(l.label)} <span class="muted">${esc(l.valueText || l.value || '')}${l.added ? ' · añadida (Soul Add)' : ''}${l.givesCp && l.chance != null ? ` · ${fmtChance(l.chance)} de salir` : ''}${l.givesCp && l.estimated ? ' · peso estimado' : ''}</span></span><span class="cpv ${l.givesCp ? '' : 'muted'}">${l.givesCp ? '+' + fmt(l.cp) + ' CP' : 'Sin CP'}</span></div>`).join('');
+      const soulRows = soulLines.map(l => `<div class="diff-line"><span>${esc(l.label)} <span class="muted">${esc(l.valueText || l.value || '')}${l.added ? ' · añadida (Soul Add)' : ''}${l.givesCp && l.chance != null ? ` · ${fmtChance(l.chance)} de salir` : ''}${l.givesCp && l.estimated ? ' · peso estimado' : ''}${l.ideal && l.givesCp ? ` · <span class="guide-inline" title="${esc('Línea recomendada por la guía PvE de Kanonxo' + (l.idealNote ? ': ' + l.idealNote : ''))}">Guía PvE ✓</span>` : ''}</span></span><span class="cpv ${l.givesCp ? '' : 'muted'}">${l.givesCp ? '+' + fmt(l.cp) + ' CP' : 'Sin CP'}</span></div>`).join('');
       const soulBlock = soulLines.length ? `<div><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:5px">Líneas de vinculación (alma) <span class="green">(+${fmt(g.soulCp || 0)} CP)</span> ${soulTierChip}</div><div class="diff-list">${soulRows}</div><div class="muted" style="font-size:11px;margin-top:4px">${g.soulCpLines ?? soulLines.filter(l => l.givesCp).length} de ${soulLines.length} líneas dan CP ${soulByTable ? `según la tabla de soulbind (${esc(soulTier.detail || soulTier.label)})` : 'según el modelo empírico (pieza fuera de la tabla de soulbind)'}; las demás no suman. La línea añadida (Soul Add) va marcada.</div></div>` : '';
       const sa = g.soulAdd;
       let soulOptionsHtml = '';
@@ -1221,12 +1221,12 @@
         const bestIds = new Set(bestList.map(o => o.label));
         const chips = sa.options.map(o => {
           const good = o.givesCp && bestIds.has(o.label);
-          const tip = `${o.label}: ${o.minText}–${o.maxText}${o.chance != null ? ` · ${fmtChance(o.chance)} de salir` : ''}${o.givesCp ? ` · media +${fmt(o.cpAvg)} CP (tirada máx. +${fmt(o.cpMax ?? o.cpAvg)} CP)` : ' · no da CP'}`;
-          return `<span class="stat-chip${good ? ' good' : ''}" title="${esc(tip)}">${good ? '<span class="good-tag">Buena</span> ' : ''}${esc(o.label)} <b class="${o.givesCp ? '' : 'muted'}">${o.givesCp ? '+' + fmt(o.cpAvg) + ' CP' : 'sin CP'}</b>${o.chance != null ? `<span class="muted"> · ${fmtChance(o.chance)}</span>` : ''}</span>`;
+          const tip = `${o.label}: ${o.minText}–${o.maxText}${o.chance != null ? ` · ${fmtChance(o.chance)} de salir` : ''}${o.givesCp ? ` · media +${fmt(o.cpAvg)} CP (tirada máx. +${fmt(o.cpMax ?? o.cpAvg)} CP)` : ' · no da CP'}${o.ideal ? ' · recomendada por la guía PvE de Kanonxo' + (o.idealNote ? ' (' + o.idealNote + ')' : '') : ''}`;
+          return `<span class="stat-chip${good ? ' good' : ''}" title="${esc(tip)}">${good ? '<span class="good-tag">Buena</span> ' : ''}${o.ideal ? `<span class="guide-tag">Guía</span> ` : ''}${esc(o.label)} <b class="${o.givesCp ? '' : 'muted'}">${o.givesCp ? '+' + fmt(o.cpAvg) + ' CP' : 'sin CP'}</b>${o.chance != null ? `<span class="muted"> · ${fmtChance(o.chance)}</span>` : ''}</span>`;
         }).join('');
         const bestTxt = bestList.map(o => `${o.label} (+${fmt(o.cpAvg)} CP${o.chance != null ? ' · ' + fmtChance(o.chance) : ''})`).join(' · ');
         const srcTxt = sa.source === 'tabla' ? `Tabla de soulbind${sa.tier ? ' · ' + esc(sa.tier.label) : ''}` : 'Modelo empírico';
-        soulOptionsHtml = `<details style="margin-top:5px"><summary class="muted" style="cursor:pointer;font-size:11px">Ver ${sa.options.length} líneas posibles de Soul Add · ${withCp.length} dan CP, ${noCp.length} no · media +${fmt(sa.estimatedCp || 0)} CP (si toca línea con CP: +${fmt(sa.avgIfCp || 0)} CP)</summary>${bestTxt ? `<div style="font-size:11px;margin-top:5px"><span class="good-tag">Buenas</span> ${esc(bestTxt)} <span class="muted">· ${srcTxt}; el % es la probabilidad de cada línea y la media no se pondera por ella</span></div>` : ''}<div class="gear-stats" style="margin-top:6px">${chips}</div></details>`;
+        soulOptionsHtml = `<details style="margin-top:5px"><summary class="muted" style="cursor:pointer;font-size:11px">Ver ${sa.options.length} líneas posibles de Soul Add · ${withCp.length} dan CP, ${noCp.length} no · media +${fmt(sa.estimatedCp || 0)} CP (si toca línea con CP: +${fmt(sa.avgIfCp || 0)} CP)</summary>${bestTxt ? `<div style="font-size:11px;margin-top:5px"><span class="good-tag">Buenas</span> ${esc(bestTxt)} <span class="muted">· ${srcTxt}; el % es la probabilidad de cada línea y la media no se pondera por ella. «Guía» marca las líneas recomendadas por la guía PvE de Kanonxo para esta ranura.</span></div>` : ''}<div class="gear-stats" style="margin-top:6px">${chips}</div></details>`;
       }
       const pvpLines = (g.pvpSteps || []).length ? `<div class="divider"></div><div class="muted" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:5px">Potencial de Abismo (PvP, estimado)</div>${g.pvpSteps.slice(0, 2).map(st => `<div class="gear-detail-row"><span>${esc(st.fromLabel)} → ${esc(st.toLabel)} · ${esc(st.diffText || '')}</span><b>+${fmt(st.cpDelta)} CP · ${fmt(Math.round(st.cost?.abyssPoints || 0))} P. Abismo</b></div>`).join('')}` : '';
       const soulLine = sa ? `<div class="gear-detail-row"><span>Línea de alma adicional (Soul Add)</span><b>${sa.alreadyAdded ? `<span class="green">Ya añadida</span>${sa.totalOptions ? ` · <span class="muted" style="font-weight:500">${sa.withCpCount}/${sa.totalOptions} líneas posibles dan CP</span>` : ''}` : `Disponible · ${fmtK(sa.cost?.kinah || 1000000)} Kinah + ${sa.cost?.materials?.[0]?.perTry || 2} × Piedra filosofal · media estimada +${fmt(sa.estimatedCp || 0)} CP${sa.totalOptions ? ` (${sa.withCpCount}/${sa.totalOptions} líneas posibles dan CP)` : ''}`}</b></div>${soulOptionsHtml}` : '';
@@ -1624,6 +1624,8 @@
         <span class="gate-name">${esc(g.area)}${g.difficulty ? ` <small>· ${esc(g.difficulty)}</small>` : ''}${g.estimated ? ' <small>· est.</small>' : ''}${g.note ? ` <small title="${esc(g.note)}">· referencia de jugadores</small>` : ''}</span>
         <span class="gate-status ${g.unlocked ? 'green' : 'muted'}">${icon(g.unlocked ? 'check' : 'lock')} ${g.unlocked ? 'Desbloqueado' : 'Bloqueado'}</span>
       </div>`).join('');
+    const _gCaps = d.guide && d.guide.raidCaps;
+    const raidCapsHtml = !!(_gCaps && Array.isArray(_gCaps.rows) && _gCaps.rows.length);
 
     const lb = content.loot || {};
     const ph = lb.perHour || {};
@@ -1916,6 +1918,13 @@
         </div>
         <div class="gate-list">${gateHtml}</div>
       </section>
+      ${raidCapsHtml ? `<section class="card section-gap">
+        <div class="card-head">
+          <div><div class="card-title">${icon('target')} Requisitos de Accuracy y Crítico por raid <span class="chip tiny blue">Guía PvE</span></div><div class="card-sub">${esc((d.guide && d.guide.raidCaps && d.guide.raidCaps.note) || '')}</div></div>
+          <span class="chip tiny">Kanonxo</span>
+        </div>
+        <div class="table-wrap"><table class="caps-table"><thead><tr><th>Raid</th><th>Jefe</th><th class="num">Accuracy</th><th class="num">Crítico</th><th>Nota</th></tr></thead><tbody>${((d.guide && d.guide.raidCaps && d.guide.raidCaps.rows) || []).map(r => `<tr><td><b>${esc(r.raid)}</b></td><td>${esc(r.boss || '')}</td><td class="num"><b class="num blue">${r.accuracy != null ? fmt(r.accuracy) : '—'}</b></td><td class="num"><b class="num green">${r.crit != null ? fmt(r.crit) : '—'}</b></td><td class="muted" style="font-size:11.5px">${esc(r.note || '')}</td></tr>`).join('')}</tbody></table></div>
+      </section>` : ''}
     `;
   };
 
@@ -2069,6 +2078,34 @@
           </section>
         </div>
       </div>
+
+      ${(() => {
+        const g = d.guide || {};
+        const sp = g.statPriority || {};
+        const gm = g.meta || {};
+        if (!sp.tldrDamageGlobal && !sp.tldrAttack) return '';
+        const list = (items) => `<ol style="margin:4px 0 0;padding-left:20px;color:var(--text-2);font-size:12px;line-height:1.65">${(items || []).map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
+        return `<section class="card section-gap">
+          <div class="card-head">
+            <div><div class="card-title">${icon('star')} Guía PvE de Kanonxo: prioridades de estadísticas y fórmula de daño</div>
+            <div class="card-sub">Referencia de la guía PvE de <b>${esc(gm.author || 'Kanonxo')}</b> (actualizada el ${esc(gm.docUpdated || '—')}; Global). El CP de la app es una estimación aparte: estas prioridades son de <b>daño</b>, no de CP. <span class="chip tiny blue">Guía PvE</span></div></div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div class="card-title" style="font-size:13px;margin-bottom:4px">${icon('trend')} Prioridad de daño (Global)</div>
+              ${list(sp.tldrDamageGlobal)}
+              <div class="card-title" style="font-size:13px;margin:10px 0 4px">${icon('swords')} Prioridad de ataque</div>
+              ${list(sp.tldrAttack)}
+            </div>
+            <div>
+              <div class="card-title" style="font-size:13px;margin-bottom:4px">${icon('info')} Notas de estadísticas</div>
+              <ul style="margin:0;padding-left:18px;color:var(--text-2);font-size:12px;line-height:1.6">${(sp.notes || []).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+            </div>
+          </div>
+          <div class="note-box" style="margin-top:12px">${icon('star')} <b>Fórmula de daño de la guía (resumen):</b> [[[((Ataque puro × Amp. de arma) × Multi-Hit × Poder de fragmento) + Ataque adicional) × Aum. de ataque % + Ataque PvE + Ataque a jefes + Ataque de especie + Ataque frontal/trasero] × Coef. de habilidad] + Daño adicional − [(Defensa − Penetración) × 0,1] × (Amp. de daño + Daño PvE + Daño a jefes + Daño de especie) × Amp. de crítico × Doble × Amp. frontal/trasera × Especialidad = Daño final. En PvP el multiplicador de Defensa−Penetración es 0,01 en vez de 0,1. «Ataque puro» = arma + guardia + accesorios + líneas/manastones de Ataque + Closet (se multiplica por Amp. de arma). La colocación de Multi-Hit es lo único pendiente de confirmar.</div>
+          <div class="muted" style="font-size:11.5px;margin-top:8px">Fuente: <a href="${esc(gm.sourceUrl || '#')}" target="_blank" rel="noopener" style="color:var(--blue)">${esc(gm.source || 'Guía PvE de Kanonxo')}</a>.</div>
+        </section>`;
+      })()}
 
       <section class="card section-gap">
         <div class="card-head"><div><div class="card-title">${icon('list')} Pasos sin coste público incluidos en Mi equipo</div><div class="card-sub">Aparecen con su ΔCP estimado, pero no se ordenan por Kinah/CP porque la calculadora pública no tiene su tabla de costes.</div></div></div>

@@ -1,0 +1,128 @@
+{
+  "source": "Guía PvE de Kanonxo (Aion 2): «everything-you-need-to-know» — progresión, líneas ideales, Arcanas, Daevanion, Genus, alas y fórmula de daño",
+  "sourceUrl": "https://docs.google.com/document/d/11u4wLCG1WfL-xSka2Aze0rI9vYRa7mq3N3Gp1bt0AWY/edit?tab=t.0",
+  "author": "Kanonxo (twitch.tv/kanonxo · youtube.com/kanonxo)",
+  "docUpdated": "2026-12-17",
+  "fetchedAt": "2026-12-30",
+  "note": "Datos estructurados de la guía PvE de Kanonxo (Global, actualizada el 17-dic-2026). La guía es un trabajo en curso del autor; se usa como referencia para marcar líneas recomendadas, topes de Accuracy/Crítico, BIS de Genus, notas de Arcanas/Daevanion y prioridades de estadísticas. El CP sigue saliendo del modelo empírico (equipo) y de la tabla de soulbind (líneas de alma).",
+  "soulBind": {
+    "note": "Líneas de alma recomendadas por la guía para cada ranura, en el orden de la guía (ordenadas por rareza de la tirada, no por valor de daño; algunas clases pueden cambiar una línea por otra estadística).",
+    "slots": {
+      "weapon": { "label": "Arma y guardia", "ideal": [{ "id": "amplifyalldamage" }, { "id": "combatspeed" }, { "id": "amplifyweapondamage" }, { "id": "str" }, { "id": "additionalhitrate" }, { "id": "agi" }, { "id": "weaponfixingdamage" }], "filler": null, "note": "Amplificación de daño (~2 %), Velocidad de combate (~4 %), Amplificación de arma (~4 %), Fuerza (~5 %), Golpe múltiple (~5 %), Precisión (~6 %), Ataque (~6 %)." },
+      "guard": { "label": "Arma y guardia", "ideal": [{ "id": "amplifyalldamage" }, { "id": "combatspeed" }, { "id": "amplifyweapondamage" }, { "id": "str" }, { "id": "additionalhitrate" }, { "id": "agi" }, { "id": "weaponfixingdamage" }], "filler": null, "note": "Mismas líneas que el arma." },
+      "helm": { "label": "Casco", "ideal": [{ "id": "hardhit" }, { "id": "damageratio" }, { "id": "weaponfixingdamage" }], "filler": "passive", "note": "Doble oportunidad (~1 %), Aumento de ataque (~1 %), Ataque (~4 %); el resto, habilidades pasivas." },
+      "cloak": { "label": "Capa", "ideal": [{ "id": "hardhit" }, { "id": "damageratio" }, { "id": "weaponfixingdamage" }], "filler": "passive", "note": "Doble oportunidad (~1 %), Aumento de ataque (~1 %), Ataque (~4 %); el resto, habilidades pasivas." },
+      "pauldrons": { "label": "Hombreras", "ideal": [{ "id": "hardhit" }, { "id": "amplifycriticaldamage" }, { "id": "weaponfixingdamage" }], "filler": "passive", "note": "Doble oportunidad (~1 %), Amplificación de crítico (~3 %), Ataque (~4 %); el resto, habilidades pasivas." },
+      "chest": { "label": "Peto", "ideal": [{ "id": "perfect" }, { "id": "amplifyalldamage" }, { "id": "weaponfixingdamage" }], "filler": "passive", "note": "Probabilidad de Perfecto (~1 %), Amplificación de daño (~3 %), Ataque (~4 %); el resto, habilidades pasivas." },
+      "legs": { "label": "Grebas", "ideal": [{ "id": "damageratio" }, { "id": "perfect" }, { "id": "decreasedamage" }, { "id": "weaponfixingdamage" }], "filler": "passive", "note": "Aumento de ataque (~1 %), Probabilidad de Perfecto (~1 %), Tolerancia al daño (~3 %), Ataque (~4 %); el resto, habilidades pasivas." },
+      "gloves": { "label": "Guantes", "ideal": [{ "id": "perfect" }, { "id": "combatspeed" }, { "id": "weaponfixingdamage" }], "filler": "passive", "note": "Probabilidad de Perfecto (~1 %), Velocidad de combate (~3 %), Ataque (~4 %); el resto, habilidades pasivas." },
+      "feet": { "label": "Botas", "ideal": [{ "id": "perfect" }, { "id": "movespeed" }, { "id": "weaponfixingdamage" }], "filler": "passive", "note": "Probabilidad de Perfecto (~1 %), Velocidad de movimiento (~3 %), Ataque (~4 %); el resto, habilidades pasivas." },
+      "necklace": { "label": "Collar", "ideal": [{ "id": "combatspeed" }, { "id": "str" }, { "id": "weaponfixingdamage" }, { "id": "weaponaccuracy", "note": "si hace falta Acierto" }], "filler": "passive", "note": "Velocidad de combate (~2 %), Fuerza (~2 %), Ataque (~8 %), Acierto (~6 %, si lo necesitas); el resto, habilidades pasivas." },
+      "earring1": { "label": "Pendiente", "ideal": [{ "id": "movespeed" }, { "id": "str" }, { "id": "agi" }, { "id": "weaponfixingdamage" }, { "id": "weaponaccuracy", "note": "si hace falta Acierto" }], "filler": "passive", "note": "Velocidad de movimiento (~2 %), Fuerza (~2 %), Precisión (~2 %), Ataque (~8 %), Acierto (~6 %, si lo necesitas); el resto, habilidades pasivas." },
+      "earring2": { "label": "Pendiente", "ideal": [{ "id": "movespeed" }, { "id": "str" }, { "id": "agi" }, { "id": "weaponfixingdamage" }, { "id": "weaponaccuracy", "note": "si hace falta Acierto" }], "filler": "passive", "note": "Velocidad de movimiento (~2 %), Fuerza (~2 %), Precisión (~2 %), Ataque (~8 %), Acierto (~6 %, si lo necesitas); el resto, habilidades pasivas." },
+      "ring1": { "label": "Anillo", "ideal": [{ "id": "str" }, { "id": "agi" }, { "id": "weaponfixingdamage" }], "filler": "active", "note": "Fuerza (~2 %), Precisión (~2 %), Ataque (~8 %); el resto, habilidades activas." },
+      "ring2": { "label": "Anillo", "ideal": [{ "id": "str" }, { "id": "agi" }, { "id": "weaponfixingdamage" }], "filler": "active", "note": "Fuerza (~2 %), Precisión (~2 %), Ataque (~8 %); el resto, habilidades activas." }
+    },
+    "bracelet": { "label": "Pulsera (stats de Panteón)", "ideal": [{ "id": "illusion" }, { "id": "wisdom" }, { "id": "destruction" }, { "id": "time" }, { "id": "justice" }, { "id": "space" }], "note": "Ilusión (recarga y penetración de aguante), Sabiduría (consumo de MP y doble oportunidad), Destrucción (ataque y resistencia a Perfecto), Tiempo (velocidad de combate y resistencia a doble oportunidad), Justicia (defensa y Perfecto), Espacio (velocidad de movimiento y bloqueo)." },
+    "brooch": { "label": "Broche (nuevo en Muspel)", "ideal": [{ "id": "str" }, { "id": "agi" }, { "id": "weaponaccuracy" }, { "id": "con" }, { "id": "critical" }], "note": "Fuerza, Precisión, Acierto, Constitución y Crítico o Bloqueo." }
+  },
+  "raidCaps": {
+    "note": "Accuracy y Crítico totales recomendados para no fallar y mantener el crítico máximo contra los jefes de raid. Incluyen TODAS las fuentes (atributos, PvE Accuracy, buffs…), así que la hoja de Stats puede mostrar menos. El tope de Crítico en Global es el 50 %.",
+    "rows": [
+      { "raid": "Forja Abismal: Ludra (Hard, Global)", "boss": "Jefes 1-2 (Rahu, Ketu)", "accuracy": 1200, "crit": 1600 },
+      { "raid": "Forja Abismal: Ludra (Hard, Global)", "boss": "Jefe 2 (Ludra)", "accuracy": 1200, "crit": 1750, "note": "El tope real de Crítico de Ludra está cerca de 1750 (a 1730-1737 salían ~47 % de críticos)." },
+      { "raid": "Corroded (KR)", "boss": "Raid", "accuracy": 2350, "crit": 2500, "note": "Dato de KR; en Global puede variar." },
+      { "raid": "Chalice of Muspel (Normal)", "boss": "Raid", "accuracy": null, "crit": null, "note": "Sin datos todavía." },
+      { "raid": "Chalice of Muspel (Hard)", "boss": "Raid", "accuracy": 2800, "crit": 3150, "note": "Dato de KR; en Global puede variar." }
+    ]
+  },
+  "statPriority": {
+    "tldrDamageGlobal": ["Golpe demoledor (Double Chance)", "Amplificación frontal/trasera (Front/Back Attack)", "Amplificación de arma %", "Amplificación de daño %", "Amplificación de crítico %"],
+    "tldrDamageKr": ["Golpe demoledor (Double Chance)", "Amplificación frontal/trasera", "Amplificación de arma %", "Amplificación de crítico %", "Amplificación de daño %"],
+    "tldrAttack": ["Ataque", "Ataque máximo", "Ataque adicional"],
+    "notes": [
+      "La Velocidad de combate es una estadística S por sí sola: se sube todo lo que se pueda (y depende del ping/FPS).",
+      "Golpe demoledor duplica el daño; todos los jefes desde Nido del Dramata tienen un 30 % de resistencia a Golpe demoledor.",
+      "Amplificación frontal/trasera va en su propio multiplicador: alto valor aunque la clase no sea posicional (la guía avisa de que NC podría ajustarlo).",
+      "Ataque, Ataque máximo y Ataque adicional: Ataque > Ataque máximo > Ataque adicional (el Ataque adicional va dentro del aumento de ataque; el máximo sube la media del arma).",
+      "Acierto y Crítico tienen rendimientos decrecientes y tope del 80 % en la diferencia (parada/evasión y crítico/resistencia); 100 de Acierto ≈ 6-7 %.",
+      "Defensa reduce el daño un 10 % de su valor en PvE (1 % en PvP); la Penetración resta Defensa directamente.",
+      "Tolerancia al daño contrarresta el aumento de daño del enemigo (solo la JcE, de jefes y PvE tienen valor en PvE); Aguante (Endurance) da un % de probabilidad de recibir la mitad de daño y solo lo contrarresta la penetración de aguante.",
+      "Poder de fragmento (Power Shard): el normal rinde ~4,65 % más de daño y el superior amarillo ~8,9 % (4,05 % más que el normal).",
+      "Multi-hit: en Global cada golpe extra hace ~2 % del daño (en KR ~5 %); pendiente de más pruebas.",
+      "La fórmula de daño completa de la guía está en la sección «Fuentes y método» (resumen de la guía PvE)."
+    ]
+  },
+  "daevanion": {
+    "notes": [
+      "Prioridad PvE (guía): en los 4 tableros clásicos, primero los nodos de habilidades activas clave para llegar a nivel 12, 16 y sobre todo 20; después los nodos naranjas importantes. Los nodos de habilidad no dan CP en esta estimación.",
+      "Sin valor en PvE: Resistencia a golpe demoledor (Multi-hit Resist) en Triniel, Tolerancia al daño crítico en Vaizel y Tolerancia al daño de arma en Marchutan.",
+      "Azphel es el tablero PvP (no hace falta para PvE). Ariel es el tablero PvE (Daño y Tolerancia JcE). Marchutan da estadísticas generales (Amplificación de arma/daño). Yustiel (próximamente) dará Ataque/Defensa.",
+      "Los nodos «Ataque adicional» grises son valiosos: merece la pena cogerlos todos con el tiempo."
+    ]
+  },
+  "genus": {
+    "note": "Líneas BIS de Genus Insight en Global según la guía de Kanonxo. La prioridad de mejora por tablero es: Línea 4 > Líneas 1 y 5 > Líneas 6 y 9 > Línea 7 > Líneas 2 y 8.",
+    "steps": [
+      "No bloquees ninguna línea y sube todos los tableros a nivel 9 analizando.",
+      "Al nivel 9 usa «Auto Analyze» con la estadística BIS de la Línea 4 en grado Único (amarillo).",
+      "Prioriza subir el tablero Especial (Especiales) primero; puedes usar Cristales Arcoíris en cualquier tablero si tienes.",
+      "Orden de mejora por tablero: Línea 4 > Líneas 1 y 5 > Líneas 6 y 9 > Línea 7 > Líneas 2 y 8.",
+      "Las Líneas 2 y 8 (PV %) se recomienda ignorarlas: es demasiado caro perseguirlas."
+    ],
+    "common": {
+      "slots15": ["weapondamage", "fixingdamage"],
+      "slots28": ["maxhpratio"],
+      "slots369": ["critical", "accuracy", "pveaccuracy", "sealstoneadddamage"],
+      "ignoreSlots": [2, 8],
+      "priorityOrder": [4, 1, 5, 6, 9, 7, 2, 8],
+      "labels": {
+        "slots15": "Ataque máximo > Ataque adicional",
+        "slots28": "PV % (no prioritario: demasiado caro)",
+        "slots369": "Crítico / Acierto > Daño de fragmento de poder (solo si ya llegas a los topes)",
+        "slot4Special": "Golpe demoledor (Double Chance) — sin alternativa: tirar hasta que salga",
+        "slot7Special": "Tolerancia al daño > Aguante"
+      }
+    },
+    "boards": {
+      "intellect": { "name": "Cogni", "slot4": ["amplifyalldamage", "pveamplifydamage", "amplifycriticaldamage"], "slot7": ["decreasedamage", "pvedecreasedamage", "ironwall"], "slot4Label": "Amplificación de daño % / Daño PvE % / Amplificación de crítico %", "slot7Label": "Tolerancia al daño % / Tolerancia al daño PvE % > Aguante" },
+      "feral": { "name": "Fera", "slot4": ["amplifyweapondamage", "amplifyalldamage", "pveamplifydamage"], "slot7": ["decreasedamage", "pvedecreasedamage", "ironwall"], "slot4Label": "Amplificación de arma % > Amplificación de daño % / Daño PvE %", "slot7Label": "Tolerancia al daño % / Tolerancia al daño PvE % > Aguante" },
+      "nature": { "name": "Natura", "slot4": ["pveamplifydamage", "additionalhitrate", "perfect"], "slot7": ["pvedecreasedamage", "ironwall"], "slot4Label": "Daño PvE % > Golpe múltiple > Probabilidad de Perfecto", "slot7Label": "Tolerancia al daño PvE % > Aguante" },
+      "trans": { "name": "Varian", "slot4": ["amplifyfrontattack", "amplifybackattack", "pveamplifydamage"], "slot7": ["pvedecreasedamage", "ironwall"], "slot4Label": "Amplificación frontal/trasera % > Daño PvE %", "slot7Label": "Tolerancia al daño PvE % > Aguante" },
+      "special": { "name": "Especial", "slot4": ["hardhit"], "slot7": ["decreasedamage", "ironwall"], "slot4Label": "Golpe demoledor (Double Chance), sin alternativa", "slot7Label": "Tolerancia al daño % > Aguante" }
+    }
+  },
+  "wings": {
+    "globalBis": "Alas de ola abismal (Abyssal Wave Wings, de Ludra) son BIS para todas las clases en Global.",
+    "upgradeRule": "Al subir nivel de alas solo mejoran la primera línea del efecto «Owned» y la última línea oculta; las líneas intermedias no cambian. En Global de lanzamiento las alas no se podían subir de nivel.",
+    "topByClass": {
+      "assassin": [{ "name": "Awakened Pride Wings", "pct": 63 }, { "name": "Talisra Wings", "pct": 31 }],
+      "brawler": [{ "name": "Talisra Wings", "pct": 85 }, { "name": "Eroded Wings", "pct": 12.5 }, { "name": "Brawler Wings", "pct": 1.5 }],
+      "templar": [{ "name": "Eroded Wings", "pct": 83.5 }, { "name": "Talisra Wings", "pct": 7.5 }, { "name": "Blue Lightning Wings", "pct": 5 }],
+      "gladiator": [{ "name": "Eroded Wings", "pct": 83 }, { "name": "Talisra Wings", "pct": 10.5 }, { "name": "Brawler Wings", "pct": 3 }],
+      "ranger": [{ "name": "Eroded Wings", "pct": 73 }, { "name": "Talisra Wings", "pct": 15.5 }, { "name": "Awakened Pride Wings", "pct": 3.5 }],
+      "sorcerer": [{ "name": "Talisra Wings", "pct": 95 }, { "name": "Eroded Wings", "pct": 3 }, { "name": "Brawler Wings", "pct": 1 }],
+      "spiritmaster": [{ "name": "Eroded Wings", "pct": 59.5 }, { "name": "Talisra Wings", "pct": 29.5 }, { "name": "Awakened Pride Wings", "pct": 4 }],
+      "cleric": [{ "name": "Eroded Wings", "pct": 53 }, { "name": "Talisra Wings", "pct": 34 }, { "name": "Awakened Pride Wings", "pct": 5 }],
+      "chanter": [{ "name": "Eroded Wings", "pct": 49 }, { "name": "Awakened Pride Wings", "pct": 25 }, { "name": "Talisra Wings", "pct": 21 }]
+    },
+    "topByClassNote": "Top de alas por clase en KR a 22-oct-2026 (aion2tool.com); en Global las alas de ola abismal de Ludra son BIS.",
+    "highValue": ["Azure Flash Wings", "Awakened Pride Wings", "Blue Wave Wings", "Brawler Wings", "Dramata Nest Wings", "Eroded Wings", "Forest Spirit Wings", "Illusory Echo Wings", "Nightmare Wings", "Salvation Wings", "Talisra Wings", "Ultimate Daeva Wings"]
+  },
+  "arcana": {
+    "notes": [
+      "Líneas clave de las cartas: Cáliz (Tiempo = Velocidad de combate), Campana (Destrucción = Aumento de ataque) y Espejo (Sabiduría = Golpe demoledor).",
+      "Setup Global con Golpe demoledor (Double Chance): Obertura del castigo 4 piezas + Campana (Destrucción) + Balanza (Destrucción/Destino) + Brújula (Muerte) + Espejo (Sabiduría) + Cáliz (Tiempo). Opción A: sin set en las cartas restantes para más stats divinos (Cáliz, Alma protegida 4 líneas, Dedicación indomable 4 líneas, Pergamino Destino/Vida). Opción B: mantener Primal Vigor 2 piezas (+60 Ataque PvE) con Cáliz y Pergamino.",
+      "Setup CDR: Obertura del castigo + Campana (Destrucción) + Balanza (Destrucción/Destino) + Brújula (Muerte) + Pergamino (Destino) + Espejo (Ilusión).",
+      "Al subir una carta, cada nivel da +1 a una línea de habilidad aleatoria de la carta (máximo nivel 5). En Global la experiencia se transfiere 1:1 entre cartas (ya no hay bonus por alimentar la misma carta).",
+      "Si vas a craftear una carta de 4 líneas, craftea primero el Cáliz (es la que más líneas posibles tiene); la Balanza cuesta el doble.",
+      "Prioriza subir tus habilidades activas clave a nivel 20 con las líneas de Arcanas y de los anillos."
+    ]
+  },
+  "closet": {
+    "notes": [
+      "Cada tipo de apariencia da un aumento porcentual según la categoría (p. ej. las apariencias de arma dan Aumento de ataque solo para el arma).",
+      "Fórmula de la guía para el daño de apariencia: Daño de apariencia = [(Ataque mínimo + Ataque máximo) ÷ 2] × Aumento de apariencia de arma % + Ataque puro."
+    ]
+  }
+}

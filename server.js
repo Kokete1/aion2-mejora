@@ -21,11 +21,12 @@ const costs = require('./lib/costs');
 const systems = require('./lib/systems');
 const farm = require('./lib/farm');
 const whatNow = require('./lib/whatNow');
+const guide = require('./lib/guide');
 const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.8.0';
+let APP_VERSION = '1.8.1';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -456,6 +457,7 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
     content: contentData,
     farm: farmData,
     whatNow: whatNowData,
+    guide: guide.publicGuide(),
     market: (() => {
       const { all, ...pub } = mkt;
       // materiales de mejora relevantes con precio de mercado
