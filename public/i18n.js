@@ -34,16 +34,32 @@
   const origAttr = new WeakMap();
   const lastAttr = new WeakMap();
 
+  // Idioma del sistema → código soportado (es/en/pt/de/fr/ru). Mira la lista de idiomas preferidos
+  // del sistema en orden (p. ej. «pt-BR» → pt; «en-GB» → en) y, si ninguno está soportado, usa
+  // inglés salvo que el sistema esté en español.
+  function detectSystemLang() {
+    let list = [];
+    try { list = [...(Array.isArray(navigator.languages) ? navigator.languages : []), navigator.language || '']; } catch {}
+    for (const raw of list) {
+      const base = String(raw || '').trim().toLowerCase().split(';')[0].split(/[-_]/)[0];
+      if (base && CODES.includes(base)) return base;
+    }
+    const first = String(list.find(Boolean) || '').trim().toLowerCase();
+    return first && !first.startsWith('es') ? 'en' : 'es';
+  }
+  // Solo la PRIMERA vez que se ejecuta (sin idioma guardado) se detecta el idioma del sistema y se
+  // guarda como configuración. En arranques posteriores se usa siempre el guardado, aunque cambie
+  // el idioma del sistema. El selector de la barra lateral actualiza y guarda la preferencia.
   let lang = 'es';
   try {
     const stored = localStorage.getItem(STORE_KEY);
-    if (stored && CODES.includes(stored)) lang = stored;
-    else if (!stored) {
-      const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || '').toLowerCase();
-      const base = nav.split('-')[0];
-      if (base && base !== 'es' && CODES.includes(base)) lang = base;
+    if (stored && CODES.includes(stored)) {
+      lang = stored;
+    } else {
+      lang = detectSystemLang();
+      try { localStorage.setItem(STORE_KEY, lang); } catch {}
     }
-  } catch {}
+  } catch { lang = detectSystemLang(); }
   document.documentElement.lang = lang;
 
   let observer = null;

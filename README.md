@@ -1,6 +1,13 @@
-# Aion 2 Planner (v1.12.2)
+# Aion 2 Planner (v1.12.3)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.12.3: idioma automático del sistema solo la primera vez
+
+- **Primer arranque**: si no hay idioma guardado (primera vez que se ejecuta la app), al iniciarse se consulta el **idioma del sistema** (Windows/Electron: `navigator.languages`, con variantes como `pt-BR`, `es-MX`, `en-GB`…) y se aplica solo entre los 6 idiomas disponibles (Español, English, Português, Deutsch, Français, Русский). Si el idioma del sistema no está soportado (p. ej. japonés) se usa inglés (o español si el sistema está en español).
+- **Se guarda automáticamente** en la configuración (`localStorage['aion2mejora.lang']`) en ese primer arranque, aunque el idioma detectado sea español. En los arranques siguientes **siempre se usa el idioma guardado**: si más adelante cambias el idioma del sistema, la app ya no te lo cambia sola.
+- El **selector de idioma** de la barra lateral sigue funcionando igual: al elegir otro idioma se aplica al instante y se guarda como preferencia para siempre.
+- Probado con perfiles nuevos: primer arranque en `en-US` guarda `en` y un segundo arranque con el sistema en `de-DE` sigue en inglés; `pt-BR` guarda `pt`; `es-MX` guarda `es`; `ja-JP` guarda `en`; `fr-FR` guarda `fr`.
 
 ## Novedades v1.12.2: alas que sí puedes conseguir y cuadros de Panteón que ya tienes
 
