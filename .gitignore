@@ -17,3 +17,5 @@ data/overrides.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+data/pantheon-owned.json

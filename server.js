@@ -27,7 +27,7 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.12.1';
+let APP_VERSION = '1.12.2';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -76,6 +76,18 @@ function readOverride(key) {
 function writeOverride(key, char) {
   ensureDir(CHAR_DIR);
   writeJson(overridePath(key), char);
+}
+// Cuadros de Panteón que el usuario marca como «ya los tengo» (por personaje) para no recomendárselos.
+const PANTHEON_OWNED_FILE = path.join(DATA_DIR, 'pantheon-owned.json');
+function readPantheonOwned() { try { const j = readJson(PANTHEON_OWNED_FILE, {}); return j && typeof j === 'object' && !Array.isArray(j) ? j : {}; } catch { return {}; } }
+function pantheonOwnedOf(key) { const a = readPantheonOwned()[String(key)]; return Array.isArray(a) ? a.map(Number).filter(Number.isFinite) : []; }
+function writePantheonOwned(key, ids) {
+  const m = readPantheonOwned();
+  const clean = [...new Set((ids || []).map(Number).filter(Number.isFinite))];
+  if (clean.length) m[String(key)] = clean; else delete m[String(key)];
+  ensureDir(DATA_DIR);
+  writeJson(PANTHEON_OWNED_FILE, m);
+  return clean;
 }
 function loadRegistry() {
   try { return readJson(CUSTOM_REG_PATH, { characters: [] }); } catch { return { characters: [] }; }
@@ -364,6 +376,7 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
     const err = new Error('El personaje aún no está analizado.'); err.status = 409; err.code = 'NEEDS_BUILD'; err.meta = record.meta; throw err;
   }
   const char = charDataFresh(record);
+  char.pantheonOwned = pantheonOwnedOf(key);
   const sources = { profile: 'seed', prices: 'none' };
   if (!offline) {
     try {
@@ -855,6 +868,27 @@ async function handleRequest(req, res) {
       writeHidden(hiddenData);
       const list = characterList();
       return sendJson(res, 200, { ok: true, key, character: list.characters.find(c => c.key === key) || null });
+    }
+
+    if (p === '/api/pantheon-owned' && method === 'GET') {
+      const key = u.searchParams.get('character') || '';
+      return sendJson(res, 200, { key, ids: key ? pantheonOwnedOf(key) : [] });
+    }
+
+    if (p === '/api/pantheon-owned' && method === 'POST') {
+      const body = await readBody(req);
+      const key = String(body.key || '');
+      const rec = key ? resolveRecord(key) : null;
+      if (!key || !rec) return sendJson(res, 404, { error: 'Personaje no encontrado' });
+      let ids = pantheonOwnedOf(key);
+      if (Array.isArray(body.ids)) ids = body.ids;
+      else {
+        const id = Number(body.id);
+        if (!Number.isFinite(id)) return sendJson(res, 400, { error: 'Falta el id del cuadro.' });
+        ids = body.owned === false ? ids.filter(x => Number(x) !== id) : [...ids, id];
+      }
+      const saved = writePantheonOwned(key, ids);
+      return sendJson(res, 200, { ok: true, key, ids: saved });
     }
 
     if (p === '/api/jobs' && method === 'GET') {

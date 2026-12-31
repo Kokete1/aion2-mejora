@@ -1,6 +1,19 @@
-# Aion 2 Planner (v1.12.1)
+# Aion 2 Planner (v1.12.2)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.12.2: alas que sí puedes conseguir y cuadros de Panteón que ya tienes
+
+- **Alas en Compras**:
+  - Ya no te recomienda alas que **ya tienes**: se excluyen por id y también por nombre (el catálogo repite cada ala en versión light/dark; ahora solo se mira el bando de tu personaje: Elyos = light, Asmodian = dark). Adiós a ver «Alas de Talisra del vacío» cuando ya la llevas equipada.
+  - Solo se listan como «conseguibles» las alas con constancia de que existen en **Global**: las «Alas selladas» que sueltan las mazmorras del catálogo (se indica la mazmorra: p. ej. *Forja Abismal: Ludra*) y las que menciona la guía PvE de Global. Las variantes no confirmadas (p. ej. *Alas oscuras de la llama escarlata*) ya no aparecen. Las que estén a la venta en tu mercado sí se muestran siempre con su precio.
+  - Resultado con Kokasino (Elyos, ya tiene Talisra y las alas de mazmorra habituales): solo quedan **Alas de ola abismal** (+715 CP, BIS global, de Forja Abismal: Ludra) y **Alas de Nido del Dramata** (+195 CP).
+- **Cuadros de Panteón que ya tienes**:
+  - Nuevo botón **«Ya lo tengo»** en cada cuadro de la tabla de Compras y en la comparativa de Panteón. Al marcarlo, el cuadro **deja de recomendarse** en Compras, en el Resumen y en Qué hacer ahora, y deja de contar para la mediana de Kinah/CP. Se guarda por personaje en `data/pantheon-owned.json` (local, no se sube al repositorio).
+  - En Compras aparece un desplegable **«Ya tienes N cuadro(s) marcados como tuyos»** con botón **«Quitar marca»** para deshacer. En Panteón las piezas marcadas salen atenuadas con el chip «Ya lo tienes» y su botón para quitar la marca.
+  - La API nueva es `GET/POST /api/pantheon-owned` (por personaje); `/api/overview` aplica las marcas también a las acciones de «Comprar cuadro» del sistema Panteón y de Qué hacer ahora.
+  - Nota: los IDs de decoración de Questlog no se pueden mapear al catálogo, por eso las marcas se ponen a mano y no se detectan solas.
+- Traducciones nuevas de estos textos en los 6 idiomas (ES/EN/PT/DE/FR/RU).
 
 ## Novedades v1.12.1: el Party Finder solo aparece cuando está activo
 

@@ -2580,7 +2580,11 @@
       const cls = x.valueTag === 'chollo' ? 'green' : x.valueTag === 'buen precio' ? 'blue' : (x.valueTag === 'caro' || x.valueTag === 'sin CP útil') ? 'red' : 'gold';
       return `<span class="chip tiny ${cls}">${esc(x.valueTag)}</span>`;
     };
-    const kpcRows = priced.map((x, i) => `<tr>
+    const ownChip = (x) => x.owned ? '<span class="chip tiny green">Ya lo tienes</span>' : '';
+    const ownBtn = (x) => (x.type === 'artwork' && !x.bound)
+      ? `<button class="btn tiny ghost" data-action="pantheon-owned" data-id="${x.id}" data-owned="${x.owned ? '0' : '1'}" title="${x.owned ? 'Quitar la marca: volverá a recomendarse' : 'Marcar como que ya tienes este cuadro: dejará de recomendarse en Compras y Qué hacer ahora'}">${x.owned ? 'Quitar marca' : 'Ya lo tengo'}</button>`
+      : '';
+    const kpcRows = priced.map((x, i) => `<tr class="${x.owned ? 'owned-row' : ''}">
       <td class="num">${i + 1}</td>
       <td><b>${esc(x.shortName)}</b> <span class="muted" style="font-size:11px">· ${esc(x.gradeEs)}</span></td>
       <td class="muted" style="font-size:11.5px">${esc(x.statsText)}</td>
@@ -2588,8 +2592,9 @@
       <td class="right num">${x.price != null ? fmtK(x.price) : '—'}</td>
       <td class="right num"><b class="gold">${x.kinahPerCP != null ? fmt(x.kinahPerCP) : '—'}</b> <span class="muted" style="font-size:10.5px">K/CP</span></td>
       <td>${tagChip(x)}</td>
+      <td>${ownChip(x)} ${ownBtn(x)}</td>
     </tr>`).join('');
-    const kpcTable = priced.length ? `<div class="table-wrap pn-scroll"><table class="caps-table pn-table"><thead><tr><th class="num">#</th><th>Cuadro</th><th>Stats divinos</th><th class="right">CP</th><th class="right">Precio</th><th class="right">Kinah/CP</th><th>Valoración</th></tr></thead><tbody>${kpcRows}</tbody></table></div>` : `<div class="note-box">${icon('info')} No hay cuadros de Panteón con precio en el mercado de tu servidor ahora mismo.</div>`;
+    const kpcTable = priced.length ? `<div class="table-wrap pn-scroll"><table class="caps-table pn-table"><thead><tr><th class="num">#</th><th>Cuadro</th><th>Stats divinos</th><th class="right">CP</th><th class="right">Precio</th><th class="right">Kinah/CP</th><th>Valoración</th><th>Tengo</th></tr></thead><tbody>${kpcRows}</tbody></table></div>` : `<div class="note-box">${icon('info')} No hay cuadros de Panteón con precio en el mercado de tu servidor ahora mismo.</div>`;
 
     const type = cfg.type || 'all';
     const sort = cfg.sort || 'cp';
@@ -2602,7 +2607,7 @@
     list = [...list].sort(cmp);
     const typePill = (id, label) => { const n = id === 'all' ? items.length : ((pn.typeCounts && pn.typeCounts[id]) || 0); return `<button class="pill ${type === id ? 'active' : ''}" data-action="pn-type" data-type="${id}">${label} <span class="n">${n}</span></button>`; };
     const sortPill = (id, label) => `<button class="pill ${sort === id ? 'active' : ''}" data-action="pn-sort" data-sort="${id}">${label}</button>`;
-    const compRows = list.map((x, i) => `<tr>
+    const compRows = list.map((x, i) => `<tr class="${x.owned ? 'owned-row' : ''}">
       <td class="num">${i + 1}</td>
       <td><b>${esc(x.shortName)}</b>${x.bound ? ' <span class="chip tiny">vinculado</span>' : ''}</td>
       <td>${esc(x.typeLabel)} <span class="muted" style="font-size:11px">· ${esc(x.gradeEs)}</span></td>
@@ -2611,8 +2616,9 @@
       <td class="right num">${x.price != null ? fmtK(x.price) : '—'}</td>
       <td class="right num">${x.kinahPerCP != null ? fmt(x.kinahPerCP) + ' K/CP' : '—'}</td>
       <td>${tagChip(x)}</td>
+      <td>${ownChip(x)} ${ownBtn(x)}</td>
     </tr>`).join('');
-    const compTable = list.length ? `<div class="table-wrap pn-scroll"><table class="caps-table pn-table"><thead><tr><th class="num">#</th><th>Pieza</th><th>Tipo</th><th>Stats divinos</th><th class="right">CP</th><th class="right">Precio</th><th class="right">Kinah/CP</th><th>Valoración</th></tr></thead><tbody>${compRows}</tbody></table></div>` : `<div class="empty-state"><b>Sin piezas con esos filtros</b>Prueba con «Todos» o quita «Solo con precio».</div>`;
+    const compTable = list.length ? `<div class="table-wrap pn-scroll"><table class="caps-table pn-table"><thead><tr><th class="num">#</th><th>Pieza</th><th>Tipo</th><th>Stats divinos</th><th class="right">CP</th><th class="right">Precio</th><th class="right">Kinah/CP</th><th>Valoración</th><th>Tengo</th></tr></thead><tbody>${compRows}</tbody></table></div>` : `<div class="empty-state"><b>Sin piezas con esos filtros</b>Prueba con «Todos» o quita «Solo con precio».</div>`;
 
     return `
       ${kpis}
@@ -2622,7 +2628,7 @@
         <div class="plan-note" style="margin-top:8px">El modelo empírico de CP no cuenta <b>Destino</b> (MP/Aguante) ni <b>Espacio</b> (velocidad de movimiento/bloqueo): dan 0 CP en la estimación, aunque en el juego aportan utilidad. Por eso los cuadros con Destino suelen tener peor Kinah/CP.</div>
       </section>
       <section class="card section-gap pn-kpc-card">
-        <div class="card-head"><div><div class="card-title">${icon('coins')} Kinah por CP · qué cuadros merecen la pena</div><div class="card-sub">Precios del mercado de tu servidor (Questlog). Ordenado de mejor a peor Kinah/CP: los primeros son los que más CP dan por cada Kinah; los últimos son los caros. Mediana: <b>${pn.medianKpc ? fmt(pn.medianKpc) + ' K/CP' : '—'}</b>. «Chollo» = ≤60 % de la mediana; «caro» = &gt;160 %.</div></div><span class="chip tiny gold">${priced.length} con precio</span></div>
+        <div class="card-head"><div><div class="card-title">${icon('coins')} Kinah por CP · qué cuadros merecen la pena</div><div class="card-sub">Precios del mercado de tu servidor (Questlog). Ordenado de mejor a peor Kinah/CP: los primeros son los que más CP dan por cada Kinah; los últimos son los caros. Mediana: <b>${pn.medianKpc ? fmt(pn.medianKpc) + ' K/CP' : '—'}</b>. «Chollo» = ≤60 % de la mediana; «caro» = &gt;160 %. Marca <b>«Ya lo tengo»</b> en los cuadros que ya poseas: dejan de recomendarse (y de contar en la mediana).</div></div><span class="chip tiny gold">${priced.length} con precio</span></div>
         ${kpcTable}
         <div class="plan-note" style="margin-top:10px">Los cuadros con <b>Destino</b> dan 0 CP en el modelo (por eso aparecen al final con Kinah/CP altísimo). Las esculturas y colosos no se venden (vinculados). El Kinah/CP usa el CP de la pieza con tu contexto: cuanto más alto tu factor ofensivo/guardia, más CP da cada punto y mejor sale el ratio.</div>
       </section>
@@ -3041,6 +3047,17 @@
   };
 
   // ===== COMPRAS (cosas que comprar en el mercado para subir CP) =====
+  async function setPantheonOwned(id, owned) {
+    const key = state.charKey; if (!key) return;
+    try {
+      await api('/api/pantheon-owned', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, id: Number(id), owned: !!owned }) });
+      const fresh = await api('/api/overview?character=' + encodeURIComponent(key));
+      if (state.charKey !== key) return;
+      state.data = fresh;
+      renderView();
+      toast(owned ? 'Marcado como tuyo: ya no se recomienda' : 'Marca quitada: vuelve a recomendarse', 'good');
+    } catch (e) { toast('No se pudo guardar la marca: ' + e.message, 'warn'); }
+  }
   VIEW_RENDER.compras = (d) => {
     const sh = d && d.shopping;
     if (!sh) return `<div class="empty-state"><b>Sin datos de compras</b>No se pudo calcular qué merece la pena comprar en el mercado para este personaje.</div>`;
@@ -3049,14 +3066,18 @@
     const live = sh.priceSource === 'live';
     const purchases = sh.purchases || [];
     const best = purchases[0] || null;
-    const wingTile = (w, listed) => `<div class="shop-wing ${listed ? 'listed' : ''}">
+    const wingTile = (w, listed) => {
+      const dng = Array.isArray(w.obtainableDungeons) ? w.obtainableDungeons : [];
+      const where = listed ? '' : (w.obtainable ? (dng.length ? `Se consigue en: ${dng.slice(0, 2).join(', ')}${dng.length > 2 ? '…' : ''}` : 'Se consigue en Global') : 'No confirmada en Global');
+      return `<div class="shop-wing ${listed ? 'listed' : ''}">
       <span class="shop-wing-ico">${gicon(w.icon, w.name, w.grade || '', 'md')}</span>
       <div class="shop-wing-main">
-        <div class="shop-wing-name">${esc(w.name)}${w.owned ? ' <span class="chip tiny">Ya la tienes</span>' : ''}</div>
-        <div class="shop-wing-meta">${esc(w.gradeEs || '')}${listed ? ` · <b class="num gold">${fmtK(w.price)} Kinah</b> · ${fmt(w.kinahPerCP)} K/CP${w.listings != null ? ` · ${fmt(w.listings)} anuncios` : ''}` : ' · Sin anuncios en tu servidor'}</div>
+        <div class="shop-wing-name">${esc(w.name)}${w.owned ? ' <span class="chip tiny green">Ya la tienes</span>' : ''}</div>
+        <div class="shop-wing-meta">${listed ? `${esc(w.gradeEs || '')} · <b class="num gold">${fmtK(w.price)} Kinah</b> · ${fmt(w.kinahPerCP)} K/CP${w.listings != null ? ` · ${fmt(w.listings)} anuncios` : ''}` : `<span class="gold">${esc(where)}</span>`}</div>
       </div>
       <div class="shop-wing-cp"><b class="num green">+${fmt(w.gainIfBought)}</b><small>CP</small></div>
     </div>`;
+    };
     const wings = sh.wings || { available: false };
     const listedWings = (wings.listed || []).slice(0, 6);
     const topWings = (wings.top || []).filter(w => !w.listed && !w.owned).slice(0, 6);
@@ -3083,7 +3104,7 @@
 
       <section class="card section-gap">
         <div class="card-head">
-          <div><div class="card-title">${icon('star')} Compras que dan CP directamente</div><div class="card-sub">Alas a la venta y cuadros de Panteón con precio en ${esc(serverName)}: cuánto CP te darían y cuánto cuestan. Ordenadas por Kinah por CP.</div></div>
+          <div><div class="card-title">${icon('star')} Compras que dan CP directamente</div><div class="card-sub">Alas a la venta y cuadros de Panteón con precio en ${esc(serverName)}: cuánto CP te darían y cuánto cuestan. Ordenadas por Kinah por CP. Los cuadros marcados como «Ya lo tengo» no se recomiendan.</div></div>
           <span class="chip tiny green">${fmt(purchases.length)} opciones</span>
         </div>
         ${purchases.length
@@ -3093,12 +3114,14 @@
 
       <section class="card section-gap">
         <div class="card-head">
-          <div><div class="card-title">${icon('layers')} Alas: cuánto CP te daría comprarlas</div><div class="card-sub">${wings.available ? `Ala equipada: <b>${esc(wings.currentName || '—')}</b> · ${wings.catalogCount} alas en el catálogo · <b>${fmt(wings.listedCount)} a la venta</b> ahora en ${esc(serverName)}. CP estimado al comprarla y equiparla (efecto equipado + colección al nivel 0).` : 'Sin datos de alas para este personaje (solo los personajes locales de Questlog las incluyen).'}</div></div>
+          <div><div class="card-title">${icon('layers')} Alas: cuánto CP te daría comprarlas</div><div class="card-sub">${wings.available ? `Ala equipada: <b>${esc(wings.currentName || '—')}</b> · ${wings.catalogCount} alas de tu facción en el catálogo · <b>${fmt(wings.obtainableCount || 0)} obtenibles</b> que aún no tienes · <b>${fmt(wings.listedCount)} a la venta</b> ahora en ${esc(serverName)}. CP estimado al comprarla y equiparla (efecto equipado + colección al nivel 0).` : 'Sin datos de alas para este personaje (solo los personajes locales de Questlog las incluyen).'}</div></div>
           <button class="card-link" data-action="goto" data-view="sistemas">Ver sistema de alas ${icon('arrow')}</button>
         </div>
         ${!wings.available ? '' : (listedWings.length
-          ? `<div class="shop-wing-grid">${listedWings.map(w => wingTile(w, true)).join('')}</div>${topWings.length ? `<div class="shop-subhead">${icon('layers')} Mejores alas del catálogo que ahora mismo no tienen anuncios en tu servidor</div><div class="shop-wing-grid">${topWings.map(w => wingTile(w, false)).join('')}</div>` : ''}`
-          : `<div class="note-box">${icon('info')} No hay alas en venta en tu servidor ahora mismo. Estas son las alas del catálogo que más CP te darían si las consigues (por ejemplo, si alguien las pone a la venta o por otra vía):</div><div class="shop-wing-grid">${topWings.map(w => wingTile(w, false)).join('')}</div>`)}
+          ? `<div class="shop-wing-grid">${listedWings.map(w => wingTile(w, true)).join('')}</div>${topWings.length ? `<div class="shop-subhead">${icon('layers')} Alas que puedes conseguir en Global y aún no tienes</div><div class="shop-wing-grid">${topWings.map(w => wingTile(w, false)).join('')}</div>` : ''}`
+          : (topWings.length
+            ? `<div class="note-box">${icon('info')} No hay alas en venta en tu servidor ahora mismo. Estas son las alas que puedes conseguir en Global y que aún no tienes (según las mazmorras del catálogo y la guía PvE), con el CP que te darían:</div><div class="shop-wing-grid">${topWings.map(w => wingTile(w, false)).join('')}</div>`
+            : `<div class="note-box">${icon('info')} No hay alas en venta en tu servidor y tampoco quedan alas obtenibles pendientes en el catálogo: ya tienes las mejores disponibles.</div>`))}
       </section>
 
       <section class="card section-gap">
@@ -3127,11 +3150,11 @@
 
       <section class="card section-gap">
         <div class="card-head">
-          <div><div class="card-title">${icon('trophy')} Cuadros de Panteón a la venta</div><div class="card-sub">${fmt(sh.pantheon.count)} cuadros con precio en ${esc(serverName)} · ordenados por Kinah/CP (mediana ${sh.pantheon.medianKpc ? fmt(sh.pantheon.medianKpc) + ' K/CP' : '—'}). «Chollo» = por debajo del 60 % de la mediana.</div></div>
+          <div><div class="card-title">${icon('trophy')} Cuadros de Panteón a la venta</div><div class="card-sub">${fmt(sh.pantheon.count)} cuadros con precio en ${esc(serverName)} · ordenados por Kinah/CP (mediana ${sh.pantheon.medianKpc ? fmt(sh.pantheon.medianKpc) + ' K/CP' : '—'}). «Chollo» = por debajo del 60 % de la mediana. Marca <b>«Ya lo tengo»</b> en los cuadros que ya poseas: dejan de recomendarse (en Compras, Resumen y Qué hacer ahora).</div></div>
           <button class="card-link" data-action="goto" data-view="panteon">Ver Panteón ${icon('arrow')}</button>
         </div>
         ${pans.length ? `<div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Cuadro</th><th>Stats</th><th class="right">CP</th><th class="right">Precio</th><th class="right">K/CP</th><th></th></tr></thead>
+          <thead><tr><th>Cuadro</th><th>Stats</th><th class="right">CP</th><th class="right">Precio</th><th class="right">K/CP</th><th></th><th></th></tr></thead>
           <tbody>${pans.map(p => `<tr>
             <td><div class="shop-tbl-name"><span class="shop-tbl-ico">${gicon(p.icon, p.name, shopGradeClass(p.gradeEs), 'sm')}</span><b>${esc(p.name)}</b></div></td>
             <td class="muted">${esc(p.statsText || '')}</td>
@@ -3139,16 +3162,25 @@
             <td class="right num">${fmtK(p.price)}</td>
             <td class="right num">${fmt(p.kinahPerCP)}</td>
             <td>${goldChip(p.tag)}</td>
+            <td class="right"><button class="btn tiny ghost shop-own-btn" data-action="pantheon-owned" data-id="${p.id}" data-owned="1" title="Márcalo si ya tienes este cuadro: dejará de recomendarse">${icon('check')} Ya lo tengo</button></td>
           </tr>`).join('')}</tbody>
         </table></div>` : `<div class="note-box">${icon('info')} No hay cuadros de Panteón con precio en tu servidor ahora mismo.</div>`}
+        ${(sh.pantheon.ownedRows || []).length ? `<details class="shop-owned-details">
+          <summary>${icon('check')} Ya tienes ${fmt(sh.pantheon.ownedCount || sh.pantheon.ownedRows.length)} cuadro(s) marcados como tuyos <span class="chip tiny green">no se recomiendan</span></summary>
+          <div class="shop-owned-list">${sh.pantheon.ownedRows.map(p => `<div class="shop-owned-row">
+            <span class="shop-wing-ico">${gicon(p.icon, p.name, shopGradeClass(p.gradeEs), 'sm')}</span>
+            <b>${esc(p.name)}</b><span class="muted">+${fmt(p.cp)} CP · ${fmtK(p.price)} Kinah</span>
+            <button class="btn tiny ghost" data-action="pantheon-owned" data-id="${p.id}" data-owned="0" title="Quitar la marca: volverá a recomendarse">Quitar marca</button>
+          </div>`).join('')}</div>
+        </details>` : ''}
       </section>
 
       <section class="card section-gap">
         <div class="card-head"><div><div class="card-title">${icon('info')} Cómo se calcula</div></div></div>
         <div class="source-grid">
           <div class="source-card"><h4>${icon('store')} Precios de tu servidor</h4><p>El mercado de Aion 2 es por servidor: los precios salen de los anuncios públicos de Questlog para <b>${esc(serverName)}</b> (servidor ${esc(sh.serverId != null ? sh.serverId : '—')}) con el criterio de precio usado (el menor entre el mínimo actual y el doble de la mediana de 7 días). Se actualizan al pulsar <b>Actualizar</b>.</p></div>
-          <div class="source-card"><h4>${icon('layers')} Alas</h4><p>${wings.available ? `Se compara el efecto equipado + el efecto de colección (nivel 0) de cada ala con el efecto equipado de tu ala actual (<b>${esc(wings.currentName || '—')}</b>). Solo se marcan como comprables las que tienen anuncios en tu servidor.` : 'Este personaje no tiene datos de alas (solo los personajes locales de Questlog las incluyen).'}</p></div>
-          <div class="source-card"><h4>${icon('material')} Materiales y Panteón</h4><p>Los materiales salen del catálogo oficial de mejora (probabilidad, intentos esperados y cantidad necesaria); los comerciables se valoran a precio de mercado y los ligados se indican sin inventarles precio. ${sh.upgrades.inventoryKnown ? 'Se descuenta lo que ya tienes en el inventario.' : 'Sin inventario disponible (personajes en vivo): se muestra la cantidad total necesaria.'} Los cuadros de Panteón valen el CP de sus stats divinos con tu contexto.</p></div>
+          <div class="source-card"><h4>${icon('layers')} Alas</h4><p>${wings.available ? `Solo se tienen en cuenta las alas de tu facción (Elyos/Asmodian) y se excluyen las que ya posees. Se compara el efecto equipado + el efecto de colección (nivel 0) de cada ala con el efecto equipado de tu ala actual (<b>${esc(wings.currentName || '—')}</b>). Si hay anuncios en tu servidor se muestran con su precio; las alas sin anuncios solo se listan si hay constancia de que se pueden conseguir en Global (las «Alas selladas» que sueltan las mazmorras del catálogo o las que menciona la guía PvE), indicando de qué mazmorra salen. Las variantes no confirmadas en Global no se recomiendan.` : 'Este personaje no tiene datos de alas (solo los personajes locales de Questlog las incluyen).'}</p></div>
+          <div class="source-card"><h4>${icon('material')} Materiales y Panteón</h4><p>Los materiales salen del catálogo oficial de mejora (probabilidad, intentos esperados y cantidad necesaria); los comerciables se valoran a precio de mercado y los ligados se indican sin inventarles precio. ${sh.upgrades.inventoryKnown ? 'Se descuenta lo que ya tienes en el inventario.' : 'Sin inventario disponible (personajes en vivo): se muestra la cantidad total necesaria.'} Los cuadros de Panteón valen el CP de sus stats divinos con tu contexto; los que marcas como «Ya lo tengo» se excluyen de las recomendaciones y de la mediana de Kinah/CP.</p></div>
         </div>
         <div class="muted" style="font-size:11px;margin-top:8px">Última actualización del mercado: <b>${fmtDate(sh.marketUpdatedAt)}</b>${sh.totalListings ? ` · ${fmt(sh.totalListings)} anuncios analizados` : ''} · ${fmt(sh.priceCount)} objetos con precio.</div>
       </section>`;
@@ -3796,6 +3828,8 @@
       removeCharacter(el.dataset.key);
     } else if (action === 'restore-char') {
       restoreCharacter(el.dataset.key);
+    } else if (action === 'pantheon-owned') {
+      setPantheonOwned(Number(el.dataset.id), el.dataset.owned === '1');
     } else if (action === 'sys-soul-split') {
       state.sysSoulSplit = el.dataset.val === '1';
       try { localStorage.setItem('aion2mejora.sysSoulSplit', state.sysSoulSplit ? '1' : '0'); } catch {}

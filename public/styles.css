@@ -1551,3 +1551,18 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 
 /* ---------- v1.12.1 — Party Finder solo cuando está activo ---------- */
 .live-win-grid.solo { grid-template-columns: 1fr; }
+
+/* ---------- v1.12.2 — Cuadros de Panteón que ya tienes ---------- */
+.btn.tiny { padding: 3px 7px; font-size: 10.5px; border-radius: 7px; }
+.btn.tiny svg { width: 11px; height: 11px; }
+.shop-own-btn { white-space: nowrap; }
+.shop-owned-details { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px; }
+.shop-owned-details > summary { cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-2); flex-wrap: wrap; }
+.shop-owned-details > summary svg { width: 13px; height: 13px; color: var(--green); }
+.shop-owned-list { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+.shop-owned-row { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); font-size: 12px; flex-wrap: wrap; }
+.shop-owned-row b { flex: 1; min-width: 120px; }
+.shop-owned-row .shop-wing-ico { width: 30px; height: 30px; }
+.shop-owned-row .shop-wing-ico .gicon { width: 30px; height: 30px; border-radius: 8px; }
+tr.owned-row > td { opacity: 0.5; }
+tr.owned-row > td:last-child { opacity: 1; }
