@@ -1,6 +1,14 @@
-# Aion2 · Mejora (v1.8.4)
+# Aion2 · Mejora (v1.8.5)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.8.5: arreglo de la comparación de alas (Talisra vs espíritu del bosque)
+
+- **Efecto «Owned» ya no se cuenta como si solo aplicara al equipar**: el efecto de colección de un ala está activo siempre que la posees, se equipe o no. Al cambiar de alas solo cambia el **efecto equipado**; antes «Equipar» sumaba el efecto Owned del ala candidata y restaba el de la equipada, inflando el margen (en Kokasino, +1380 CP al recomendar las de espíritu del bosque).
+- **Ataque de jefe / Ataque PvE en alas**: el peso empírico de PvE del modelo (30,3 CP/punto) sobrevaloraba las alas de jefe; ahora se valoran como ataque normal (15 CP/punto, sin aumento de ataque). Con el criterio anterior las Alas de espíritu del bosque (Ataque de jefe +95) salían mejores que las de Talisra (+1380 CP); en el juego las de Talisra dan más CP.
+- Resultado con Kokasino (Talisra equipada, ambas poseídas): Ya no propone cambiar de alas (margen 0; Talisra 2909 CP de efecto equipado frente a 1940 del bosque). Si llevara el bosque puesta, recomendaría equipar Talisra (+969 CP).
+- La nota del sistema de Alas explica los dos puntos; la Amplificación de Daño de Jefe sigue a 0 CP porque el modelo empírico no la cuenta.
+- Prueba nueva: `test-wings-equip.js`.
 
 ## Novedades v1.8.4: Panteón · estatuas, colosos y cuadros con mejores stats divinos y Kinah por CP
 
