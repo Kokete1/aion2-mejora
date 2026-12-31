@@ -1,6 +1,15 @@
-# Aion2 · Mejora (v1.10.1)
+# Aion2 · Mejora (v1.11.0)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.11.0: las líneas de alma (Soul Add + Qué rolear) juntas, con opción de separarlas
+
+- **Un solo sistema «Líneas de alma»** en la pestaña Sistemas: Soul Add (añadir línea) y Qué rolear (Sync/Reset) aparecen **juntos** en una única tarjeta y una única ficha del mapa, con el margen sumado (Soul Add + Qué rolear).
+  - Dentro de la tarjeta hay dos bloques claros: **Soul Add · añadir línea** (piezas sin línea, coste, ganancia media, líneas con CP e iconos de las piezas) y **Qué rolear · Sync / Reset** (piezas a rolear, líneas no ideales, margen, piezas ya bien e iconos). Las acciones se agrupan por bloque (top 3 + resto plegable) y los detalles/notas de ambos van juntos.
+  - **Opción para separarlos**: botón **«Separar»** en la tarjeta combinada o interruptor **«Juntas / Separar Soul Add / Rolear»** en la cabecera del mapa. Al separarlos vuelven a salir como dos sistemas independientes (Soul Add y Rolear alma) con un botón **«Juntar líneas de alma»**. La preferencia se guarda en el navegador (`aion2mejora.sysSoulSplit`).
+- En **Qué hacer ahora** se mantiene el filtro «Todo / Soul Add / Rolear líneas» (por defecto todo junto).
+- **Publicación automática**: nuevo `npm run ship` (`dist` + `release`): cada versión que se publique lleva su instalador y `latest.json` a GitHub Releases para que la app instalada se actualice sola.
+- Prueba visual con Chrome headless: por defecto 13 tarjetas (Líneas de alma combinada) y al pulsar «Separar» 14 tarjetas (Soul Add y Rolear alma por separado); al juntar de nuevo vuelve a 13.
 
 ## Novedades v1.10.1: aviso de actualización más limpio
 

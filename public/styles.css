@@ -1363,3 +1363,28 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .upd-card.ready { border-color: rgba(63, 211, 146, 0.45); }
 .upd-card.ready .upd-kicker { color: var(--green); }
 @media (max-width: 620px) { #update-root { right: 10px; bottom: 10px; left: 10px; width: auto; } }
+
+/* ---------- v1.11 — Líneas de alma juntas (con opción de separar) ---------- */
+.sys-map-ctrls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.sys-soul-toggle .pill { display: inline-flex; align-items: center; gap: 5px; }
+.sys-soul-toggle .pill svg { width: 12px; height: 12px; }
+.sys-vscore-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.sys-vscore-btns .sys-vbtn { margin-top: 0; }
+.soul-duo { display: flex; flex-direction: column; gap: 12px; }
+.soul-block { border: 1px solid var(--border); border-radius: 14px; background: rgba(8, 11, 18, 0.32); padding: 11px 12px 12px; position: relative; overflow: hidden; }
+.soul-block::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, var(--h1), var(--h2)); opacity: 0.85; }
+.soul-block-head { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+.soul-block-art { width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0; display: grid; place-items: center; background: linear-gradient(145deg, var(--h1), var(--h2)); border: 1px solid rgba(255, 255, 255, 0.16); position: relative; overflow: hidden; }
+.soul-block-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(150deg, rgba(12, 16, 26, 0.55), rgba(12, 16, 26, 0.85)); }
+.soul-block-art .sys-art { position: relative; z-index: 1; width: 34px; height: 34px; }
+.soul-block-t { flex: 1; min-width: 0; }
+.soul-block-t b { display: block; font-size: 13.5px; font-weight: 800; color: var(--h1); }
+.soul-block-t small { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+.soul-block-body { display: flex; flex-direction: column; gap: 10px; }
+.soul-act-group { margin-top: 6px; }
+.soul-act-group + .soul-act-group { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.soul-act-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-size: 11.5px; }
+.soul-act-tag { font-weight: 800; color: var(--h1); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10.5px; }
+.soul-act-head .chip { margin-left: auto; }
+.soul-acts .sys-vmore { margin: 6px 0 0; }
+@media (max-width: 900px) { .sys-map-ctrls { justify-content: flex-start; } .sys-vscore-btns { justify-content: flex-start; } }

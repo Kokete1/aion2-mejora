@@ -146,12 +146,13 @@
     whatNow: { sort: 'mejora', showAll: false, filter: 'all' },
     pantheon: { type: 'all', sort: 'cp', pricedOnly: false },
     upgrades: { mode: 'next', sort: 'kinahPerCP', cat: 'all', runes: false },
-    gearFilter: 'all', gearOpen: new Set(), sysFilter: 'all',
+    gearFilter: 'all', gearOpen: new Set(), sysFilter: 'all', sysSoulSplit: false,
     live: null, liveSettings: null, liveStreamOk: false, _liveCtlSig: '', _liveBodyAt: 0,
     update: { status: 'idle', currentVersion: null, latest: null, progress: null, error: null, dismissed: null, manual: false, hidden: false, downloadTried: false },
     job: null, modal: null, _autoTimer: null, _planReq: 0, lastSyncAt: null,
   };
   try { const u = localStorage.getItem('aion2mejora.useInventory'); if (u === '0') state.useInventory = false; } catch {}
+  try { if (localStorage.getItem('aion2mejora.sysSoulSplit') === '1') state.sysSoulSplit = true; } catch {}
   try { if (localStorage.getItem('aion2mejora.includeRunes') === '1') state.upgrades.runes = true; } catch {}
 
   function storedCharKey() { try { return localStorage.getItem(CHAR_STORE_KEY); } catch { return null; } }
@@ -577,6 +578,7 @@
     skills: { hue: '#f2b84b', hue2: '#ff7a3d', label: 'Habilidades', sub: 'Activas, pasivas y estigmas', tag: 'Progresión' },
     souladd: { hue: '#3fd392', hue2: '#10a3a3', label: 'Soul Add', sub: 'Añadir línea de alma', tag: 'Equipo' },
     soulroll: { hue: '#5aa9ff', hue2: '#7c6bff', label: 'Rolear alma', sub: 'Sync / Reset de líneas', tag: 'Equipo' },
+    soul: { hue: '#2fd6a8', hue2: '#5aa9ff', label: 'Líneas de alma', sub: 'Soul Add · Qué rolear', tag: 'Equipo' },
     manastones: { hue: '#b48bff', hue2: '#ff6bd6', label: 'Piedras de maná', sub: 'Maná y piedras sagradas', tag: 'Equipo' },
     genus: { hue: '#8ee06a', hue2: '#1fa97a', label: 'Genus Insight', sub: 'Análisis de mascotas', tag: 'Progresión' },
     mascotas: { hue: '#ff9f43', hue2: '#ff5d73', label: 'Mascotas', sub: 'Colección y niveles', tag: 'Progresión' },
@@ -602,6 +604,14 @@
       <g fill="none" stroke="#ffd67d" stroke-linecap="round" opacity=".65"><path d="M48 8v8M85 30l-7 4M85 66l-7-4M48 80v8M17 66l7-4M17 30l7 4" stroke-width="2.2"/></g>
       <g stroke-linejoin="round"><path d="M24 68 62 26l10-9 2 2-5 12-37 42-8 4Z" fill="url(#${u}a)" stroke="#ffe9b0" stroke-width="1.4"/><path d="M24 28 62 70l10 9 2-2-5-12-37-42-8-4Z" fill="#2b1c05" stroke="#ffd67d" stroke-width="1.6"/><path d="M31 62 56 35" stroke="#fff3c4" stroke-width="1.4" opacity=".8"/><path d="M31 34 56 61" stroke="#ffd67d" stroke-width="1.2" opacity=".55"/></g>
       <path d="M48 37l3.2 6.5 7.2 1-5.2 5.1 1.2 7.2-6.4-3.4-6.4 3.4 1.2-7.2-5.2-5.1 7.2-1Z" fill="#ffd67d" stroke="#1c1403" stroke-width="1.4"/>`,
+    soul: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#2fd6a8" stop-opacity=".48"/><stop offset="1" stop-color="#2fd6a8" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8fff0"/><stop offset="1" stop-color="#10b981"/></linearGradient><linearGradient id="${u}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe0ff"/><stop offset="1" stop-color="#6b6bff"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(47,214,168,.3)" stroke-dasharray="2 7"/>
+      <path d="M20 48a28 28 0 0 1 47-20" fill="none" stroke="url(#${u}b)" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M76 48a28 28 0 0 1-47 20" fill="none" stroke="url(#${u}b)" stroke-width="4.2" stroke-linecap="round" opacity=".9"/>
+      <path d="M65 17l3 13-12-5Z" fill="#bfe0ff"/><path d="M31 79l-3-13 12 5Z" fill="#a5b4ff"/>
+      <path d="M48 28 62 36v22L48 68 34 56V36Z" fill="#0b1b22" stroke="url(#${u}a)" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M48 39v20M38 49h20" stroke="url(#${u}a)" stroke-width="5.2" stroke-linecap="round"/>
+      <g fill="#fff"><circle cx="72" cy="72" r="1.8" opacity=".7"/><circle cx="22" cy="26" r="1.6" opacity=".65"/></g>`,
     souladd: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#3fd392" stop-opacity=".45"/><stop offset="1" stop-color="#3fd392" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8ffe0"/><stop offset="1" stop-color="#0e9f7a"/></linearGradient></defs>
       <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(63,211,146,.3)" stroke-dasharray="2 7"/>
       <path d="M48 14 74 29v34L48 82 22 63V29Z" fill="#0c1f1b" stroke="url(#${u}a)" stroke-width="2.6" stroke-linejoin="round"/>
@@ -2020,14 +2030,9 @@
     return '';
   }
 
-  function sysVCardHtml(s, d, opts = {}) {
-    const isolated = !!opts.isolated;
-    const info = sysMetaOf(s);
-    const style = `--h1:${info.hue};--h2:${info.hue2}`;
-    const pot = s.potentialCp != null ? Number(s.potentialCp) : null;
-    const cur = s.currentCp != null ? Number(s.currentCp) : null;
-    const actions = s.actions || [];
-    const actHtml = (a) => `<div class="sys-vact">
+  // --- Líneas de alma: sistema combinado (Soul Add + Qué rolear) con opción de separarlos ---
+  function sysActionHtml(a) {
+    return `<div class="sys-vact">
       <div class="sys-vact-main">
         <div class="sys-vact-title">${esc(a.title)} ${a.estimated && a.cpGain != null ? '<span class="chip tiny gold">estimado</span>' : ''}${a.requiresArcana ? '<span class="chip tiny purple">requiere Arcanas</span>' : (a.tier === 'alta' ? '<span class="chip tiny green">prioridad alta</span>' : '')}${a.qualitative ? '<span class="chip tiny">sin CP público</span>' : ''}</div>
         ${a.detail ? `<div class="sys-vact-detail">${esc(a.detail)}</div>` : ''}
@@ -2035,6 +2040,89 @@
       </div>
       <div class="sys-vact-gain">${a.cpGain != null ? `<b class="num">+${fmt(a.cpGain)}</b><small>CP</small>` : '<b class="muted">—</b>'}</div>
     </div>`;
+  }
+  function soulWidgetsHtml(s, d) {
+    const add = s.meta && s.meta.add, roll = s.meta && s.meta.roll;
+    const block = (sys, key, title, desc) => {
+      if (!sys) return '';
+      const info = SYS_META[key];
+      return `<div class="soul-block" style="--h1:${info.hue};--h2:${info.hue2}">
+        <div class="soul-block-head">
+          <span class="soul-block-art">${sysArt(key)}</span>
+          <div class="soul-block-t"><b>${esc(title)}</b><small>${esc(desc)}</small></div>
+          <span class="chip tiny green">+${fmt(sys.potentialCp || 0)} CP</span>
+        </div>
+        <div class="soul-block-body">${sysWidgetsHtml(sys, d)}</div>
+      </div>`;
+    };
+    const addCount = add && add.meta && add.meta.count != null ? fmt(add.meta.count) : '—';
+    const rollCount = roll && roll.meta && roll.meta.piecesWithRoll != null ? fmt(roll.meta.piecesWithRoll) : '—';
+    return `<div class="soul-duo">
+      ${block(add, 'souladd', `Soul Add · añadir línea (${addCount} piezas)`, 'Línea nueva en piezas que aún no la tienen')}
+      ${block(roll, 'soulroll', `Qué rolear · Sync / Reset (${rollCount} piezas)`, 'Cambiar líneas no ideales por ideales de la guía')}
+    </div>`;
+  }
+  function soulGroupActionsHtml(sys, title, desc, key) {
+    if (!sys) return '';
+    const acts = sys.actions || []; if (!acts.length) return '';
+    const info = SYS_META[key];
+    const top = acts.slice(0, 3).map(sysActionHtml).join('');
+    const rest = acts.length > 3 ? `<details class="sys-vfold sys-vmore"><summary>Ver las ${acts.length - 3} acciones restantes de ${esc(title)}</summary><div class="sys-vactions">${acts.slice(3).map(sysActionHtml).join('')}</div></details>` : '';
+    return `<div class="soul-act-group" style="--h1:${info.hue};--h2:${info.hue2}">
+      <div class="soul-act-head"><span class="soul-act-tag">${esc(title)}</span><span class="muted">${esc(desc)}</span><span class="chip tiny">${acts.length} acciones</span></div>
+      <div class="sys-vactions">${top}</div>${rest}
+    </div>`;
+  }
+  function soulCardHtml(s, d, opts = {}) {
+    const isolated = !!opts.isolated;
+    const add = s.meta.add, roll = s.meta.roll;
+    const info = SYS_META.soul;
+    const style = `--h1:${info.hue};--h2:${info.hue2}`;
+    const pot = Number(s.potentialCp) || 0;
+    const totalActs = (add ? (add.actions || []).length : 0) + (roll ? (roll.actions || []).length : 0);
+    const foldDetails = (sys, title) => {
+      if (!sys || !(sys.details || []).length) return '';
+      return `<details class="sys-vfold" ${isolated ? 'open' : ''}><summary>${icon('list')} Detalles ${esc(title)} (${sys.details.length})</summary><div class="sys-detail-list">${sys.details.map(x => `<div class="sys-detail-row"><span class="sys-detail-label">${esc(x.label || '')}</span><span class="sys-detail-text">${esc(x.text || '')}</span></div>`).join('')}</div></details>`;
+    };
+    const allNotes = [...((add && add.notes) || []), ...((roll && roll.notes) || [])];
+    const notes = allNotes.length ? `<details class="sys-vfold" ${isolated ? 'open' : ''}><summary>${icon('info')} Cómo se calcula y notas (${allNotes.length})</summary><div class="sys-notes">${allNotes.map(n => `<div>· ${esc(n)}</div>`).join('')}</div></details>` : '';
+    return `<article class="sys-vcard soul-combined ${isolated ? 'isolated' : ''}" data-sys="soul" style="${style}">
+      <div class="sys-vcover">
+        <div class="sys-vcover-art">${sysArt('soul')}</div>
+        <div class="sys-vcover-main">
+          <div class="sys-vkicker"><span>Equipo</span><i></i><span>Soul Add + Qué rolear</span></div>
+          <div class="sys-vname">Líneas de alma</div>
+          <div class="sys-vsum">${esc(s.summary || '')}</div>
+          <div class="sys-vchips"><span class="chip tiny green">Soul Add: ${add ? (add.actions || []).length : 0} acciones</span><span class="chip tiny blue">Qué rolear: ${roll ? (roll.actions || []).length : 0} acciones</span></div>
+        </div>
+        <div class="sys-vscore">
+          <div class="sys-vscore-l">Margen estimado</div>
+          <div class="sys-vscore-v num">+${fmt(pot)} <small>CP</small></div>
+          <div class="sys-vscore-btns">
+            <button class="btn small ghost sys-vbtn" data-action="sys-filter" data-sys="${isolated ? 'all' : 'soul'}">${isolated ? 'Ver todos' : 'Aislar'}</button>
+            <button class="btn small ghost sys-vbtn" data-action="sys-soul-split" data-val="1" title="Ver Soul Add y Qué rolear como dos sistemas separados">${icon('layers')} Separar</button>
+          </div>
+        </div>
+      </div>
+      <div class="sys-vwidgets">${soulWidgetsHtml(s, d)}</div>
+      ${totalActs ? `<div class="sys-vactions-wrap soul-acts">
+        <div class="sys-vsection">${icon('bolt')} <b>Qué hacer</b> <span class="chip tiny gold">${totalActs} acciones</span></div>
+        ${soulGroupActionsHtml(add, 'Soul Add', 'Añadir una línea de alma nueva', 'souladd')}
+        ${soulGroupActionsHtml(roll, 'Qué rolear', 'Sync / Reset de las líneas actuales', 'soulroll')}
+      </div>` : ''}
+      ${(foldDetails(add, 'Soul Add') || foldDetails(roll, 'Qué rolear') || notes) ? `<div class="sys-vfolds">${foldDetails(add, 'Soul Add')}${foldDetails(roll, 'Qué rolear')}${notes}</div>` : ''}
+    </article>`;
+  }
+
+  function sysVCardHtml(s, d, opts = {}) {
+    if (s.id === 'soul' && s.meta && s.meta.add && s.meta.roll) return soulCardHtml(s, d, opts);
+    const isolated = !!opts.isolated;
+    const info = sysMetaOf(s);
+    const style = `--h1:${info.hue};--h2:${info.hue2}`;
+    const pot = s.potentialCp != null ? Number(s.potentialCp) : null;
+    const cur = s.currentCp != null ? Number(s.currentCp) : null;
+    const actions = s.actions || [];
+    const actHtml = sysActionHtml;
     const topActions = actions.slice(0, 3).map(actHtml).join('');
     const restActions = actions.length > 3 ? `<details class="sys-vfold sys-vmore"><summary>Ver las ${actions.length - 3} acciones restantes</summary><div class="sys-vactions">${actions.slice(3).map(actHtml).join('')}</div></details>` : '';
     const details = (s.details || []).length ? `<details class="sys-vfold" ${isolated ? 'open' : ''}><summary>${icon('list')} Detalles (${s.details.length})</summary><div class="sys-detail-list">${s.details.map(x => `<div class="sys-detail-row"><span class="sys-detail-label">${esc(x.label || '')}</span><span class="sys-detail-text">${esc(x.text || '')}</span></div>`).join('')}</div></details>` : '';
@@ -2062,6 +2150,7 @@
           <div class="sys-vscore-l">${pot != null && pot > 0 ? 'Margen estimado' : (s.quantifiable ? 'Estado' : 'Sin CP público')}</div>
           <div class="sys-vscore-v num">${pot != null && pot > 0 ? `+${fmt(pot)} <small>CP</small>` : (s.id === 'panteon' ? `${fmt((s.meta && s.meta.totalCount) || 0)} <small>piezas</small>` : (cur != null ? `${fmt(cur)} <small>CP</small>` : '—'))}</div>
           <button class="btn small ghost sys-vbtn" data-action="sys-filter" data-sys="${isolated ? 'all' : esc(s.id)}">${isolated ? 'Ver todos' : 'Aislar'}</button>
+          ${state.sysSoulSplit && (s.id === 'souladd' || s.id === 'soulroll') ? `<button class="btn small ghost sys-vbtn" data-action="sys-soul-split" data-val="0" title="Ver Soul Add y Qué rolear juntos en un solo sistema">${icon('layers')} Juntar líneas de alma</button>` : ''}
         </div>
       </div>
       ${barHtml}
@@ -2077,7 +2166,26 @@
     if (!sy || !sy.systems) return `<div class="empty-state"><b>Sin datos de sistemas</b>No se pudieron analizar los sistemas de este personaje.</div>`;
     const c = d.character || {};
     const order = (s) => (s.quantifiable && s.potentialCp > 0 ? 1000000 + s.potentialCp : (s.status === 'nodata' ? 0 : 1000 + (s.potentialCp || 0)));
-    const list = [...sy.systems].sort((a, b) => order(b) - order(a));
+    // Líneas de alma: por defecto Soul Add + Qué rolear juntos en un solo sistema; opción de separarlos.
+    const splitSoul = !!state.sysSoulSplit;
+    const rawList = Array.isArray(sy.systems) ? sy.systems : [];
+    let list = rawList.slice();
+    if (!splitSoul) {
+      const add = rawList.find(s => s.id === 'souladd') || null, roll = rawList.find(s => s.id === 'soulroll') || null;
+      if (add || roll) {
+        const potAdd = Number(add && add.potentialCp) || 0, potRoll = Number(roll && roll.potentialCp) || 0;
+        const addCnt = add && add.meta && add.meta.count != null ? fmt(add.meta.count) + ' piezas sin línea' : 'añadir línea';
+        const rollCnt = roll && roll.meta && roll.meta.piecesWithRoll != null ? fmt(roll.meta.piecesWithRoll) + ' piezas con líneas a rolear' : 'rolear líneas';
+        const soul = {
+          id: 'soul', name: 'Líneas de alma', short: 'Líneas de alma', category: 'equipment', status: 'ok', quantifiable: true, countInTotal: true, currentCp: null, potentialCp: potAdd + potRoll,
+          summary: [add ? `Soul Add: ${addCnt} (+${fmt(potAdd)} CP)` : '', roll ? `Qué rolear: ${rollCnt} (+${fmt(potRoll)} CP)` : ''].filter(Boolean).join(' · '),
+          actions: [], details: [], notes: [], meta: { add, roll },
+        };
+        list = rawList.filter(s => s.id !== 'souladd' && s.id !== 'soulroll');
+        list.push(soul);
+      }
+    }
+    list.sort((a, b) => order(b) - order(a));
     const filter = state.sysFilter && state.sysFilter !== 'all' && list.some(s => s.id === state.sysFilter) ? state.sysFilter : 'all';
     const shown = filter === 'all' ? list : list.filter(s => s.id === filter);
     const res = d.resources || {};
@@ -2143,7 +2251,13 @@
     </section>`;
     const mapHead = `<div class="sys-map-head">
       <div><b>${icon('layers')} Mapa de sistemas</b><small>Pulsa un sistema para aislarlo y ver todo su detalle. La barra y el % indican cuánto aporta cada uno al margen total de CP; los apagados no tienen margen pendiente.</small></div>
-      ${filter !== 'all' ? `<button class="btn small ghost" data-action="sys-filter" data-sys="all">${icon('x')} Ver todos</button>` : ''}
+      <div class="sys-map-ctrls">
+        <div class="pill-tabs sys-soul-toggle" style="margin:0" title="Las líneas de alma (Soul Add y Qué rolear) se muestran juntas por defecto; sepáralas si prefieres verlas como dos sistemas.">
+          <button class="pill ${!splitSoul ? 'active' : ''}" data-action="sys-soul-split" data-val="0">${icon('layers')} Juntas</button>
+          <button class="pill ${splitSoul ? 'active' : ''}" data-action="sys-soul-split" data-val="1">${icon('refresh')} Separar Soul Add / Rolear</button>
+        </div>
+        ${filter !== 'all' ? `<button class="btn small ghost" data-action="sys-filter" data-sys="all">${icon('x')} Ver todos</button>` : ''}
+      </div>
     </div>`;
     const map = `<section class="sys-map">${mapHead}<div class="sys-tiles">${list.map(tile).join('')}</div></section>`;
     const body = filter === 'all'
@@ -3404,6 +3518,11 @@
       removeCharacter(el.dataset.key);
     } else if (action === 'restore-char') {
       restoreCharacter(el.dataset.key);
+    } else if (action === 'sys-soul-split') {
+      state.sysSoulSplit = el.dataset.val === '1';
+      try { localStorage.setItem('aion2mejora.sysSoulSplit', state.sysSoulSplit ? '1' : '0'); } catch {}
+      if (['soul', 'souladd', 'soulroll'].includes(state.sysFilter)) state.sysFilter = 'all';
+      if (state.view === 'sistemas') renderView();
     } else if (action === 'sys-filter') {
       const id = el.dataset.sys || 'all';
       state.sysFilter = (id === 'all' || state.sysFilter === id) ? 'all' : id;
