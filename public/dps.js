@@ -234,7 +234,7 @@
     const stateTxt = active ? (paused ? 'EN PAUSA' : 'EN COMBATE') : 'ÚLTIMO COMBATE';
     const stateCls = active ? (paused ? 'paused' : 'live') : 'ended';
     return `<div class="dps-h">
-      <div class="dps-hinfo ${stateCls}"${paused ? ' title="Sin daño reciente: el combate sigue abierto y se reanudará con el próximo golpe (se cierra tras 25 s sin daño)"' : ''}>
+      <div class="dps-hinfo ${stateCls}"${paused ? ' title="Sin daño reciente: el combate sigue abierto y se reanudará con el próximo golpe (con jefe vivo aguanta hasta 5 min sin daño para no resetear por mecánicas; sin jefe se cierra a los 25 s)"' : ''}>
         <span class="hi-left"><i class="dot"></i><b>${stateTxt}</b> · ${fmtTime(f.durationSeconds)} · ${fmtK(f.damage)}</span>
         <span class="hi-right num"><b>${fmtK(f.dps)}</b><small>/s</small></span>
       </div>

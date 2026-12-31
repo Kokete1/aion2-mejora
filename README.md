@@ -1,6 +1,19 @@
-# Aion 2 Planner (v1.12.4)
+# Aion 2 Planner (v1.13.0)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.13.0: el medidor de DPS aguanta las mecánicas sin resetearse
+
+- **Jefe vivo = el encuentro no se cierra por inactividad**: antes, tras 25 s sin daño contabilizado (una mecánica que te obliga a alejarte, esconderte, un portal, una fase sin daño…) el combate se cerraba y el siguiente golpe abría uno nuevo desde cero. Ahora, mientras haya un **jefe vivo** en el encuentro, el medidor aguanta hasta **5 minutos** sin daño: se queda **«En pausa · mismo combate»** conservando daño total, tiempo, participantes y barra de jefe, y al volver a pegar continúa exactamente el mismo encuentro (sin resetear).
+- **Recargas/teletransportes dentro de la misma zona con jefe vivo** (mecánica que te mueve de sitio, portal, cambio de plataforma): el combate y los NPC/jefes se conservan aunque cambie tu entidad; los golpes con la entidad nueva siguen sumando al mismo encuentro y a tu daño. Un cambio real de mapa (`mapId` distinto) sí cierra el encuentro como antes.
+- **Cuándo sí se cierra** (para no mezclar intentos):
+  - El jefe muere (cadáver, o gauges a 0 confirmados: si solo llega el gauge a 0 se espera un margen de 12 s por si revive en una fase/transición) → como siempre, con el tiempo congelado en su muerte.
+  - El jefe **vuelve de golpe a vida completa** tras estar dañado (wipe/leash/reset) → se cierra el intento anterior por reset y el siguiente golpe abre un encuentro nuevo.
+  - Empiezas a pegar a **otro jefe que sigue vivo** después de más de 25 s sin pegarle al actual → nuevo encuentro.
+  - Sin jefe (mobs sueltos) se mantiene el cierre a los 25 s de siempre.
+- **Jefes que desaparecen y reaparecen** (fases): la barra prioriza al jefe vivo presente; si el jefe sale temporalmente (sin cadáver) no se borra su registro y la pausa larga ya no cierra el encuentro.
+- Textos de pausa actualizados en el Mini DPS y en la pestaña En vivo («con jefe vivo aguanta hasta 5 min sin daño para no resetear por mecánicas; sin jefe se cierra a los 25 s»), traducidos en los 6 idiomas.
+- Prueba nueva `test-dps-mechanics.js`: mecánica de 40 s con jefe vivo sin reset, continuación del mismo encuentro, teletransporte en la misma zona, cambio de mapa, reset del jefe a vida completa y cierre a 25 s sin jefe. Todas las pruebas de DPS/jefes existentes siguen pasando.
 
 ## Novedades v1.12.4: traducción completa del overlay y repaso general de textos
 

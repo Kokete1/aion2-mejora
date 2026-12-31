@@ -3620,7 +3620,7 @@
     const statusTxt = active ? (paused ? 'En pausa' : 'En combate') : 'Último combate';
     return `<section class="card live-dps-card">
       ${head}<span class="chip ${paused ? 'gold' : (active ? 'green' : '')}"><i class="live-dot ${active && !paused ? 'on' : ''}"></i>${statusTxt}</span></div>
-      ${paused ? `<div class="live-pause-note">${icon('clock')} Sin daño contabilizado desde hace ${Math.max(1, Math.round(Number(f.idleSeconds) || 0))} s · el combate sigue abierto y se reanudará con el siguiente golpe (se cierra tras 25 s sin daño).</div>` : ''}
+      ${paused ? `<div class="live-pause-note">${icon('clock')} Sin daño contabilizado desde hace ${Math.max(1, Math.round(Number(f.idleSeconds) || 0))} s · el combate sigue abierto y se reanudará con el siguiente golpe (con jefe vivo aguanta hasta 5 min sin daño para no resetear por mecánicas; sin jefe se cierra a los 25 s).</div>` : ''}
       ${f.boss ? liveBossHtml(f.boss) : ''}
       <div class="live-fight-stats">
         <div class="live-fs"><span>DPS del grupo</span><b class="num gold">${fmtK(f.dps)}<small>/s</small></b></div>
