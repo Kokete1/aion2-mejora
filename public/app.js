@@ -3362,18 +3362,26 @@
     const b = snap && snap.bridge ? snap.bridge : null;
     const badge = liveBridgeLabel(b);
     const p = snap && snap.party ? snap.party : null;
-    const apps = p && p.active ? (p.applicants || []).length : 0;
+    const pfActive = !!(p && p.active);
+    const apps = pfActive ? (p.applicants || []).length : 0;
+    const pfShowWin = pfActive && (!!p.isLeader || apps > 0);
     const f = snap && snap.fight ? snap.fight : null;
     const selfTxt = snap && snap.self ? `${snap.self.name} · ${snap.self.serverId ? 'Srv. ' + snap.self.serverId : ''}` : (b && b.connected ? 'Aún no detectado' : '—');
     const fightTxt = !b || !b.connected ? 'Sin señal' : (!f ? 'En espera de combate' : (f.active && !f.ended ? (f.paused ? 'En pausa · mismo combate' : 'En combate') : 'Último combate guardado'));
-    const partyTxt = !b || !b.connected ? 'Sin señal' : (p && p.active ? `${apps} solicitud${apps === 1 ? '' : 'es'}` : 'Sin grupo publicado');
+    const partyTxt = `${apps} solicitud${apps === 1 ? '' : 'es'}`;
     const cfg = liveWinCfg();
     const windowsHtml = window.desktopLive
-      ? `<div class="live-win-grid">
+      ? `<div class="live-win-grid${pfShowWin ? '' : ' solo'}">
           ${liveWinColHtml('dps', 'Mini DPS', 'Tira fina estilo Loa Logs (ancho automático según jugadores), siempre encima. Pulsa Mover para arrastrarlo y Bloquear para dejarlo fijo y no clicable (Ctrl+Mayús+E). Para ocultarlo o volver a mostrarlo usa «Ocultar/Mostrar DPS» en la barra superior (Ctrl+Mayús+D).', cfg)}
-          ${liveWinColHtml('applicants', 'Mini solicitudes', 'Solicitantes con CP y equipo; aparece al recibir solicitudes. Pulsa Mover para colocarla y Bloquear para fijarla (Ctrl+Mayús+A la oculta).', cfg)}
+          ${pfShowWin ? liveWinColHtml('applicants', 'Mini solicitudes', 'Aparece automáticamente solo cuando tienes un Party Finder activo (buscando gente o recibiendo solicitudes); si no, queda oculta. Pulsa Mover para colocarla y Bloquear para fijarla (Ctrl+Mayús+A la oculta).', cfg) : ''}
         </div>`
       : `<div class="live-win-browser">${icon('monitor')} Las ventanitas superpuestas sobre el juego (mini DPS y mini solicitudes, no clicables) sólo están disponibles en la app de escritorio. Abre la app con <b>Iniciar.bat</b>.</div>`;
+    const facts = [
+      `<div class="live-fact"><span class="live-fact-k">Captura Npcap</span><span class="live-fact-v">${b && b.connected ? 'Conectada' + (b.capture && b.capture.port ? ' · puerto ' + b.capture.port : '') : esc(badge.text)}</span></div>`,
+      `<div class="live-fact"><span class="live-fact-k">Tu personaje</span><span class="live-fact-v">${esc(selfTxt)}</span></div>`,
+      ...(pfActive ? [`<div class="live-fact"><span class="live-fact-k">Party Finder</span><span class="live-fact-v">${esc(partyTxt)}</span></div>`] : []),
+      `<div class="live-fact"><span class="live-fact-k">Medidor DPS</span><span class="live-fact-v">${esc(fightTxt)}</span></div>`,
+    ];
     return `<section class="card live-top-card">
       <div class="card-head">
         <div>
@@ -3382,12 +3390,7 @@
         </div>
         <span class="chip ${badge.cls}"><i class="live-dot ${b && b.connected ? 'on' : ''}"></i>${esc(badge.text)}</span>
       </div>
-      <div class="live-facts live-facts-4">
-        <div class="live-fact"><span class="live-fact-k">Captura Npcap</span><span class="live-fact-v">${b && b.connected ? 'Conectada' + (b.capture && b.capture.port ? ' · puerto ' + b.capture.port : '') : esc(badge.text)}</span></div>
-        <div class="live-fact"><span class="live-fact-k">Tu personaje</span><span class="live-fact-v">${esc(selfTxt)}</span></div>
-        <div class="live-fact"><span class="live-fact-k">Party Finder</span><span class="live-fact-v">${esc(partyTxt)}</span></div>
-        <div class="live-fact"><span class="live-fact-k">Medidor DPS</span><span class="live-fact-v">${esc(fightTxt)}</span></div>
-      </div>
+      <div class="live-facts${facts.length >= 4 ? ' live-facts-4' : ''}">${facts.join('')}</div>
       ${windowsHtml}
     </section>`;
   }
@@ -3454,45 +3457,38 @@
     </div>`;
   }
   function livePartyHtml(snap) {
-    const b = (snap && snap.bridge) || {};
     const p = (snap && snap.party) || { active: false, applicants: [], groupMembers: [] };
     const frames = (snap && snap.partyFrames && snap.partyFrames.members) || [];
-    let inner = '';
-    if (!b.connected) {
-      const badge = liveBridgeLabel(b);
-      const hint = b.status === 'no-npcap'
-        ? 'Instala Npcap desde <b>npcap.com</b> (modo compatible con WinPcap) y reinicia la app para leer los paquetes de Aion 2.'
-        : b.status === 'waiting'
-          ? 'Entra en el juego (o cambia de zona) para que la captura detecte la conexión del servidor y lea tu grupo, el Party Finder y las solicitudes.'
-          : 'Cuando la captura esté recibiendo el tráfico del juego verás aquí tu grupo, el Party Finder y las solicitudes con su equipo.';
-      inner = `<div class="empty-state"><b>${esc(badge.text)}</b>${hint}</div>`;
-    } else if (!p.active) {
-      const frameHtml = frames.length
-        ? `<div class="live-subhead">${icon('users')} Tu grupo actual <span class="chip tiny">${frames.length}</span><span class="live-subhead-note">miembros leídos del tráfico del juego</span></div>
-           <div class="live-mchips">${frames.map(liveMemberChip).join('')}</div>`
-        : '';
-      const syncHint = frames.length ? '' : '<div class="live-subhead-note" style="margin-top:8px">Si acabas de abrir la app, entra o cambia de zona (o únete a un grupo) para que la captura lea tu personaje y tu grupo.</div>';
-      inner = `<div class="empty-state"><b>No estás en ningún grupo de Party Finder</b>Cuando publiques un grupo (o te unas a uno) en el juego, aquí —y en la ventanita «Mini solicitudes»— aparecerán al instante los miembros y, si diriges tú el grupo, quién se postula con su CP, nivel de equipo y armadura oficial.${syncHint}</div>${frameHtml}`;
-    } else {
-      const selfCp = Number(p.self && p.self.combatPower) || 0;
-      const gMembers = p.groupMembers || [];
-      const leader = gMembers.find(m => m.id === p.leader) || gMembers.find(m => m.leader);
-      const apps = p.applicants || [];
-      const appsHtml = apps.length
-        ? `<div class="live-apps">${apps.map(a => liveApplicantCard(a, selfCp)).join('')}</div>`
-        : `<div class="empty-state small"><b>${p.isLeader ? 'Grupo publicado · esperando solicitudes' : 'No diriges este grupo'}</b>${p.isLeader ? 'En cuanto alguien se postule verás aquí su CP y su equipo (se consulta en la armadura oficial de NC).' : 'Las solicitudes solo las recibe el líder del Party Finder; aquí ves los miembros del grupo y su equipo.'}</div>`;
-      inner = `<div class="live-group-head">
-          <div class="live-group-id"><span class="live-group-tag">Party Finder</span><b>${esc(leader ? leader.name : (p.self && p.self.name) || 'Tu grupo')}</b>${p.isLeader ? '<span class="chip tiny gold">Tú diriges</span>' : ''}</div>
-          <div class="muted">${gMembers.length} en grupo · ${apps.length} solicitud${apps.length === 1 ? '' : 'es'}</div>
+    // Party Finder solo aparece cuando hay un Party Finder activo (buscando gente o dentro de una sala).
+    // Si no, no se muestra nada de Party Finder: como mucho, tu grupo actual si estás en un grupo normal.
+    if (!p.active) {
+      if (!frames.length) return '';
+      return `<section class="card live-party-card">
+        <div class="card-head">
+          <div><div class="card-title">${icon('users')} Tu grupo actual</div><div class="card-sub">Miembros de tu grupo leídos del tráfico del juego.</div></div>
+          <span class="chip">${frames.length}</span>
         </div>
-        <div class="live-mchips">${gMembers.map(liveMemberChip).join('')}</div>
-        <div class="live-subhead">${icon('users')} Solicitudes recibidas <span class="chip tiny blue">${apps.length}</span><span class="live-subhead-note">CP y equipo consultados en la armadura oficial de NC</span></div>
-        ${appsHtml}`;
+        <div class="live-mchips">${frames.map(liveMemberChip).join('')}</div>
+      </section>`;
     }
+    const selfCp = Number(p.self && p.self.combatPower) || 0;
+    const gMembers = p.groupMembers || [];
+    const leader = gMembers.find(m => m.id === p.leader) || gMembers.find(m => m.leader);
+    const apps = p.applicants || [];
+    const appsHtml = apps.length
+      ? `<div class="live-apps">${apps.map(a => liveApplicantCard(a, selfCp)).join('')}</div>`
+      : `<div class="empty-state small"><b>${p.isLeader ? 'Grupo publicado · esperando solicitudes' : 'No diriges este grupo'}</b>${p.isLeader ? 'En cuanto alguien se postule verás aquí su CP y su equipo (se consulta en la armadura oficial de NC).' : 'Las solicitudes solo las recibe el líder del Party Finder; aquí ves los miembros del grupo y su equipo.'}</div>`;
+    const inner = `<div class="live-group-head">
+        <div class="live-group-id"><span class="live-group-tag">Party Finder</span><b>${esc(leader ? leader.name : (p.self && p.self.name) || 'Tu grupo')}</b>${p.isLeader ? '<span class="chip tiny gold">Tú diriges</span>' : ''}</div>
+        <div class="muted">${gMembers.length} en grupo · ${apps.length} solicitud${apps.length === 1 ? '' : 'es'}</div>
+      </div>
+      <div class="live-mchips">${gMembers.map(liveMemberChip).join('')}</div>
+      <div class="live-subhead">${icon('users')} Solicitudes recibidas <span class="chip tiny blue">${apps.length}</span><span class="live-subhead-note">CP y equipo consultados en la armadura oficial de NC</span></div>
+      ${appsHtml}`;
     return `<section class="card live-party-card">
       <div class="card-head">
         <div><div class="card-title">${icon('users')} Party Finder · Solicitudes</div><div class="card-sub">Quién se está postulando a tu grupo, con CP, nivel de equipo, clase y equipo completo de la armadura oficial. Se actualiza en directo.</div></div>
-        <span class="chip ${p.active ? (p.applicants.length ? 'blue' : 'gold') : ''}">${p.active ? `${p.applicants.length} solicitud${p.applicants.length === 1 ? '' : 'es'}` : 'Inactivo'}</span>
+        <span class="chip ${apps.length ? 'blue' : 'gold'}">${apps.length} solicitud${apps.length === 1 ? '' : 'es'}</span>
       </div>
       ${inner}
     </section>`;
@@ -3611,7 +3607,7 @@
     const cfg = liveWinCfg();
     const selfSig = state.live && state.live.self ? state.live.self.name + '@' + state.live.self.serverId : '';
     const fightState = f ? (!f.active || f.ended ? 'e' : (f.paused ? 'p' : 'a')) : 'n';
-    return JSON.stringify([!!window.desktopLive, b.connected, b.status, selfSig, p ? p.active : null, p ? p.applicants.length : 0, fightState, cfg.dps, cfg.applicants]);
+    return JSON.stringify([!!window.desktopLive, b.connected, b.status, selfSig, p ? p.active : null, p ? !!p.isLeader : null, p ? p.applicants.length : 0, fightState, cfg.dps, cfg.applicants]);
   }
   function refreshLiveControls(force = false) {
     const sig = liveControlsSig();

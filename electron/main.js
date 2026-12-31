@@ -50,7 +50,7 @@ if (app.isPackaged) {
   } catch (e) { console.warn('[datos] No se pudo preparar la carpeta de datos:', e.message); }
 }
 
-const { startServer, APP_VERSION } = require('../server');
+const { startServer, APP_VERSION, liveSnapshot } = require('../server');
 
 let mainWindow = null;
 let overlayWindow = null;
@@ -211,10 +211,21 @@ function liveWinRect(position, width, height) {
   }
 }
 
+// La ventanita «Mini solicitudes» (Party Finder) solo tiene sentido cuando hay un Party Finder activo:
+// estás buscando gente (eres líder con el grupo publicado) o has recibido solicitudes. Si no, se oculta.
+function partyFinderWindowNeeded() {
+  try {
+    const snap = liveSnapshot();
+    const p = snap && snap.party;
+    if (!p || !p.active) return false;
+    return !!(p.isLeader || (Array.isArray(p.applicants) && p.applicants.length > 0));
+  } catch { return false; }
+}
+
 function liveWinState() {
   return {
     dps: { ...settings.dps },
-    applicants: { ...settings.applicants },
+    applicants: { ...settings.applicants, active: partyFinderWindowNeeded() },
     positions: [
       { id: 'top-left', label: 'Arriba izquierda' }, { id: 'left', label: 'Izquierda centro' }, { id: 'bottom-left', label: 'Abajo izquierda' },
       { id: 'top-right', label: 'Arriba derecha' }, { id: 'right', label: 'Derecha centro' }, { id: 'bottom-right', label: 'Abajo derecha' },
@@ -341,11 +352,32 @@ function applyLiveWindow(kind) {
     if (editing) win.setIgnoreMouseEvents(false);
     else win.setIgnoreMouseEvents(true, { forward: true });
   } catch {}
-  if (s.visible !== false) {
+  // La ventanita de solicitudes solo se muestra con Party Finder activo (o en modo colocar para ajustarla).
+  const show = kind === 'applicants'
+    ? (editing || (s.visible !== false && partyFinderWindowNeeded()))
+    : s.visible !== false;
+  if (show) {
     if (!win.isVisible()) { if (editing) win.show(); else win.showInactive(); }
     if (editing && !wasEditing) { try { win.focus(); } catch {} }
   } else if (win.isVisible()) win.hide();
   sendLiveOpts(kind);
+}
+
+// Vigila el estado del Party Finder para mostrar u ocultar la ventanita de solicitudes automáticamente.
+let partyWatchTimer = null;
+let lastPartyWinNeeded = null;
+function startPartyWatch() {
+  const tick = () => {
+    const need = partyFinderWindowNeeded();
+    if (need !== lastPartyWinNeeded) {
+      lastPartyWinNeeded = need;
+      applyLiveWindow('applicants');
+      broadcastLiveWinState();
+    }
+  };
+  try { tick(); } catch {}
+  partyWatchTimer = setInterval(tick, 700);
+  if (partyWatchTimer.unref) partyWatchTimer.unref();
 }
 
 function createLiveWindows() {
@@ -660,6 +692,7 @@ if (!gotLock) {
       await ensureServer();
       createOverlayWindow();
       createLiveWindows();
+      startPartyWatch();
       updater = createUpdater({
         app, isDev: !app.isPackaged, force: process.env.AION2_FORCE_UPDATE === '1',
         currentVersion: process.env.AION2_UPDATE_CURRENT_VERSION || undefined,

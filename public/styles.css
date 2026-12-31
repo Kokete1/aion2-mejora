@@ -1548,3 +1548,6 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .shop-preview-k { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 800; color: var(--muted); }
 .shop-preview-k svg { width: 13px; height: 13px; color: var(--accent); }
 @media (max-width: 900px) { .shop-hero { flex-direction: column; align-items: flex-start; } .shop-mat-cost { min-width: 0; } }
+
+/* ---------- v1.12.1 — Party Finder solo cuando está activo ---------- */
+.live-win-grid.solo { grid-template-columns: 1fr; }

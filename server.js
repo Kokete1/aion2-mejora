@@ -27,7 +27,7 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.12.0';
+let APP_VERSION = '1.12.1';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -959,4 +959,4 @@ if (require.main === module) {
   }).catch((e) => { console.error(e); process.exit(1); });
 }
 
-module.exports = { startServer, buildOverview, syncCharacter, characterList, resolveRecord, readOverride, writeOverride, loadRegistry, saveRegistry, APP_VERSION };
+module.exports = { startServer, buildOverview, syncCharacter, characterList, resolveRecord, readOverride, writeOverride, loadRegistry, saveRegistry, liveSnapshot, APP_VERSION };

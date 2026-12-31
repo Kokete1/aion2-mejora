@@ -1,6 +1,13 @@
-# Aion 2 Planner (v1.12.0)
+# Aion 2 Planner (v1.12.1)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.12.1: el Party Finder solo aparece cuando está activo
+
+- **La ventanita «Mini solicitudes» (Party Finder) se oculta automáticamente** si no tienes un Party Finder activo: solo se muestra cuando estás buscando gente (grupo publicado siendo líder) o cuando recibes solicitudes. Al dejar de buscar o cerrar la sala desaparece sola; cuando vuelves a publicar un grupo o te llegan solicitudes, reaparece automáticamente. Si la tenías desactivada a mano, sigue respetando tu ajuste.
+- **Pestaña En vivo**: el bloque «Party Finder · Solicitudes» ya no se muestra inactivo con el mensaje de «No estás en ningún grupo de Party Finder». Solo aparece cuando hay un Party Finder activo; si estás en un grupo normal, se muestra únicamente una tarjeta compacta **«Tu grupo actual»** con sus miembros (sin nada de Party Finder). La tarjeta superior de estado también deja de mostrar el dato «Party Finder» cuando no está activo.
+- **Selector de ventanitas**: la columna «Mini solicitudes» de la pestaña En vivo solo se muestra cuando hay Party Finder activo; el Mini DPS ocupa el ancho completo cuando no.
+- El cambio es solo de visibilidad: la captura, el DPS y el resto de la app siguen funcionando igual. El menú de la bandeja sigue permitiendo activar/desactivar la ventanita manualmente.
 
 ## Novedades v1.12.0: Aion 2 Planner, multilenguaje y «Cosas a comprar»
 
