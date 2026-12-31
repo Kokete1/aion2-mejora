@@ -1,6 +1,17 @@
-# Aion 2 Planner (v1.13.0)
+# Aion 2 Planner (v1.13.1)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.13.1: el medidor de DPS detecta la muerte de jefes que desaparecen sin cadáver
+
+- **Muerte de jefes por `CharDie_NT`**: la muerte de un NPC/jefe también llega en el paquete de muerte (`CharDie_NT`, con la entidad del jefe). Antes solo se usaba para el personaje propio y compañeros; ahora, si muere un jefe del combate, se marca muerto y el combate se cierra en su hora real de muerte (aunque no llegue el cadáver ni el gauge a 0).
+- **Jefes que desaparecen sin cadáver (`EntityGone` con flag 1, «sale de vista»)**: es lo que pasa con **Broodkeeper Nayatman** (Dying Dramata's Nest) cuando muere con el jugador lejos (p. ej. haciendo de *runner*): el cliente no recibe cadáver ni gauge a 0 y el jefe se quedaba «vivo» al último % de vida para siempre, bloqueando el cierre del combate cuando morían los siguientes jefes (el DPS se quedaba pillado toda la mazmorra, como en Cradle of Nihility). Ahora:
+  - Si se empieza a pegar a **otro jefe** y el jefe del combate llevaba desaparecido (sin cadáver), el combate anterior se cierra en su último golpe como muerte de jefe y el golpe al nuevo jefe abre un **combate nuevo desde cero**.
+  - Si el jefe desaparecido no vuelve y pasan **25 s sin daño**, el combate también se cierra como terminado (un jefe desaparecido ya no da la protección de 5 min de las mecánicas).
+  - Si el jefe **vuelve** (fase/mecánica), el combate continúa siendo el mismo, conservando daño, tiempo y participantes.
+- Un jefe desaparecido ya no bloquea el cierre cuando muere el jefe actual (se ignora en «¿queda otro jefe vivo?») ni cuenta como jefe presente.
+- **Diagnóstico**: trazas internas nuevas en `/api/live/debug` (muertes de NPC/jefe, desapariciones, inicios/cierres de combate, claves de grupo y golpes ignorados) para depurar el medidor.
+- Pruebas nuevas `test-char-die-boss.js` y `test-dps-gone-boss.js`; todas las pruebas de DPS/jefes siguen pasando.
 
 ## Novedades v1.13.0: el medidor de DPS aguanta las mecánicas sin resetearse
 
