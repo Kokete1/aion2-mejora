@@ -1,6 +1,13 @@
-# Aion 2 Planner (v1.12.3)
+# Aion 2 Planner (v1.12.4)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.12.4: traducción completa del overlay y repaso general de textos
+
+- **Overlay de escritorio traducido del todo** (lo que se veía en inglés a medias): «Más mejoras», «Farmeo recomendado» y sus unidades (`net after energy · 1425 E · 35 cubes`, `1,12 M/cube net · 40 E/cube (3/day)`, `clear 9m est.`, `%/day`, `%/h of play`, `1×/week`), «Set de cartas recomendado», «Otros sistemas», `CP margin`, la nota de personaje importado, el pie (`Updated 0 s ago · Auto 5 min`), el panel **Ajustes del overlay** (Opacidad, Auto-actualizar, Ancho, Siempre encima, Bloquear clic, Activado/Desactivado/Bloqueado/Desbloqueado, atajos `Ctrl+Shift+…`), los títulos de los botones y los estados de carga/error.
+- **Resúmenes de sistemas bien traducidos**: corregidas las plantillas que Google dejaba a medias (`10 piece(s) with lines to reroll (18 non-ideal line(s)) · estimated margin +18479 CP · IL 102 · interpolated, IL 110 enhanced…`, `5 families · 202 pets · reroll margin +11974 CP`) y añadido un glosario amplio de recambio (piezas, líneas, ampliar, fallo, éxito, cubo/día/semana, margen, etc.) para que cualquier texto dinámico que no coincida exacto se traduzca igualmente.
+- **Repaso general**: también traducidos `Sin combate todavía`, el aviso de «cuando empieces un combate…» de En vivo, `Buscar actualización · v—` en la pantalla sin personajes y el tooltip «Origen del perfil». Comprobado en inglés con render real: overlay completo, ajustes, modo compacto, pantalla de bienvenida, modal de añadir personaje, tarjeta de actualización (todos sus estados), Mini DPS, solicitudes y las 11 pestañas del panel: **0 textos en español**.
+- Los demás idiomas (PT/DE/FR/RU) heredan las nuevas entradas desde el inglés.
 
 ## Novedades v1.12.3: idioma automático del sistema solo la primera vez
 
