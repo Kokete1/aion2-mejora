@@ -26,7 +26,7 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.8.6';
+let APP_VERSION = '1.9.0';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -297,7 +297,7 @@ async function liveProfile(key, char, force) {
     level: profile.characterLevel || char.level,
     className: profile.className || char.className,
     ownedTitles: prof.title?.ownedCount ?? char.ownedTitles,
-    daevanionBoards: (prof.daevanion?.boardList || []).map(b => ({ id: b.id, name: b.name, openNodes: b.openNodeCount, totalNodes: b.totalNodeCount, openPercent: b.openPercent })),
+    daevanionBoards: (prof.daevanion?.boardList || []).map(b => ({ id: b.id, name: b.name, openNodes: b.openNodeCount, totalNodes: b.totalNodeCount, openPercent: b.openPercent, icon: b.icon || null })),
     daevanionOpenNodeCount: (prof.daevanion?.boardList || []).reduce((n, b) => n + (b.openNodeCount || 0), 0),
     statsSummary: statList.slice(0, 18).map(s => ({ name: s.name, type: s.type, value: s.value })),
     fetchedAt: Date.now(),

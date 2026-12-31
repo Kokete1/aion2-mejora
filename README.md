@@ -1,6 +1,19 @@
-# Aion2 · Mejora (v1.8.6)
+# Aion2 · Mejora (v1.9.0)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.9.0: rediseño visual con imágenes del juego (estilo kisk / daevaos)
+
+- **Sistemas de progresión, rehecho de arriba abajo**:
+  - **Cabecera visual**: retrato del personaje, clase/IL/GS/CP, **dónut segmentado** con el reparto de los +51.282 CP de margen entre sistemas y 4 tarjetas de resumen (margen total, sistemas con margen, PvP aparte, inventario).
+  - **Mapa de sistemas**: 14 tarjetas con ilustración propia, color por sistema, **+CP de margen**, barra y % del total; las que no tienen margen salen apagadas. Un clic aísla el sistema; otro vuelve a todos.
+  - **Tarjetas por sistema** agrupadas en *Oportunidades de CP* / *Al día* / *Otros sistemas*, con cubierta ilustrada, barra actual vs margen, **widgets visuales** por sistema (fotos reales de habilidades/estigmas, piezas con líneas de alma, tablero de gemas por rareza, cartas Arcana con su icono, tableros Daevanion con barras e icono, títulos, ala equipada, familias de Genus y Mascotas con retratos, Panteón, PvP, monolitos…), top 3 de acciones y el resto/detalles/notas plegados.
+  - Datos nuevos en el servidor: icono de las alas equipadas, iconos de familias de Genus y retratos de mascotas en `systems` (`lib/systems.js`), iconos de tablero Daevanion en el perfil en vivo (`server.js`) e iconos en los catálogos compactos de alas y mascotas (`scripts/add-catalog-icons.js` + `update-catalogs.js`).
+- **Qué hacer ahora**: cabecera con retrato y CP, 3 tarjetas destacadas con foto/arte (mejor mejora, contenido para CP y para Kinah), y cada acción con **foto de la pieza/habilidad** (o arte del sistema), barra comparativa de % de mejora, CP, coste y Kinah; detalle textual recortado a 2 líneas; los mejores combates de farmeo llevan su emblema.
+- **Mi equipo**: cabecera con retrato y tarjetas de resumen (piezas, con siguiente paso, al máximo, título), rejilla de **3 columnas** estilo kisk, tarjetas con icono grande, rareza, barra de progreso de mejora de la pieza y bloque de siguiente paso/coste reorganizado.
+- **Mejoras CP/Kinah**: resumen en tarjetas visuales con iconos, iconos de objeto más grandes (46 px) en el plan y en el ranking, y tabla más legible.
+- Ilustraciones SVG propias para los 14 sistemas (sin depender de la red) + iconos reales de PlayNC CDN (armas, armaduras, cartas, alas, mascotas, habilidades).
+- Iconos de sistemas en el mapa y tarjetas: `public/app.js` (`SYS_ART`, `SYS_META`, `sysWidgetsHtml`, `sysVCardHtml`) y estilos nuevos al final de `public/styles.css`.
 
 ## Novedades v1.8.6: tiempo y DPS de los jefes arreglados (los mobs ya no contaminan el encuentro)
 

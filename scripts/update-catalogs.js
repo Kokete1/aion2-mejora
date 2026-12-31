@@ -14,6 +14,9 @@ const { ROOT, DATA_DIR, readJson, ensureDir } = require('../lib/util');
 const QUESTLOG_DIR = process.env.QUESTLOG_DIR || path.join(require('os').homedir(), 'AppData', 'Roaming', 'Questlog', 'aion-2');
 
 const OUT = path.join(DATA_DIR, 'catalogs');
+// Nombre de fichero del icono (PlayNC CDN) a partir de la ruta de Questlog:
+// ".../Icon_WingA_011.Icon_WingA_011" -> "Icon_WingA_011.png".
+function iconFile(p) { const s = String(p || ''); if (!s) return null; const tail = s.split('/').pop().split('.')[0]; return tail ? tail + '.png' : null; }
 const BASE = 'https://questlog.gg/aion-2/api/trpc/';
 const PROCS = {
   equipmentItems: ['characterBuilder.getEquipmentItems', { language: 'es' }],
@@ -180,11 +183,11 @@ function gzipWrite(name, data) {
   // 3) Títulos
   gzipWrite('titles', raw.titles.map(t => ({ id: String(t.id), name: t.name, grade: t.grade, cat: t.equipCategory || null, sub: t.subCategory || null, race: t.race || null, eq: t.equipStats || {}, co: t.collectionStats || {} })));
 
-  // 4) Alas
-  gzipWrite('wings', raw.wings.map(w => ({ id: String(w.id), name: w.name, grade: w.grade, race: w.race, main: w.equipStats?.mainStats || {}, ench: (w.equipStats?.enchants || []).map(e => ({ l: e.level, st: e.stats || {} })) })));
+  // 4) Alas (ic = fichero de icono en PlayNC CDN)
+  gzipWrite('wings', raw.wings.map(w => ({ id: String(w.id), name: w.name, grade: w.grade, race: w.race, ic: iconFile(w.icon), main: w.equipStats?.mainStats || {}, ench: (w.equipStats?.enchants || []).map(e => ({ l: e.level, st: e.stats || {} })) })));
 
   // 5) Mascotas
-  gzipWrite('pets', raw.pets.map(p => ({ id: String(p.id), name: p.name, type: p.creatureType, main: p.equipStats?.mainStats || [], ench: (p.equipStats?.enchants || []).map(e => ({ l: e.level, st: e.stats || {} })), lv: (p.leveling || []).map(x => ({ l: x.level, souls: x.need_soul_count, exp: x.get_creature_exp })) })));
+  gzipWrite('pets', raw.pets.map(p => ({ id: String(p.id), name: p.name, type: p.creatureType, ic: iconFile(p.icon), main: p.equipStats?.mainStats || [], ench: (p.equipStats?.enchants || []).map(e => ({ l: e.level, st: e.stats || {} })), lv: (p.leveling || []).map(x => ({ l: x.level, souls: x.need_soul_count, exp: x.get_creature_exp })) })));
 
   // 6) Monolitos
   gzipWrite('monoliths', raw.monolithLevels.map(m => ({ id: m.id, l: m.level, need: m.needTokenCount, race: m.race || null, st: m.stats || {} })));

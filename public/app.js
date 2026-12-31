@@ -392,6 +392,168 @@
     const initial = esc((item.name || '?').trim().slice(0, 1).toUpperCase());
     return `<span class="item-icon ${size} g-${esc(item.grade || 'Common')}"><span class="fallback">${initial}</span>${item.icon ? `<img src="${esc(item.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
   }
+  // ------------------------------------------------------------------ visual: iconos de juego + arte de sistemas
+  const PLAYNC_BASE = 'https://assets.playnccdn.com/static-aion2-gamedata/resources/';
+  function playncUrl(p) {
+    const s = String(p || ''); if (!s) return null;
+    if (/^https?:/i.test(s)) return s;
+    const tail = s.split('/').pop().split('.')[0];
+    return tail ? PLAYNC_BASE + tail + '.png' : null;
+  }
+  // Icono de juego cuadrado con marco de rareza (estilo kisk / daevaos).
+  function gicon(src, name, grade = '', cls = '') {
+    const initial = esc(String(name || '?').trim().slice(0, 1).toUpperCase());
+    return `<span class="gicon ${cls}${grade ? ' g-' + esc(grade) : ''}"><span class="gicon-fb">${initial}</span>${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ''}</span>`;
+  }
+  const SYS_META = {
+    skills: { hue: '#f2b84b', hue2: '#ff7a3d', label: 'Habilidades', sub: 'Activas, pasivas y estigmas', tag: 'Progresión' },
+    souladd: { hue: '#3fd392', hue2: '#10a3a3', label: 'Soul Add', sub: 'Añadir línea de alma', tag: 'Equipo' },
+    soulroll: { hue: '#5aa9ff', hue2: '#7c6bff', label: 'Rolear alma', sub: 'Sync / Reset de líneas', tag: 'Equipo' },
+    manastones: { hue: '#b48bff', hue2: '#ff6bd6', label: 'Piedras de maná', sub: 'Maná y piedras sagradas', tag: 'Equipo' },
+    genus: { hue: '#8ee06a', hue2: '#1fa97a', label: 'Genus Insight', sub: 'Análisis de mascotas', tag: 'Progresión' },
+    mascotas: { hue: '#ff9f43', hue2: '#ff5d73', label: 'Mascotas', sub: 'Colección y niveles', tag: 'Progresión' },
+    arcanas: { hue: '#e879f9', hue2: '#8b5cf6', label: 'Arcanas', sub: 'Cartas y conjuntos', tag: 'Progresión' },
+    daevanion: { hue: '#5aa9ff', hue2: '#38bdf8', label: 'Daevanion', sub: 'Tableros y nodos', tag: 'Progresión' },
+    titulos: { hue: '#ffd67d', hue2: '#e08a2e', label: 'Títulos', sub: 'Equipados y colección', tag: 'Progresión' },
+    alas: { hue: '#7dd3fc', hue2: '#818cf8', label: 'Alas', sub: 'Equipadas y colección', tag: 'Progresión' },
+    panteon: { hue: '#f6c453', hue2: '#c2703a', label: 'Panteón', sub: 'Estatuas, colosos y cuadros', tag: 'Progresión' },
+    pvp: { hue: '#ff6b6b', hue2: '#a21caf', label: 'PvP Abismo', sub: 'Potencial PvP', tag: 'PvP' },
+    monolitos: { hue: '#5eead4', hue2: '#3b82f6', label: 'Monolitos', sub: 'Tokens y trazas', tag: 'Progresión' },
+    skins: { hue: '#f9a8d4', hue2: '#c084fc', label: 'Apariencias', sub: 'Colección del Closet', tag: 'Colección' },
+  };
+  // Ilustraciones vectoriales propias para cada sistema (sin depender de red; se ven siempre).
+  let _artSeq = 0;
+  function sysArt(id, cls = '') {
+    const u = 'sa' + (++_artSeq);
+    const f = SYS_ART[id] || SYS_ART.generic;
+    return `<svg class="sys-art ${cls}" viewBox="0 0 96 96" aria-hidden="true">${f(u)}</svg>`;
+  }
+  const SYS_ART = {
+    skills: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#f2b84b" stop-opacity=".5"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#f2a23a"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(255,214,125,.28)" stroke-dasharray="2 7"/>
+      <g fill="none" stroke="#ffd67d" stroke-linecap="round" opacity=".65"><path d="M48 8v8M85 30l-7 4M85 66l-7-4M48 80v8M17 66l7-4M17 30l7 4" stroke-width="2.2"/></g>
+      <g stroke-linejoin="round"><path d="M24 68 62 26l10-9 2 2-5 12-37 42-8 4Z" fill="url(#${u}a)" stroke="#ffe9b0" stroke-width="1.4"/><path d="M24 28 62 70l10 9 2-2-5-12-37-42-8-4Z" fill="#2b1c05" stroke="#ffd67d" stroke-width="1.6"/><path d="M31 62 56 35" stroke="#fff3c4" stroke-width="1.4" opacity=".8"/><path d="M31 34 56 61" stroke="#ffd67d" stroke-width="1.2" opacity=".55"/></g>
+      <path d="M48 37l3.2 6.5 7.2 1-5.2 5.1 1.2 7.2-6.4-3.4-6.4 3.4 1.2-7.2-5.2-5.1 7.2-1Z" fill="#ffd67d" stroke="#1c1403" stroke-width="1.4"/>`,
+    souladd: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#3fd392" stop-opacity=".45"/><stop offset="1" stop-color="#3fd392" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b8ffe0"/><stop offset="1" stop-color="#0e9f7a"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(63,211,146,.3)" stroke-dasharray="2 7"/>
+      <path d="M48 14 74 29v34L48 82 22 63V29Z" fill="#0c1f1b" stroke="url(#${u}a)" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M48 22 67 33v26L48 73 29 59V33Z" fill="none" stroke="rgba(63,211,146,.35)" stroke-width="1.2"/>
+      <path d="M48 33v30M33 48h30" stroke="url(#${u}a)" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="48" cy="48" r="4" fill="#eafff6"/>
+      <g fill="#b8ffe0"><path d="M70 18l1.8 4.2L76 24l-4.2 1.8L70 30l-1.8-4.2L64 24l4.2-1.8Z"/><circle cx="23" cy="66" r="2.2" opacity=".8"/><circle cx="75" cy="67" r="1.6" opacity=".7"/></g>`,
+    soulroll: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#5aa9ff" stop-opacity=".45"/><stop offset="1" stop-color="#5aa9ff" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe0ff"/><stop offset="1" stop-color="#6b6bff"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/>
+      <path d="M18 48a30 30 0 0 1 51-21" fill="none" stroke="url(#${u}a)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M78 48a30 30 0 0 1-51 21" fill="none" stroke="#7c6bff" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+      <path d="M70 17l2 14-13-5Z" fill="#bfe0ff"/><path d="M26 79l-2-14 13 5Z" fill="#a5b4ff"/>
+      <rect x="33" y="33" width="30" height="30" rx="7" fill="#0e1629" stroke="#5aa9ff" stroke-width="2.4"/>
+      <g fill="#bfe0ff"><circle cx="41" cy="41" r="2.4"/><circle cx="55" cy="55" r="2.4"/><circle cx="48" cy="48" r="2.4"/><circle cx="55" cy="41" r="1.6" opacity=".65"/><circle cx="41" cy="55" r="1.6" opacity=".65"/></g>`,
+    manastones: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#b48bff" stop-opacity=".5"/><stop offset="1" stop-color="#b48bff" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d0fe"/><stop offset="1" stop-color="#a855f7"/></linearGradient><linearGradient id="${u}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(232,121,249,.28)" stroke-dasharray="2 7"/>
+      <path d="M48 12 68 30 62 62 48 84 34 62 28 30Z" fill="#160d2b" stroke="#b48bff" stroke-width="1.6" opacity=".9"/>
+      <g stroke-linejoin="round"><path d="M30 44 38 30l10 10-6 14Z" fill="url(#${u}a)" stroke="#fbe8ff" stroke-width="1.2"/><path d="M52 28 68 36l-2 16-14 4-6-12Z" fill="url(#${u}b)" stroke="#ffe4f5" stroke-width="1.2"/><path d="M38 56l12 2 8-4 2 14-10 8-12-6Z" fill="#7dd3fc" stroke="#e0f7ff" stroke-width="1.2"/></g>
+      <g stroke="rgba(255,255,255,.75)" stroke-width="1.2" stroke-linecap="round"><path d="M33 42l5-8M56 32l8 4M44 62l6 1"/></g>
+      <g fill="#fff"><path d="M74 20l1.4 3.2L79 24.5l-3.6 1.4L74 29l-1.4-3.1L69 24.5l3.6-1.3Z" opacity=".9"/><circle cx="22" cy="58" r="1.8" opacity=".7"/><circle cx="72" cy="72" r="1.6" opacity=".6"/></g>`,
+    genus: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#8ee06a" stop-opacity=".42"/><stop offset="1" stop-color="#8ee06a" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecfccb"/><stop offset="1" stop-color="#22c55e"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(142,224,106,.3)" stroke-dasharray="2 7"/>
+      <g stroke="#8ee06a" stroke-width="1.4" opacity=".6"><path d="M31 63 20 44M31 63 40 78M31 63 48 55M48 55 64 68M48 55 68 42M48 55 50 34M50 34 33 26M50 34 68 24"/></g>
+      <g fill="url(#${u}a)"><ellipse cx="31" cy="63" rx="11" ry="9.5"/><ellipse cx="43" cy="45" rx="5.6" ry="6.4"/><ellipse cx="51" cy="37" rx="5.8" ry="6.8"/><ellipse cx="59" cy="44" rx="5.8" ry="6.6"/><ellipse cx="65" cy="55" rx="5.4" ry="6"/><ellipse cx="58" cy="63" rx="5.6" ry="6.2"/></g>
+      <circle cx="20" cy="44" r="2.6" fill="#ecfccb"/><circle cx="40" cy="78" r="2.6" fill="#ecfccb"/><circle cx="64" cy="68" r="2.6" fill="#ecfccb"/><circle cx="68" cy="42" r="2.6" fill="#ecfccb"/><circle cx="33" cy="26" r="2.6" fill="#ecfccb"/><circle cx="68" cy="24" r="2.6" fill="#ecfccb"/>`,
+    mascotas: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#ff9f43" stop-opacity=".45"/><stop offset="1" stop-color="#ff9f43" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe8c2"/><stop offset="1" stop-color="#ff7a59"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(255,159,67,.3)" stroke-dasharray="2 7"/>
+      <path d="M27 48a21 21 0 1 1 42 0 21 21 0 0 1-42 0Z" fill="none" stroke="url(#${u}a)" stroke-width="4"/>
+      <g fill="url(#${u}a)"><ellipse cx="48" cy="55" rx="12" ry="10"/><ellipse cx="33" cy="43" rx="5" ry="6.4" transform="rotate(-20 33 43)"/><ellipse cx="42" cy="35" rx="5" ry="6.6"/><ellipse cx="54" cy="35" rx="5" ry="6.6"/><ellipse cx="63" cy="43" rx="5" ry="6.4" transform="rotate(20 63 43)"/></g>
+      <circle cx="48" cy="80" r="6" fill="#1c0f05" stroke="#ffe8c2" stroke-width="2"/><path d="M48 77.2c-1.6-2.6-5.2-1.2-4.2 1.4.8 2 4.2 4.4 4.2 4.4s3.4-2.4 4.2-4.4c1-2.6-2.6-4-4.2-1.4Z" fill="#ff9f43"/>`,
+    arcanas: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#e879f9" stop-opacity=".48"/><stop offset="1" stop-color="#e879f9" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe8ff"/><stop offset="1" stop-color="#a855f7"/></linearGradient><linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9a8"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(232,121,249,.3)" stroke-dasharray="2 7"/>
+      <g stroke-width="1.6" stroke-linejoin="round"><g transform="rotate(-18 48 52)"><rect x="22" y="24" width="26" height="42" rx="4" fill="#1b0f2e" stroke="#a855f7"/><path d="M35 34l3 6 6.6.8-4.8 4.6 1.2 6.6L35 49l-6 3 1.2-6.6L25.4 41 32 40Z" fill="url(#${u}a)" stroke="none"/></g>
+      <g transform="rotate(18 48 52)"><rect x="48" y="24" width="26" height="42" rx="4" fill="#1b0f2e" stroke="#c084fc"/><path d="M61 42c6-4 9 3 4 6-3 2-8 1-8 1s1-4 4-7Z" fill="url(#${u}b)" stroke="none"/></g>
+      <rect x="35" y="22" width="26" height="46" rx="4" fill="#241238" stroke="url(#${u}a)" stroke-width="2.2"/><circle cx="48" cy="37" r="5.5" fill="none" stroke="#ffd67d" stroke-width="2"/><path d="M48 46v12M43 52h10" stroke="#ffd67d" stroke-width="2.2" stroke-linecap="round"/></g>
+      <g fill="#fff"><circle cx="76" cy="18" r="1.8" opacity=".8"/><circle cx="20" cy="28" r="1.4" opacity=".7"/><path d="M74 68l1.5 3.4 3.5 1.4-3.5 1.4L74 78l-1.5-3.4L69 73.2l3.5-1.4Z" opacity=".85"/></g>`,
+    daevanion: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#5aa9ff" stop-opacity=".45"/><stop offset="1" stop-color="#5aa9ff" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dbeafe"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(90,169,255,.3)" stroke-dasharray="2 7"/>
+      <g stroke="#5aa9ff" stroke-width="2" opacity=".75" stroke-linecap="round"><path d="M48 52 26 34M48 52 70 32M48 52 30 70M48 52 68 68M48 52 48 20M26 34 14 22M70 32 82 20M30 70 18 82M68 68 80 80"/></g>
+      <g fill="#0e1930" stroke="url(#${u}a)" stroke-width="2.2"><circle cx="48" cy="52" r="9"/><circle cx="26" cy="34" r="6"/><circle cx="70" cy="32" r="6"/><circle cx="30" cy="70" r="6"/><circle cx="68" cy="68" r="6"/><circle cx="48" cy="20" r="5"/></g>
+      <circle cx="48" cy="52" r="3.4" fill="#dbeafe"/><circle cx="26" cy="34" r="2" fill="#38bdf8"/><circle cx="70" cy="32" r="2" fill="#38bdf8"/><circle cx="30" cy="70" r="2" fill="#38bdf8"/><circle cx="68" cy="68" r="2" fill="#38bdf8"/>
+      <g fill="#bfdbfe"><circle cx="14" cy="22" r="2.4"/><circle cx="82" cy="20" r="2.4"/><circle cx="18" cy="82" r="2.4"/><circle cx="80" cy="80" r="2.4"/></g>`,
+    titulos: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#ffd67d" stop-opacity=".5"/><stop offset="1" stop-color="#ffd67d" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#e0902a"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(255,214,125,.32)" stroke-dasharray="2 7"/>
+      <path d="M24 36 30 60l12-10 6 12 6-12 12 10 6-24-16 8-8-16-8 16Z" fill="url(#${u}a)" stroke="#fff3c4" stroke-width="1.6" stroke-linejoin="round"/>
+      <rect x="27" y="60" width="42" height="6" rx="3" fill="#1c1403" stroke="#ffd67d" stroke-width="1.6"/>
+      <g fill="#fff3c4"><circle cx="24" cy="36" r="3"/><circle cx="48" cy="26" r="3.4"/><circle cx="72" cy="36" r="3"/><circle cx="48" cy="54" r="2.2"/></g>
+      <path d="M36 72l-6 14 12-5 6 7 6-7 12 5-6-14Z" fill="#7c2d12" stroke="#ffd67d" stroke-width="1.4" stroke-linejoin="round" opacity=".95"/>`,
+    alas: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#7dd3fc" stop-opacity=".45"/><stop offset="1" stop-color="#7dd3fc" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#818cf8"/></linearGradient><linearGradient id="${u}b" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(125,211,252,.32)" stroke-dasharray="2 7"/>
+      <path d="M46 54C36 32 22 24 10 26c4 12 10 22 22 30-8 0-15 2-19 6 8 5 20 7 33 2Z" fill="url(#${u}a)" stroke="#e0f2fe" stroke-width="1.4" stroke-linejoin="round"/>
+      <path d="M50 54c10-22 24-30 36-28-4 12-10 22-22 30 8 0 15 2 19 6-8 5-20 7-33 2Z" fill="url(#${u}b)" stroke="#e0f2fe" stroke-width="1.4" stroke-linejoin="round"/>
+      <g stroke="rgba(255,255,255,.55)" stroke-width="1.3" fill="none" stroke-linecap="round"><path d="M19 33c8 5 14 12 20 21M16 41c7 4 13 10 18 16M77 33c-8 5-14 12-20 21M80 41c-7 4-13 10-18 16"/></g>
+      <path d="M48 42l5 9-5 9-5-9Z" fill="#fff" stroke="#93c5fd" stroke-width="1.4"/><circle cx="48" cy="51" r="2.4" fill="#38bdf8"/>`,
+    panteon: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#f6c453" stop-opacity=".5"/><stop offset="1" stop-color="#f6c453" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset="1" stop-color="#d98a3d"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(246,196,83,.32)" stroke-dasharray="2 7"/>
+      <path d="M16 38 48 16l32 22Z" fill="url(#${u}a)" stroke="#fff0c2" stroke-width="1.5" stroke-linejoin="round"/><path d="M26 36 48 22l22 14" fill="none" stroke="#8a4b16" stroke-width="1.2" opacity=".55"/>
+      <g fill="url(#${u}a)" stroke="#fff0c2" stroke-width="1.1"><rect x="23" y="40" width="8" height="30" rx="2"/><rect x="37" y="40" width="8" height="30" rx="2"/><rect x="51" y="40" width="8" height="30" rx="2"/><rect x="65" y="40" width="8" height="30" rx="2"/></g>
+      <rect x="16" y="70" width="64" height="7" rx="2.5" fill="#2a1607" stroke="#f6c453" stroke-width="1.5"/><rect x="11" y="79" width="74" height="6" rx="2.5" fill="#1c0f05" stroke="#b97832" stroke-width="1.2"/>
+      <path d="M48 8l2.4 5 5.4.8-4 3.8.9 5.4-4.7-2.6-4.7 2.6.9-5.4-4-3.8 5.4-.8Z" fill="#fff3c4" stroke="#e0902a" stroke-width="1"/>`,
+    pvp: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#ff6b6b" stop-opacity=".5"/><stop offset="1" stop-color="#ff6b6b" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd7d7"/><stop offset="1" stop-color="#ef4444"/></linearGradient><linearGradient id="${u}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9d5ff"/><stop offset="1" stop-color="#9333ea"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/>
+      <path d="M48 14 74 24v20c0 16-11 27-26 34-15-7-26-18-26-34V24Z" fill="#1f0b14" stroke="url(#${u}a)" stroke-width="2.6"/>
+      <path d="M25 33 60 70l9 8 2-2-6-11-35-37-7-3Z" fill="url(#${u}a)" stroke="#ffe4e4" stroke-width="1.3" stroke-linejoin="round"/><path d="M71 33 36 70l-9 8-2-2 6-11 35-37 7-3Z" fill="url(#${u}b)" stroke="#f3e8ff" stroke-width="1.3" stroke-linejoin="round"/>
+      <circle cx="48" cy="50" r="5" fill="#fff1f2" stroke="#be123c" stroke-width="1.6"/>`,
+    monolitos: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#5eead4" stop-opacity=".45"/><stop offset="1" stop-color="#5eead4" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ccfbf1"/><stop offset="1" stop-color="#3b82f6"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(94,234,212,.3)" stroke-dasharray="2 7"/>
+      <path d="M48 10 64 32v42H32V32Z" fill="#0d1b24" stroke="url(#${u}a)" stroke-width="2.4" stroke-linejoin="round"/>
+      <g stroke="#5eead4" stroke-width="2" stroke-linecap="round" opacity=".9"><path d="M48 24v6M40 40l4-2M52 46l4-2M41 56l4 2M52 64l3 2"/></g>
+      <ellipse cx="48" cy="78" rx="26" ry="6" fill="none" stroke="rgba(94,234,212,.5)" stroke-width="1.6"/><ellipse cx="48" cy="78" rx="36" ry="10" fill="none" stroke="rgba(94,234,212,.2)" stroke-width="1.2"/>
+      <circle cx="48" cy="30" r="2.6" fill="#ccfbf1"/>`,
+    skins: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#f9a8d4" stop-opacity=".45"/><stop offset="1" stop-color="#f9a8d4" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fce7f3"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="39" fill="none" stroke="rgba(249,168,212,.32)" stroke-dasharray="2 7"/>
+      <ellipse cx="48" cy="48" rx="19" ry="28" fill="#1b1026" stroke="url(#${u}a)" stroke-width="3"/>
+      <ellipse cx="48" cy="48" rx="13" ry="22" fill="#2a1838" stroke="rgba(249,168,212,.4)" stroke-width="1.2"/>
+      <path d="M33 76l15 6 15-6" fill="none" stroke="#f9a8d4" stroke-width="2.4" stroke-linecap="round"/>
+      <g fill="#fff"><path d="M68 18l2 4.6 4.6 2-4.6 2-2 4.6-2-4.6-4.6-2 4.6-2Z"/><path d="M24 26l1.4 3.2 3.2 1.4-3.2 1.4L24 35l-1.4-3-3.2-1.4 3.2-1.4Z" opacity=".85"/><circle cx="72" cy="62" r="2" opacity=".8"/></g>
+      <path d="M43 50c2-8 8-12 10-12s6 4 4 10c-1.6 4-6 8-10 10Z" fill="url(#${u}a)" opacity=".9"/>`,
+    generic: (u) => `<circle cx="48" cy="48" r="44" fill="rgba(255,255,255,.05)"/><path d="M48 16l26 15v34L48 80 22 65V31Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M48 36l3.4 7 7.6 1-5.6 5.4 1.4 7.6L48 53.4 41.2 57l1.4-7.6L37 44l7.6-1Z" fill="currentColor"/>`,
+    farmcp: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#3fd392" stop-opacity=".5"/><stop offset="1" stop-color="#3fd392" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d1fae5"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/><circle cx="48" cy="48" r="36" fill="none" stroke="url(#${u}a)" stroke-width="4" stroke-dasharray="42 14" stroke-linecap="round"/>
+      <circle cx="48" cy="48" r="24" fill="#07130f" stroke="rgba(63,211,146,.45)" stroke-width="1.5"/><path d="M48 58V38M38 47l10-10 10 10" fill="none" stroke="url(#${u}a)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#d1fae5"><circle cx="48" cy="12" r="2.4"/><circle cx="84" cy="48" r="2.4"/><circle cx="48" cy="84" r="2.4"/><circle cx="12" cy="48" r="2.4"/></g>`,
+    farmkinah: (u) => `<defs><radialGradient id="${u}g" cx="50%" cy="50%" r="55%"><stop offset="0" stop-color="#f2b84b" stop-opacity=".5"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient><linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#d98a1e"/></linearGradient></defs>
+      <circle cx="48" cy="48" r="44" fill="url(#${u}g)"/>
+      <g stroke="url(#${u}a)" stroke-width="3" fill="#1d1304"><ellipse cx="48" cy="64" rx="24" ry="9"/><ellipse cx="48" cy="52" rx="24" ry="9"/><ellipse cx="48" cy="40" rx="24" ry="9"/></g>
+      <ellipse cx="48" cy="40" rx="24" ry="9" fill="#2a1c06" stroke="url(#${u}a)" stroke-width="3"/><path d="M48 34v12M43 38h8a3 3 0 0 1 0 6h-6" fill="none" stroke="url(#${u}a)" stroke-width="2.6" stroke-linecap="round"/>
+      <g fill="#fff3c4"><path d="M70 16l1.8 4.2L76 22l-4.2 1.8L70 28l-1.8-4.2L64 22l4.2-1.8Z"/><circle cx="24" cy="22" r="2" opacity=".8"/></g>`,
+  };
+  function sysMetaOf(s) { return SYS_META[s.id] || { hue: '#8fa1bd', hue2: '#5b6b85', label: s.short || s.name, sub: s.category || '', tag: 'Sistema' }; }
+  function vbar(pct, cls = '') {
+    const w = Math.max(0, Math.min(100, Number(pct) || 0));
+    return `<span class="vbar ${cls}"><i style="width:${w.toFixed(1)}%"></i></span>`;
+  }
+  function diffText(label, text) { return `<div class="diff-line"><span>${esc(label)}</span><span>${esc(text)}</span></div>`; }
+  // Icono visual para una acción de "Qué hacer ahora": foto de la pieza/habilidad del juego o arte del sistema.
+  function actionVisualHtml(x, d) {
+    const t = String(x.title || ''); const tl = t.toLowerCase();
+    const gear = d.gear || [];
+    const paren = /\(([^)]+)\)/.exec(t);
+    for (const nm of [paren && paren[1], t]) {
+      const n = String(nm || '').toLowerCase(); if (!n) continue;
+      const g = gear.find(g => g && g.name && (n.includes(String(g.name).toLowerCase()) || String(g.name).toLowerCase().includes(n)));
+      if (g && g.icon) return gicon(g.icon, g.name, g.grade, 'md');
+    }
+    const skillsS = ((d.systems && d.systems.systems) || []).find(s => s.id === 'skills');
+    const srow = (((skillsS || {}).meta || {}).rows || []).find(r => r.icon && r.name && tl.includes(String(r.name).toLowerCase()));
+    if (srow) return gicon(playncUrl(srow.icon), srow.name, srow.type === 'stigma' ? 'Unique' : (srow.type === 'passive' ? 'Rare' : 'Legend'), 'md');
+    const board = ((d.character && d.character.daevanionBoards) || []).find(b => b.name && tl.startsWith(String(b.name).toLowerCase() + ' '));
+    if (board && board.icon) return gicon(playncUrl(board.icon), board.name, 'Legend', 'md');
+    if (x.kind === 'genus-bis') {
+      const gen = ((d.systems && d.systems.systems) || []).find(s => s.id === 'genus');
+      const famMap = { 'naturaleza': 'nature', 'intelecto': 'intellect', 'feral': 'feral', 'transformación': 'trans', 'especial': 'special' };
+      for (const [es, key] of Object.entries(famMap)) if (tl.includes(es) && gen && gen.meta && gen.meta.familyIcons && gen.meta.familyIcons[key]) return gicon(gen.meta.familyIcons[key], es, 'Legend', 'md');
+      return `<span class="wn-imp-art">${sysArt('genus')}</span>`;
+    }
+    if (x.kind === 'pantheon') return `<span class="wn-imp-art">${sysArt('panteon')}</span>`;
+    const sid = x.systemId || (x.kind === 'soul-reroll' ? 'soulroll' : x.kind === 'soul-add' ? 'souladd' : x.kind === 'arcana-set' || x.kind === 'arcana-level' ? 'arcanas' : x.kind === 'daevanion' ? 'daevanion' : '');
+    return `<span class="wn-imp-art">${sysArt(SYS_META[sid] ? sid : 'skills')}</span>`;
+  }
   function statusChip() {
     const src = state.data?.character?.sources?.profile || '';
     const live = src.startsWith('live');
@@ -792,6 +954,7 @@
       return (b.cpPct ?? -1) - (a.cpPct ?? -1) || b.cpGain - a.cpGain || (a.costKinah ?? Infinity) - (b.costKinah ?? Infinity);
     });
     const top = sorted[0] || null;
+    const maxCpPct = Math.max(0.0001, ...items.map(x => Number(x.cpPct) || 0));
     const visible = state.whatNow.showAll ? sorted : sorted.slice(0, 8);
 
     const impRow = (x, i) => {
@@ -806,14 +969,15 @@
       else if (x.affordable === false) chip = `<span class="chip tiny red">Faltan ${fmtK(x.shortfall)} Kinah</span>${x.farmHours > 0 && bestKinahTitle ? `<small class="wn-farm-hint" title="Tiempo estimado de farmeo de Kinah en tu mejor mazmorra para Kinah">≈ ${fmt(x.farmHours, 1)} h en ${esc(bestKinahTitle)}</small>` : ''}`;
       else if (x.costKinah == null) chip = `<span class="chip tiny" title="${esc(x.costText || '')}">Materiales / otros</span>`;
       else chip = `<span class="chip tiny">Indica tu Kinah abajo</span>`;
-      return `<div class="wn-imp ${rank === 1 ? 'top' : ''}">
+      return `<div class="wn-imp ${rank === 1 ? 'top' : ''} ${rank <= 3 ? 'podium' : ''}">
         <span class="rank-dot r${Math.min(rank, 3)}">${rank}</span>
+        <span class="wn-imp-visual">${actionVisualHtml(x, d)}</span>
         <div class="wn-imp-main">
           <div class="wn-imp-title">${esc(x.title)} <span class="chip tiny">${esc(x.systemShort || x.systemName || '')}</span>${x.estimated ? ' <span class="chip tiny gold">estimado</span>' : ''}${x.riskNote ? ` <span class="chip tiny ${x.destructive ? 'red' : 'gold'}" title="${esc(x.riskNote)}">${esc(x.riskNote)}</span>` : ''} <button class="card-link" data-action="goto" data-view="${esc(x.view || 'mejoras')}" style="padding:0;font-size:10.5px">Ver detalle ${icon('arrow')}</button></div>
-          <div class="wn-imp-sub">${esc(x.subtitle || '')}${x.detail ? ` · ${esc(x.detail)}` : ''}</div>
+          <div class="wn-imp-sub" title="${esc((x.subtitle || '') + (x.detail ? ' · ' + x.detail : ''))}">${esc(x.subtitle || '')}${x.detail ? ` · ${esc(x.detail)}` : ''}</div>
         </div>
         <div class="wn-metrics">
-          <div class="wn-metric" title="CP que da esta acción y % que supone sobre tu CP actual (${fmt(cpNow)} CP)"><b class="num green">+${fmt(x.cpGain)} CP</b><small>${x.cpPct != null ? '+' + fmt(x.cpPct, 2) + ' % de mejora' : '—'}</small></div>
+          <div class="wn-metric wn-metric-cp" title="CP que da esta acción y % que supone sobre tu CP actual (${fmt(cpNow)} CP)"><b class="num green">+${fmt(x.cpGain)} <small>CP</small></b><span class="wn-cpbar">${vbar(Math.max(4, (Number(x.cpPct) || 0) / maxCpPct * 100), 'green')}</span><small>${x.cpPct != null ? '+' + fmt(x.cpPct, 2) + ' % de mejora' : '—'}</small></div>
           <div class="wn-metric" title="${esc(x.costText || (x.costKinah != null ? `Coste en Kinah: ${fmt(x.costKinah)}` : 'Coste no medido en Kinah'))}"><b class="num gold">${esc(costKinahTxt)}</b><small>${esc(costSub)}</small></div>
           <div class="wn-metric wn-afford">${chip}</div>
         </div>
@@ -824,30 +988,40 @@
     const fc = wn.farmCp || { best: null, rows: [], note: '' };
     const fk = wn.farmKinah || { best: null, rows: [], note: '' };
 
-    const topCard = top ? `<button class="wn-card" data-action="goto" data-view="mejoras">
-      <div class="wn-card-kicker">${icon('trend')} Mejor mejora por ${sort === 'kinah' ? '% de Kinah' : '% de mejora'}</div>
-      <div class="wn-card-title">${esc(top.title)}</div>
-      <div class="wn-card-val"><b class="num green">+${fmt(top.cpGain)} CP</b>${top.cpPct != null ? ` · <b>+${fmt(top.cpPct, 2)} %</b> de mejora` : ''}</div>
-      <div class="wn-card-sub">${top.costKinah != null ? `${fmtK(top.costKinah)} Kinah${top.kinahPct != null ? ` · ${fmt(top.kinahPct, 1)} % de tu Kinah` : ''}` : esc(top.costText || 'Sin coste Kinah')}</div>
-    </button>` : `<div class="wn-card"><div class="wn-card-kicker">${icon('trend')} Mejor mejora</div><div class="wn-card-title muted">Sin mejoras pendientes con coste</div></div>`;
-    const cpCard = fc.best ? `<button class="wn-card" data-action="goto" data-view="contenido">
-      <div class="wn-card-kicker">${icon('target')} Contenido para CP · mayor rentabilidad</div>
-      <div class="wn-card-title">${esc(fc.best.title)}</div>
-      <div class="wn-card-val"><b class="num green">${fmt(fc.best.progressPerDay, 1)} %/día</b> de tus materiales pendientes · ${fmt(fc.best.progressPerHour, 1)} %/h</div>
-      <div class="wn-card-sub">${esc((fc.best.why && fc.best.why[1]) || (fc.best.why && fc.best.why[0]) || '')}</div>
-    </button>` : `<div class="wn-card"><div class="wn-card-kicker">${icon('target')} Contenido para CP</div><div class="wn-card-title muted">Sin materiales pendientes con fuente medida</div></div>`;
-    const kinahCard = fk.best ? `<button class="wn-card" data-action="goto" data-view="contenido">
-      <div class="wn-card-kicker">${icon('coins')} Contenido para Kinah · mayor rentabilidad</div>
-      <div class="wn-card-title">${esc(fk.best.title)}</div>
-      <div class="wn-card-val"><b class="num gold">${fmtK(fk.best.kinahNetPerHour)} Kinah/h netos</b> · ${fmtK(fk.best.kinahNetPerDay)}/día</div>
-      <div class="wn-card-sub">${esc((fk.best.why && fk.best.why[0]) || '')}</div>
-    </button>` : `<div class="wn-card"><div class="wn-card-kicker">${icon('coins')} Contenido para Kinah</div><div class="wn-card-title muted">Ninguna mazmorra desbloqueada da Kinah neto positivo</div></div>`;
+    const topCard = top ? `<button class="wn-card wnc-mejora" data-action="goto" data-view="mejoras">
+      <span class="wn-card-art">${(() => { const v = actionVisualHtml(top, d); return v.startsWith('<span') ? v.replace('wn-imp-art', 'wn-card-svg') : v; })()}</span>
+      <span class="wn-card-body">
+        <span class="wn-card-kicker">${icon('trend')} Mejor mejora por ${sort === 'kinah' ? '% de Kinah' : '% de mejora'}</span>
+        <span class="wn-card-title">${esc(top.title)}</span>
+        <span class="wn-card-val"><b class="num green">+${fmt(top.cpGain)} CP</b>${top.cpPct != null ? ` · <b>+${fmt(top.cpPct, 2)} %</b> de mejora` : ''}</span>
+        <span class="wn-card-sub">${top.costKinah != null ? `${fmtK(top.costKinah)} Kinah${top.kinahPct != null ? ` · ${fmt(top.kinahPct, 1)} % de tu Kinah` : ''}` : esc(top.costText || 'Sin coste Kinah')}</span>
+      </span>
+    </button>` : `<div class="wn-card"><span class="wn-card-body"><span class="wn-card-kicker">${icon('trend')} Mejor mejora</span><span class="wn-card-title muted">Sin mejoras pendientes con coste</span></span></div>`;
+    const cpCard = fc.best ? `<button class="wn-card wnc-cp" data-action="goto" data-view="contenido">
+      <span class="wn-card-art wn-card-svg">${sysArt('farmcp')}</span>
+      <span class="wn-card-body">
+        <span class="wn-card-kicker">${icon('target')} Contenido para CP · mayor rentabilidad</span>
+        <span class="wn-card-title">${esc(fc.best.title)}</span>
+        <span class="wn-card-val"><b class="num green">${fmt(fc.best.progressPerDay, 1)} %/día</b> de tus materiales pendientes · ${fmt(fc.best.progressPerHour, 1)} %/h</span>
+        <span class="wn-card-sub">${esc((fc.best.why && fc.best.why[1]) || (fc.best.why && fc.best.why[0]) || '')}</span>
+      </span>
+    </button>` : `<div class="wn-card"><span class="wn-card-body"><span class="wn-card-kicker">${icon('target')} Contenido para CP</span><span class="wn-card-title muted">Sin materiales pendientes con fuente medida</span></span></div>`;
+    const kinahCard = fk.best ? `<button class="wn-card wnc-kinah" data-action="goto" data-view="contenido">
+      <span class="wn-card-art wn-card-svg">${sysArt('farmkinah')}</span>
+      <span class="wn-card-body">
+        <span class="wn-card-kicker">${icon('coins')} Contenido para Kinah · mayor rentabilidad</span>
+        <span class="wn-card-title">${esc(fk.best.title)}</span>
+        <span class="wn-card-val"><b class="num gold">${fmtK(fk.best.kinahNetPerHour)} Kinah/h netos</b> · ${fmtK(fk.best.kinahNetPerDay)}/día</span>
+        <span class="wn-card-sub">${esc((fk.best.why && fk.best.why[0]) || '')}</span>
+      </span>
+    </button>` : `<div class="wn-card"><span class="wn-card-body"><span class="wn-card-kicker">${icon('coins')} Contenido para Kinah</span><span class="wn-card-title muted">Ninguna mazmorra desbloqueada da Kinah neto positivo</span></span></div>`;
 
     const cpRowsHtml = (fc.rows || []).length ? `<div class="wn-farm-rows">${fc.rows.map((r, i) => {
       const drops = (r.usefulDrops || []).slice(0, 2).map(u => `${shortMat(u.name)} <b>${fmt(u.perHour, 1)}/h</b> (${fmt(u.coveragePerHourPct, 1)} % de lo que falta${u.runsForNeed ? ` · ~${fmt(u.runsForNeed)} runs` : ''})`).join(' · ');
       const meta = [r.clearMin != null ? `clear ${fmt(r.clearMin, 1)} min ${r.clearObserved ? 'obs.' : 'est.'}` : '', r.energyPerRun != null ? `${fmt(r.energyPerRun)} E/cubo` : '', r.claimsPerDay != null ? `${fmt(r.claimsPerDay, 2)} cubos/día` : '', r.kinahNetPerHour > 0 ? `${fmtK(r.kinahNetPerHour)} Kinah/h netos` : ''].filter(Boolean).join(' · ');
       return `<div class="wn-farm-row">
         <span class="rank-dot r${Math.min(i + 1, 3)}">${i + 1}</span>
+        <span class="wn-farm-ico">${sysArt('farmcp')}</span>
         <div class="wn-farm-main">
           <div class="wn-farm-name">${esc(r.title)} ${r.gateCombatPower != null ? `<span class="chip tiny green" title="${esc(r.gateNote || 'Requisito de CP')}">✓ CP ${fmt(r.gateCombatPower)}</span>` : ''}</div>
           <div class="wn-farm-sub">${drops || 'Sin materiales directos para tus mejoras'}${meta ? ` · ${esc(meta)}` : ''}</div>
@@ -860,6 +1034,7 @@
       const meta = [r.clearMin != null ? `clear ${fmt(r.clearMin, 1)} min ${r.clearObserved ? 'obs.' : 'est.'}` : '', r.energyPerRun != null ? `${fmt(r.energyPerRun)} E/cubo` : '', r.claimsPerDay != null ? `${fmt(r.claimsPerDay, 2)} cubos/día` : '', r.kinahNetPerRun != null ? `${fmtK(r.kinahNetPerRun)} netos/cubo` : ''].filter(Boolean).join(' · ');
       return `<div class="wn-farm-row">
         <span class="rank-dot r${Math.min(i + 1, 3)}">${i + 1}</span>
+        <span class="wn-farm-ico">${sysArt('farmkinah')}</span>
         <div class="wn-farm-main">
           <div class="wn-farm-name">${esc(r.title)} ${r.gateCombatPower != null ? `<span class="chip tiny green" title="${esc(r.gateNote || 'Requisito de CP')}">✓ CP ${fmt(r.gateCombatPower)}</span>` : ''}</div>
           <div class="wn-farm-sub">${esc(meta)}</div>
@@ -869,26 +1044,32 @@
     }).join('')}</div>` : '';
 
     const cpBestHtml = fc.best ? `<div class="wn-farm-best">
-      <div class="wn-farm-head"><span class="chip tiny green">${icon('target')} La mejor para CP</span><b class="wn-farm-title">${esc(fc.best.title)}</b>
+      <div class="wn-farm-best-art">${sysArt('farmcp')}</div>
+      <div class="wn-farm-best-main"><div class="wn-farm-head"><span class="chip tiny green">${icon('target')} La mejor para CP</span><b class="wn-farm-title">${esc(fc.best.title)}</b>
         <span class="chip tiny green">${fmt(fc.best.progressPerDay, 1)} %/día</span><span class="chip tiny">${fmt(fc.best.progressPerHour, 1)} %/h de juego</span>${fc.best.energyPerRun != null ? `<span class="chip tiny gold">⚡ ${fmt(fc.best.energyPerRun)} E/cubo</span>` : ''}${fc.best.clearMin != null ? `<span class="chip tiny">Clear ${fmt(fc.best.clearMin, 1)} min ${fc.best.clearObserved ? 'observado' : 'estimado'}</span>` : ''}</div>
-      ${whyList(fc.best.why)}</div>` : `<div class="note-box">${icon('info')} ${esc(fc.note || 'Sin datos de avance en CP.')}</div>`;
+      ${whyList(fc.best.why)}</div></div>` : `<div class="note-box">${icon('info')} ${esc(fc.note || 'Sin datos de avance en CP.')}</div>`;
     const kinahBestHtml = fk.best ? `<div class="wn-farm-best">
-      <div class="wn-farm-head"><span class="chip tiny gold">${icon('coins')} La mejor para Kinah</span><b class="wn-farm-title">${esc(fk.best.title)}</b>
+      <div class="wn-farm-best-art">${sysArt('farmkinah')}</div>
+      <div class="wn-farm-best-main"><div class="wn-farm-head"><span class="chip tiny gold">${icon('coins')} La mejor para Kinah</span><b class="wn-farm-title">${esc(fk.best.title)}</b>
         <span class="chip tiny gold">${fmtK(fk.best.kinahNetPerHour)} Kinah/h netos</span><span class="chip tiny">${fmtK(fk.best.kinahNetPerDay)}/día</span>${fk.best.energyPerRun != null ? `<span class="chip tiny gold">⚡ ${fmt(fk.best.energyPerRun)} E/cubo</span>` : ''}${fk.best.clearMin != null ? `<span class="chip tiny">Clear ${fmt(fk.best.clearMin, 1)} min ${fk.best.clearObserved ? 'observado' : 'estimado'}</span>` : ''}</div>
-      ${whyList(fk.best.why)}</div>` : `<div class="note-box">${icon('info')} ${esc(fk.note || 'Sin datos de Kinah.')}</div>`;
+      ${whyList(fk.best.why)}</div></div>` : `<div class="note-box">${icon('info')} ${esc(fk.note || 'Sin datos de Kinah.')}</div>`;
 
     const lockedHtml = fc.lockedNext ? `<div class="muted" style="font-size:11.5px;margin-top:8px">${icon('lock')} Siguiente mazmorra bloqueada por CP: <b>${esc(fc.lockedNext.title)}</b> pide ${fmt(fc.lockedNext.gateCombatPower)} CP${fc.lockedNext.gateEstimated ? ' (est.)' : ''} — te faltan <b>${fmt(fc.lockedNext.missingCp)} CP</b>. <button class="card-link" data-action="goto" data-view="mejoras" style="padding:0;font-size:11.5px">Ver mejoras de CP ${icon('arrow')}</button></div>` : '';
     const restCount = sorted.length - visible.length;
 
+    const wnAvatar = c.profileImage ? `<img src="${esc(c.profileImage)}" alt="" onerror="this.remove()">` : '';
     return `
-      <section class="card wn-head">
-        <div class="wn-head-main">
-          <div class="wn-kicker">${icon('bolt')} Qué hacer ahora · ${esc(c.name)} · ${esc(classEs(c.classId, c.className))} · Nv. ${esc(c.level)}</div>
-          <div class="wn-title">Lo que más te conviene hacer ahora mismo</div>
-          <div class="wn-sub">Tu CP actual: <b>${fmt(cpNow)}</b> · Kinah detectado: <b>${detected != null ? fmtK(detected) + ' Kinah' : 'no detectado'}</b> · ${wnFilter !== 'all' ? `${fmt(itemsShown.length)} de ` : ''}${fmt(items.length)} acciones con CP analizadas${wnFilter !== 'all' ? ' (filtro de líneas de alma activo)' : ''}.</div>
+      <section class="sys-hero wn-hero">
+        <div class="sys-hero-id">
+          <div class="sys-hero-avatar"><span class="sys-hero-fb">${esc(String(c.name || '?').slice(0, 1).toUpperCase())}</span>${wnAvatar}<span class="sys-hero-cp num">${fmtK(cpNow)}<small>CP</small></span></div>
+          <div class="sys-hero-txt">
+            <div class="sys-hero-kicker">${icon('bolt')} Qué hacer ahora · Nv. ${esc(c.level)}</div>
+            <div class="sys-hero-name">Lo que más te conviene ahora</div>
+            <div class="sys-hero-meta">${esc(c.name)} · ${esc(classEs(c.classId, c.className))} · Kinah detectado: <b>${detected != null ? fmtK(detected) + ' Kinah' : 'no detectado'}</b> · ${wnFilter !== 'all' ? `${fmt(itemsShown.length)} de ` : ''}${fmt(items.length)} acciones con CP${wnFilter !== 'all' ? ' (filtro de líneas de alma activo)' : ''}</div>
+          </div>
         </div>
         <div class="wn-kinah-box">
-          <label for="wn-kinah-input">Tu Kinah actual</label>
+          <label for="wn-kinah-input">${icon('coins')} Tu Kinah actual</label>
           <input id="wn-kinah-input" class="input num" type="number" min="0" step="100000" value="${kinahNow != null ? Math.round(kinahNow) : ''}" placeholder="p. ej. 25000000">
           <div class="muted">${kinahNow != null ? `Los % de Kinah se calculan sobre ${fmtK(kinahNow)} Kinah (se guarda en este navegador).` : 'Escribe cuánto Kinah tienes para ver qué % representa cada coste y si te llega.'}</div>
         </div>
@@ -1184,18 +1365,30 @@
     const tabs = GEAR_CATS.map(cat => `<button class="pill ${state.gearFilter === cat.id ? 'active' : ''}" data-action="gear-cat" data-cat="${cat.id}">${cat.label}<span class="n">${counts[cat.id] || 0}</span></button>`).join('');
     const shown = gear.filter(g => state.gearFilter === 'all' || gearCat(g.slot) === state.gearFilter);
     const cards = shown.map(g => gearCard(g)).join('');
+    const withNext = gear.filter(g => g.nextStep).length;
+    const maxed = gear.length - withNext;
+    const eqAvatar = c.profileImage ? `<img src="${esc(c.profileImage)}" alt="" onerror="this.remove()">` : '';
     return `
-      <section class="card" style="padding:16px 20px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap">
-          <div>
-            <div class="card-title">${icon('shield')} Equipo de ${esc(c.name)}</div>
-            <div class="card-sub">${gear.length} piezas · Nivel de objeto ${fmt(c.itemLevel)} · Gear Score ${fmt(c.gearScore)}. Pulsa «Ver detalle» para estadísticas, coste esperado y rentabilidad de cada paso.</div>
+      <section class="sys-hero gear-hero">
+        <div class="sys-hero-id">
+          <div class="sys-hero-avatar"><span class="sys-hero-fb">${esc(String(c.name || '?').slice(0, 1).toUpperCase())}</span>${eqAvatar}<span class="sys-hero-cp num">${fmtK(c.combatPower)}<small>CP</small></span></div>
+          <div class="sys-hero-txt">
+            <div class="sys-hero-kicker">${icon('shield')} Mi equipo · Nv. ${esc(c.level)}</div>
+            <div class="sys-hero-name">Equipo de ${esc(c.name)}</div>
+            <div class="sys-hero-meta">${esc(classEs(c.classId, c.className))} · ${gear.length} piezas · Nivel de objeto ${fmt(c.itemLevel)} · Gear Score ${fmt(c.gearScore)}</div>
           </div>
-          <div class="controls-group"><span class="chip gold">${fmtK(c.combatPower)} CP</span><span class="chip">${esc(c.titleName || 'Sin título')}</span></div>
         </div>
-        <div class="divider"></div>
-        <div class="pill-tabs" style="margin-bottom:0">${tabs}</div>
+        <div class="sys-hero-stats gear-hero-stats">
+          <div class="sys-hs"><span class="sys-hs-ico gold">${icon('shield')}</span><div><small>Piezas</small><b class="num">${gear.length}</b></div></div>
+          <div class="sys-hs"><span class="sys-hs-ico green">${icon('trend')}</span><div><small>Con siguiente paso</small><b class="num">${withNext}</b></div></div>
+          <div class="sys-hs"><span class="sys-hs-ico blue">${icon('star')}</span><div><small>Al máximo</small><b class="num">${maxed}</b></div></div>
+          <div class="sys-hs"><span class="sys-hs-ico purple">${icon('bolt')}</span><div><small>Título equipado</small><b style="font-size:12px">${esc(c.titleName || '—')}</b></div></div>
+        </div>
       </section>
+      <div class="gear-toolbar">
+        <div class="pill-tabs" style="margin:0">${tabs}</div>
+        <span class="muted" style="font-size:11.5px">Pulsa «Ver detalle» para estadísticas, coste esperado y rentabilidad de cada paso.</span>
+      </div>
       <div class="section-gap gear-grid">${cards || `<div class="empty-state" style="grid-column:1/-1"><b>Nada por aquí</b>No hay piezas en esta categoría.</div>`}</div>
     `;
   };
@@ -1277,6 +1470,8 @@
         ${g.magicStoneSlotCount ? `<div class="gear-detail-row"><span>Piedras de maná / sagradas</span><b>${(g.manastoneStats || []).length} / ${g.magicStoneSlotCount} · ${(g.godstoneStats || []).length}/${g.godstoneSlotCount || 0} sagradas</b></div>` : ''}
       </div>`;
     }
+    const paramNow = Number(g.currentParam) || 0, paramMax = Math.max(1, Number(g.maxParam) || 1);
+    const progPct = Math.max(0, Math.min(100, paramNow / paramMax * 100));
     return `<article class="gear-card ${open ? 'open' : ''} g-${esc(g.grade)}">
       <div class="gear-head">
         ${itemIcon(g, 'lg')}
@@ -1287,6 +1482,7 @@
         <div class="gear-plus num">${esc(g.currentLabel)}${g.currentParam > (g.maxEnchant || 15) ? `<small>base +${g.maxEnchant || 15}</small>` : `<small>${esc(g.gradeEs)}</small>`}</div>
       </div>
       <div class="gear-stats">${stats || '<span class="muted">Sin estadísticas principales</span>'}</div>
+      <div class="gear-prog" title="Progreso de mejora de la pieza: ${esc(g.currentLabel)} de ${esc(g.maxParam)}"><span class="gear-prog-cur">${esc(g.currentLabel)}</span>${vbar(progPct, progPct >= 100 ? 'green' : 'blue')}<span class="gear-prog-pct num">${fmt(progPct, 0)} %</span></div>
       ${nextHtml}
       <button class="gear-expand-btn" data-action="gear-toggle" data-slot="${g.slot}">${open ? 'Ocultar detalle' : 'Ver detalle'} ${icon('chevron')}</button>
       ${detail}
@@ -1331,7 +1527,7 @@
       const kindChip = `${isRuneOpt(o) ? '<span class="chip tiny purple" title="Runa de enfrentamiento: opcional, se destruye si falla la mejora y gasta pergaminos ligados">Runa · opcional</span> ' : ''}${o.kind === 'amplify' ? `<span class="chip tiny gold">Ampliar ${o.amplifyLevel}</span>` : `<span class="chip tiny">Mejora +1</span>`}`;
       return `<tr class="${i === 0 ? 'top1' : ''}">
         <td><span class="rank-dot r${i < 3 ? i + 1 : ''}">${i + 1}</span></td>
-        <td><div class="cell-item">${itemIcon(o, 'sm')}<div><div class="cell-item-name grade-text g-${esc(o.grade)}">${esc(o.itemName)}</div><div class="cell-item-sub">${esc(o.slotLabel)} · ${esc(o.gradeEs)}</div>${o.diffText ? `<div class="cell-diff">${esc(o.diffText)}</div>` : ''}</div></div></td>
+        <td><div class="cell-item">${gicon(o.icon, o.itemName, o.grade, 'md')}<div><div class="cell-item-name grade-text g-${esc(o.grade)}">${esc(o.itemName)}</div><div class="cell-item-sub">${esc(o.slotLabel)} · ${esc(o.gradeEs)}</div>${o.diffText ? `<div class="cell-diff">${esc(o.diffText)}</div>` : ''}</div></div></td>
         <td><div class="nowrap"><b>${esc(o.toLabel)}</b></div><div class="cell-item-sub">${kindChip}${o.itemLevelDelta ? ` IL +${o.itemLevelDelta}` : ''}${o.tries ? ` · ${fmt(o.tries, 1)} intentos` : ''}</div>${riskBadge(o) ? `<div style="margin-top:4px">${riskBadge(o)}</div>` : ''}</td>
         <td class="right"><span class="cp-big num">+${fmt(o.cpDelta)}</span><div class="mini-bar"><span style="width:${bar}%"></span></div></td>
         <td class="right"><span class="k-ratio num">${fmt(o.kinahPerCP)}</span></td>
@@ -1351,7 +1547,7 @@
         const budgetCost = s.budgetCost ?? s.kinah;
         const extra = s.totalCost != null && Math.abs((s.totalCost || 0) - budgetCost) > 1 ? ` <span class="muted">· total ${fmtK(s.totalCost)}</span>` : '';
         return `<div class="plan-step">
-          <span class="idx">${i + 1}</span>${itemIcon(s, 'sm')}
+          <span class="idx">${i + 1}</span>${gicon(s.icon, s.itemName, s.grade, 'md')}
           <div class="meta"><div class="nm">${esc(s.itemName)} <span class="muted">· ${esc(s.slotLabel)} · ${esc(s.toLabel)}</span> ${riskBadge(s)}</div><div class="sb">${esc(s.fromLabel)} → ${esc(s.toLabel)} · ${esc(s.diffText || '')}${s.materials && s.materials.length ? ` · ${esc(matsText(s))}` : ''}</div></div>
           <div class="val"><b>+${fmt(s.cpDelta)} CP</b>${fmtK(budgetCost)} Kinah${extra} · ${fmt(s.kinahPerCP)} K/CP</div>
           <div class="val" style="min-width:88px"><b class="gold">Acum. +${fmt(s.runningCP)} CP</b>${fmtK(s.runningKinah)} Kinah</div>
@@ -1379,11 +1575,11 @@
           <div><div class="card-title">${icon('trend')} Resumen de mejoras disponibles</div><div class="card-sub">Cada paso usa el cambio real de estadísticas del objeto en la API oficial y el coste esperado de mejora/ampliación con sus materiales (catálogo de Questlog). El coste total = Kinah directo + valor de mercado de los materiales comerciables.</div></div>
           <span class="chip gold">CP estimado</span>
         </div>
-        <div class="plan-summary" style="margin:0">
-          <div class="plan-stat"><div class="l">Siguientes pasos</div><div class="v num">${u.summary.nextCount}</div></div>
-          <div class="plan-stat"><div class="l">Pasos con coste</div><div class="v num">${u.summary.totalSteps}</div></div>
-          <div class="plan-stat"><div class="l">CP potencial total</div><div class="v num green">+${fmt(u.summary.totalPossibleCP)}</div></div>
-          <div class="plan-stat" title="Kinah directo ${fmt(u.summary.totalPossibleKinah)} + materiales comerciables ${fmt(u.summary.totalMaterialsMarket || 0)}"><div class="l">Coste total potencial</div><div class="v num">${fmtK(u.summary.totalPossibleCost)}</div></div>
+        <div class="vstats vstats-4" style="margin-top:2px">
+          <div class="vstat amber"><div class="vstat-l">${icon('bolt')} Siguientes pasos</div><div class="vstat-v num">${u.summary.nextCount}</div><div class="vstat-s">lo que puedes hacer ya</div></div>
+          <div class="vstat blue"><div class="vstat-l">${icon('list')} Pasos con coste</div><div class="vstat-v num">${u.summary.totalSteps}</div><div class="vstat-s">ruta completa hasta el máximo</div></div>
+          <div class="vstat green"><div class="vstat-l">${icon('trend')} CP potencial total</div><div class="vstat-v num">+${fmt(u.summary.totalPossibleCP)}</div><div class="vstat-s">sumando todos los pasos</div></div>
+          <div class="vstat violet" title="Kinah directo ${fmt(u.summary.totalPossibleKinah)} + materiales comerciables ${fmt(u.summary.totalMaterialsMarket || 0)}"><div class="vstat-l">${icon('coins')} Coste total potencial</div><div class="vstat-v num">${fmtK(u.summary.totalPossibleCost)}</div><div class="vstat-s">Kinah directo + materiales a mercado</div></div>
         </div>
         <div class="muted" style="font-size:11.5px;margin-top:10px">Kinah directo de todos los pasos: <b>${fmtK(u.summary.totalPossibleKinah)}</b> · materiales comerciables a precio de mercado: <b>${fmtK(u.summary.totalMaterialsMarket || 0)}</b> (los materiales ligados sin mercado no se valoran en Kinah).</div>
         ${u.summary.runeSteps ? `<div class="note-box" style="margin-top:10px;font-size:11.5px">${icon('alert')} <b>Runas de enfrentamiento (opcionales, fuera de los totales):</b> ${u.summary.runeSteps} paso(s) con coste · <b>+${fmt(u.summary.runePossibleCP)} CP</b> · coste ${fmtK(u.summary.runePossibleCost)} (${fmtK(u.summary.runePossibleKinah)} Kinah directo). Se destruyen si falla la mejora y gastan Pergamino de mejora de Runa (vinculado), así que no siempre son una opción; no entran en recomendaciones, plan ni totales salvo que actives «Incluir runas de enfrentamiento».</div>` : ''}
@@ -1425,7 +1621,7 @@
             </select>
           </div>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap upg-table">
           <table class="data-table">
             <thead><tr>
               <th style="width:36px">#</th><th>Objeto</th><th>Mejora</th><th class="right">Δ CP</th><th class="right">Coste total / CP</th><th class="right">CP / 1M</th><th class="right">Coste total estimado</th><th class="right">Materiales e inventario</th>
@@ -1480,70 +1676,313 @@
     </div>
     <div style="margin-top:8px"><button class="card-link" data-action="goto" data-view="panteon" style="padding:0;font-size:11.5px">Abrir comparativa completa de Panteón ${icon('arrow')}</button></div>`;
   }
-  function sysCardHtml(s, opts = {}) {
-    const isolated = !!opts.isolated;
-    const actions = (s.actions || []).map(a => `<div class="sys-action">
-      <div class="sys-action-main">
-        <div class="sys-action-title">${esc(a.title)} ${a.estimated && a.cpGain != null ? '<span class="chip tiny gold">estimado</span>' : ''}${a.requiresArcana ? '<span class="chip tiny purple">requiere Arcanas</span>' : (a.tier === 'alta' ? '<span class="chip tiny green">prioridad alta</span>' : '')}${a.qualitative ? '<span class="chip tiny">sin CP público</span>' : ''}</div>
-        ${a.detail ? `<div class="sys-action-detail">${esc(a.detail)}</div>` : ''}
-        ${a.costText ? `<div class="sys-action-cost">${icon('coins')} ${esc(a.costText)}</div>` : ''}
+
+  // ---- datos visuales de sistemas (iconos reales del juego e ilustraciones SVG) ----
+  const FAMILY_ES = { intellect: 'Intelecto', feral: 'Feral', nature: 'Naturaleza', trans: 'Transformación', special: 'Especial' };
+  function sysIndexMaps(d) {
+    const gearByName = new Map();
+    for (const g of d.gear || []) gearByName.set(String(g.name || '').toLowerCase(), g);
+    const skillByName = new Map();
+    for (const sk of (d.character && d.character.skills) || []) skillByName.set(String(sk.name || '').toLowerCase(), sk);
+    const boardIcons = new Map();
+    for (const b of (d.character && d.character.daevanionBoards) || []) boardIcons.set(String(b.name || '').toLowerCase(), playncUrl(b.icon));
+    return { gearByName, skillByName, boardIcons };
+  }
+  function sysWidgetsHtml(s, d) {
+    const m = s.meta || {};
+    const maps = sysIndexMaps(d);
+    const stat = (label, value, sub, cls = '', ico = '') => `<div class="vstat ${cls}"><div class="vstat-l">${ico ? icon(ico) : ''}${esc(label)}</div><div class="vstat-v num">${value}</div>${sub ? `<div class="vstat-s">${sub}</div>` : ''}</div>`;
+    const icoWrap = (src, name, grade, badge, title) => `<span class="vico-wrap" title="${esc(title || name)}">${gicon(src, name, grade, 'sm')}${badge != null ? `<i class="${typeof badge === 'string' && badge.length > 2 ? 'txt' : ''}">${esc(badge)}</i>` : ''}</span>`;
+
+    if (s.id === 'skills') {
+      const shown = (m.rows || []).filter(x => Number(x.level) > 0).sort((a, b) => (Number(!!b.equipped) - Number(!!a.equipped)) || (Number(b.level) - Number(a.level))).slice(0, 18);
+      const icoRow = shown.map(x => icoWrap(playncUrl(x.icon), x.name, x.type === 'stigma' ? 'Unique' : (x.type === 'passive' ? 'Rare' : 'Legend'), x.level, `${x.name} · ${x.type === 'stigma' ? 'Estigma' : (x.type === 'passive' ? 'Pasiva' : 'Activa')} · Nv. ${x.level}${x.equipped ? ' · equipada' : ''}`)).join('');
+      return `<div class="vstats vstats-3">
+        ${stat('Activas', '~' + fmt(m.currentActive), `margen <b class="green">+${fmt(m.potentialActive)} CP</b>`, 'amber', 'bolt')}
+        ${stat('Pasivas', '~' + fmt(m.currentPassive), `margen <b class="green">+${fmt(m.potentialPassive)} CP</b>`, 'blue', 'shieldCheck')}
+        ${stat('Estigmas', '~' + fmt(m.currentStigma), `margen <b class="green">+${fmt(m.potentialStigma)} CP</b> · ${fmt(m.countedStigmas)} equipados`, 'violet', 'star')}
       </div>
-      <div class="sys-action-gain">${a.cpGain != null ? `<b class="num">+${fmt(a.cpGain)} CP</b>` : `<b class="muted">—</b>`}</div>
-    </div>`).join('');
-    const details = (s.details || []).length ? `<details class="sys-details" ${isolated || opts.open ? 'open' : ''}><summary>Ver detalle (${(s.details || []).length})</summary><div class="sys-detail-list">${(s.details || []).map(x => `<div class="sys-detail-row"><span class="sys-detail-label">${esc(x.label || '')}</span><span class="sys-detail-text">${esc(x.text || '')}</span></div>`).join('')}</div></details>` : '';
-    const notes = (s.notes || []).length ? `<div class="sys-notes">${(s.notes || []).map(n => `<div>· ${esc(n)}</div>`).join('')}</div>` : '';
-    return `<article class="sys-card ${s.status === 'nodata' ? 'nodata' : ''} ${s.quantifiable ? 'quant' : ''} ${isolated ? 'isolated' : ''}" data-sys="${esc(s.id)}">
-      <div class="sys-head">
-        <span class="sys-ico">${icon(SYS_ICON[s.id] || 'layers')}</span>
-        <div class="sys-title-wrap"><div class="sys-name">${esc(s.name)}</div><div class="sys-summary">${esc(s.summary || '')}</div></div>
-        <div class="sys-badges">
-          ${s.currentCp != null ? `<span class="chip tiny" title="CP estimado actual aportado por este sistema">Actual ~${fmt(s.currentCp)} CP</span>` : ''}
-          ${s.potentialCp != null && (s.potentialCp > 0 || s.quantifiable) ? `<span class="chip tiny ${s.countInTotal ? 'gold' : 'purple'}" title="${s.countInTotal ? 'Margen estimado incluido en el total de sistemas' : 'Potencial de otra moneda (PvP): no suma al total'}">Margen +${fmt(s.potentialCp)} CP${s.countInTotal ? '' : ' · PvP'}</span>` : ''}
-          ${s.status === 'nodata' ? '<span class="chip tiny">No cuantificable</span>' : ''}
-          <button class="card-link" data-action="sys-filter" data-sys="${isolated ? 'all' : esc(s.id)}" title="${isolated ? 'Mostrar todos los sistemas' : 'Aislar solo este sistema'}" style="padding:2px 4px;font-size:11px">${isolated ? 'Ver todos' : 'Aislar'}</button>
+      ${icoRow ? `<div class="vicons">${icoRow}</div>` : ''}
+      <div class="vnote">${icon('info')} Margen sin Arcanas <b>+${fmt(m.potentialCp)} CP</b> · techo con Arcanas <b>+${fmt(m.arcanaPotentialCp)} CP</b>: las cartas suben el nivel máximo de habilidades y estigmas.</div>`;
+    }
+    if (s.id === 'souladd') {
+      const missing = (d.gear || []).filter(g => g.soulAdd && g.soulAdd.alreadyAdded === false);
+      const icons = missing.slice(0, 14).map(g => icoWrap(g.icon, g.name, g.grade, '+', `${g.slotLabel} · ${g.name} · sin línea de alma · media +${fmt(g.soulAdd.estimatedCp || 0)} CP`)).join('');
+      const tiers = (m.tiers || []).slice(0, 4).map(t => `<span class="chip tiny">${esc(t)}</span>`).join('');
+      return `<div class="vstats vstats-4">
+        ${stat('Piezas sin línea', fmt(m.count), 'pueden añadir 1 línea', 'green', 'plus')}
+        ${stat('Coste por pieza', fmtK((m.costKinah || 0) / Math.max(1, m.count || 1)) + ' K', 'Kinah fijo + Piedra filosofal', 'amber', 'coins')}
+        ${stat('Ganancia media', '+' + fmt(s.potentialCp) + ' CP', 'media simple por pieza', 'green', 'trend')}
+        ${stat('Líneas con CP', `${fmt(m.cpSoulLines)}/${fmt(m.totalSoulLines)}`, 'el resto no da CP', '', 'layers')}
+      </div>
+      ${icons ? `<div class="vicons">${icons}</div>` : ''}
+      ${tiers ? `<div class="vchips"><span class="vchips-l">Tabla soulbind</span>${tiers}</div>` : ''}`;
+    }
+    if (s.id === 'soulroll') {
+      const roll = (d.gear || []).filter(g => g.soulReroll && g.soulReroll.verdict === 'reroll');
+      const icons = roll.map(g => icoWrap(g.icon, g.name, g.grade, '↻', `${g.slotLabel} · ${g.name} · ${(g.soulReroll.best && g.soulReroll.best.target) ? `mejor: ${g.soulReroll.best.target.label}` : (g.soulReroll.text || '')}`)).join('');
+      const total = (Number(m.piecesWithRoll) || 0) + (Number(m.piecesOk) || 0);
+      const pct = total ? (Number(m.piecesOk) || 0) / total * 100 : 0;
+      return `<div class="vstats vstats-3">
+        ${stat('Piezas a rolear', fmt(m.piecesWithRoll), `de ${fmt(m.piecesCovered)} piezas con línea`, 'blue', 'refresh')}
+        ${stat('Líneas no ideales', fmt(m.linesBad), 'a cambiar por ideales', 'amber', 'target')}
+        ${stat('Margen estimado', '+' + fmt(s.potentialCp) + ' CP', 'media de las líneas objetivo', 'green', 'trend')}
+      </div>
+      <div class="vsplit"><span class="vsplit-l"><b class="green">${fmt(m.piecesOk)}</b> piezas ya están bien</span>${vbar(pct, 'green')}<b>${fmt(pct, 0)} %</b></div>
+      ${icons ? `<div class="vicons">${icons}</div>` : ''}`;
+    }
+    if (s.id === 'manastones') {
+      const sockets = m.sockets || [];
+      const dots = sockets.map(x => `<span class="gem-dot g-${esc(x.grade || 'Common')}" title="${esc(x.slotLabel)} · ${esc(x.item || '')} · ${esc(x.name)} +${esc(x.value)} (${esc(x.gradeName || x.grade || '')}) · ${fmt(x.cp)} CP${x.gain > 0 ? ` → mejor ${esc(x.bestValueText || '')} (+${fmt(x.gain)} CP)` : ''}"></span>`).join('');
+      const god = (m.godstones || []).map(g => `<span class="chip tiny" title="${esc(g.item || '')} · ${esc(g.name || '')}">${esc(String(g.name || '').replace(/^Theostone:\s*/i, ''))}</span>`).join('');
+      return `<div class="vstats vstats-4">
+        ${stat('Piedras', `${fmt(m.filledSlots)}/${fmt(m.totalSlots)}`, m.emptySlots ? `<b class="red">${fmt(m.emptySlots)} huecos libres</b>` : 'sin huecos libres', 'violet', 'gem')}
+        ${stat('Sagradas', `${fmt((m.godstones || []).length)}`, 'Theostones equipados', 'amber', 'star')}
+        ${stat('Actual', '~' + fmt(s.currentCp), 'CP de las piedras', '', 'chart')}
+        ${stat('Margen', '+' + fmt(s.potentialCp) + ' CP', 'mejorar tiradas bajas', 'green', 'trend')}
+      </div>
+      <div class="gem-grid" title="Cada cuadradito es una piedra de maná; el color indica su rareza">${dots}</div>
+      ${god ? `<div class="vchips"><span class="vchips-l">Sagradas</span>${god}</div>` : ''}`;
+    }
+    if (s.id === 'arcanas') {
+      const adv = m.advisor || null; const rec = adv && adv.recommendedPve;
+      const cards = (m.cards || []).map(c => {
+        const g = maps.gearByName.get(String(c.name || '').toLowerCase());
+        return `<div class="arc-card" title="${esc(c.slotLabel)} · ${esc(c.name)} · ${esc(c.setName || '')} · +${fmt(c.cp)} CP">
+          <div class="arc-card-art">${gicon(g && g.icon, c.name, g ? g.grade : 'Unique', 'md')}</div>
+          <div class="arc-card-kind">${esc(c.kindLabel || '')}</div>
+          <div class="arc-card-name">${esc(c.name)}</div>
+          <div class="arc-card-meta"><span>+${fmt(c.level)}</span><b class="num">${fmt(c.cp)} CP</b></div>
+        </div>`;
+      }).join('');
+      const recHtml = rec ? `<div class="sys-vbanner"><div class="sys-vbanner-main"><b>Set recomendado (${esc(adv.roleLabel || 'DPS')}):</b> ${esc(rec.countsText)} <span class="chip tiny ${rec.deltaCp >= 0 ? 'green' : 'red'}">${rec.deltaCp >= 0 ? '+' : ''}${fmt(rec.deltaCp)} CP</span></div><div class="vchips">${(rec.bonuses || []).map(b => `<span class="chip tiny gold" title="${esc(b.text)}">${esc(b.setName)} · ${b.piece} pc</span>`).join('')}</div></div>` : '';
+      return `<div class="arc-row">${cards}</div>${recHtml}`;
+    }
+    if (s.id === 'daevanion') {
+      const boards = m.boards || [];
+      const rows = boards.map(b => {
+        const n = Number(b.open || 0), t = Number(b.total || 0) || 1;
+        const pct = Math.max(0, Math.min(100, n / t * 100));
+        const ic = maps.boardIcons.get(String(b.name || '').toLowerCase()) || null;
+        const closed = Number(b.closedCp || 0);
+        return `<div class="dae-board" title="${esc(b.name)} · ${fmt(n)}/${fmt(t)} nodos abiertos · ${closed ? `+${fmt(closed)} CP restantes` : 'completo'}">
+          ${gicon(ic, b.name, 'Legend', 'sm')}
+          <div class="dae-main"><div class="dae-top"><b>${esc(b.name)}</b><span class="num">${fmt(n)}/${fmt(t)}</span></div>${vbar(pct, closed > 0 ? 'blue' : 'green')}<div class="dae-sub">${closed > 0 ? `<b class="green">+${fmt(closed)} CP</b> por abrir` : '<span class="muted">Completo</span>'}${b.poolRemaining != null && b.pool ? ` · puntos ${fmt(b.poolSpent)}/${fmt(b.poolCap)}` : ''}</div></div>
+        </div>`;
+      }).join('');
+      return `<div class="dae-grid">${rows}</div>`;
+    }
+    if (s.id === 'titulos') {
+      const eq = (m.equipped || []).map(e => `<div class="ttl-card"><div class="ttl-cat">${esc(e.catName || 'Título')}</div><div class="ttl-name">${esc(e.name)}</div><div class="ttl-cp num">+${fmt(e.cp)} CP</div></div>`).join('');
+      const owned = Number(m.ownedCount || 0), rem = Number(m.remainingCount || 0), tot = owned + rem;
+      const pct = tot ? owned / tot * 100 : 0;
+      return `<div class="ttl-row">${eq}</div>
+        <div class="vsplit"><span class="vsplit-l">Colección: <b>${fmt(owned)}</b> de ${fmt(tot)} títulos</span>${vbar(pct, 'amber')}<b>${fmt(pct, 0)} %</b></div>
+        <div class="vnote">${icon('info')} Bonus de colección restante: <b class="green">+${fmt(s.potentialCp)} CP</b> aprox. · títulos equipados ~${fmt(s.currentCp)} CP · colección actual ~${fmt(m.ownedCollectionCp)} CP.</div>`;
+    }
+    if (s.id === 'alas') {
+      const top = (m.classTop || []).map(x => `<span class="chip tiny gold">${esc(x.name)} · ${fmt(x.pct)} %</span>`).join('');
+      return `<div class="wing-hero">
+        <div class="wing-art">${m.icon ? `<img src="${esc(m.icon)}" alt="" loading="lazy" onerror="this.remove()">` : sysArt('alas')}</div>
+        <div class="wing-info">
+          <div class="vstat-l">Ala equipada</div>
+          <div class="wing-name">${esc(m.equippedName || String(s.summary || '').split(' · ')[0] || '—')}</div>
+          <div class="vstats vstats-3" style="margin-top:8px">
+            ${stat('Actual', '~' + fmt(s.currentCp), 'efecto equipado + Owned', 'blue', 'star')}
+            ${stat('Alas poseídas', fmt(m.ownedCount || 0), 'colección', 'amber', 'layers')}
+            ${stat('Margen', '+' + fmt(s.potentialCp || 0) + ' CP', 'mejor ala poseída', 'green', 'trend')}
+          </div>
+          ${top ? `<div class="vchips" style="margin-top:8px"><span class="vchips-l">Top de tu clase (KR)</span>${top}</div>` : ''}
+        </div>
+      </div>`;
+    }
+    if (s.id === 'genus') {
+      const fams = ['intellect', 'feral', 'nature', 'trans', 'special'];
+      const agg = {};
+      for (const sl of (m.slots || [])) {
+        const k = sl.family; if (!agg[k]) agg[k] = { cp: 0, gain: 0, slots: 0, bis: 0 };
+        agg[k].cp += Number(sl.cp) || 0; agg[k].gain += Number(sl.gain) || 0; agg[k].slots++; if (sl.isBis) agg[k].bis++;
+      }
+      const maxV = Math.max(1, ...Object.values(agg).map(a => a.cp + a.gain));
+      const fic = m.familyIcons || {};
+      const tiles = fams.filter(f => agg[f]).map(f => {
+        const a = agg[f];
+        return `<div class="fam-card" title="${esc(FAMILY_ES[f] || f)} · ${a.slots} ranuras · ${a.bis} BIS · actual ~${fmt(a.cp)} CP · margen +${fmt(a.gain)} CP">
+          ${gicon(fic[f], FAMILY_ES[f] || f, 'Legend', 'sm')}
+          <div class="fam-main"><div class="fam-top"><b>${esc(FAMILY_ES[f] || f)}</b><span class="num">~${fmt(a.cp)} CP</span></div>${vbar((a.cp + a.gain) / maxV * 100, 'green')}<div class="fam-sub">margen <b class="green">+${fmt(a.gain)} CP</b> · ${a.slots} ranuras · ${a.bis} BIS</div></div>
+        </div>`;
+      }).join('');
+      return `<div class="fam-grid">${tiles}</div>`;
+    }
+    if (s.id === 'mascotas') {
+      const fams = m.byFamily || [];
+      const maxV = Math.max(1, ...fams.map(f => (Number(f.currentCp) || 0) + (Number(f.potentialCp) || 0)));
+      const famRows = fams.map(f => `<div class="fam-card" title="${esc(FAMILY_ES[f.fam] || f.fam)} · ${fmt(f.owned)} mascotas · ${fmt(f.withStats)} con stats · actual ~${fmt(f.currentCp)} CP · margen +${fmt(f.potentialCp)} CP">
+        ${gicon(f.icon, FAMILY_ES[f.fam] || f.fam, 'Legend', 'sm')}
+        <div class="fam-main"><div class="fam-top"><b>${esc(FAMILY_ES[f.fam] || f.fam)}</b><span class="num">~${fmt(f.currentCp)} CP</span></div>${vbar(((Number(f.currentCp) || 0) + (Number(f.potentialCp) || 0)) / maxV * 100, 'amber')}<div class="fam-sub">${fmt(f.owned)} mascotas (${fmt(f.withStats)} con stats) · margen <b class="green">+${fmt(f.potentialCp)} CP</b></div></div>
+      </div>`).join('');
+      const pets = (m.pets || []).slice(0, 12);
+      const petRow = pets.map(p => icoWrap(p.icon, p.name, 'Legend', p.level, `${p.name} · Nv. ${p.level} · ~${fmt(p.cp)} CP${p.nextGain > 0 ? ` · siguiente nivel +${fmt(p.nextGain)} CP` : ''}`)).join('');
+      return `<div class="fam-grid">${famRows}</div>${petRow ? `<div class="vicons">${petRow}</div>` : ''}`;
+    }
+    if (s.id === 'panteon') return pantheonMiniHtml(m);
+    if (s.id === 'pvp') {
+      const steps = (m.perGear || []).length;
+      return `<div class="vstats vstats-3">
+        ${stat('Mejoras PvP', fmt(steps), 'por pieza con Puntos de Abismo', 'red', 'swords')}
+        ${stat('Coste total', m.abyss != null ? fmtK(m.abyss) + ' P. Abismo' : '—', m.haveAP != null ? `tienes ${fmt(m.haveAP)}` : 'moneda PvP', 'violet', 'coins')}
+        ${stat('CP en el modelo', '0 CP', 'las stats PvP no cuentan CP Global', 'muted', 'info')}
+      </div>
+      <div class="vnote">${icon('info')} Se muestra aparte porque cuesta Puntos de Abismo, no Kinah, y no suma al potencial total.</div>`;
+    }
+    if (s.id === 'monolitos') {
+      const dets = (s.details || []).filter(x => /Monolito #/i.test(x.label || ''));
+      const tiles = dets.map(x => {
+        const id = (/Monolito #(\d+)/i.exec(x.label || '') || [])[1] || '?';
+        const tok = (/^([\d.,]+)\s*tokens/i.exec(x.text || '') || [])[1] || '0';
+        const n = Number(String(tok).replace(/\./g, '').replace(',', '.')) || 0;
+        return `<div class="mono-tile"><div class="mono-art">${sysArt('monolitos')}</div><div class="mono-main"><div class="mono-id">Monolito #${esc(id)}</div><div class="mono-tok num">${fmt(n)} <small>tokens</small></div></div></div>`;
+      }).join('');
+      return `<div class="mono-grid">${tiles}</div>`;
+    }
+    if (s.id === 'skins') {
+      return `<div class="vnote">${icon('info')} ${esc((s.details && s.details[1] && s.details[1].text) || 'Sin colección local de apariencias para este personaje.')}</div>`;
+    }
+    return '';
+  }
+
+  function sysVCardHtml(s, d, opts = {}) {
+    const isolated = !!opts.isolated;
+    const info = sysMetaOf(s);
+    const style = `--h1:${info.hue};--h2:${info.hue2}`;
+    const pot = s.potentialCp != null ? Number(s.potentialCp) : null;
+    const cur = s.currentCp != null ? Number(s.currentCp) : null;
+    const actions = s.actions || [];
+    const actHtml = (a) => `<div class="sys-vact">
+      <div class="sys-vact-main">
+        <div class="sys-vact-title">${esc(a.title)} ${a.estimated && a.cpGain != null ? '<span class="chip tiny gold">estimado</span>' : ''}${a.requiresArcana ? '<span class="chip tiny purple">requiere Arcanas</span>' : (a.tier === 'alta' ? '<span class="chip tiny green">prioridad alta</span>' : '')}${a.qualitative ? '<span class="chip tiny">sin CP público</span>' : ''}</div>
+        ${a.detail ? `<div class="sys-vact-detail">${esc(a.detail)}</div>` : ''}
+        ${a.costText ? `<div class="sys-vact-cost">${icon('coins')} ${esc(a.costText)}</div>` : ''}
+      </div>
+      <div class="sys-vact-gain">${a.cpGain != null ? `<b class="num">+${fmt(a.cpGain)}</b><small>CP</small>` : '<b class="muted">—</b>'}</div>
+    </div>`;
+    const topActions = actions.slice(0, 3).map(actHtml).join('');
+    const restActions = actions.length > 3 ? `<details class="sys-vfold sys-vmore"><summary>Ver las ${actions.length - 3} acciones restantes</summary><div class="sys-vactions">${actions.slice(3).map(actHtml).join('')}</div></details>` : '';
+    const details = (s.details || []).length ? `<details class="sys-vfold" ${isolated ? 'open' : ''}><summary>${icon('list')} Detalles (${s.details.length})</summary><div class="sys-detail-list">${s.details.map(x => `<div class="sys-detail-row"><span class="sys-detail-label">${esc(x.label || '')}</span><span class="sys-detail-text">${esc(x.text || '')}</span></div>`).join('')}</div></details>` : '';
+    const notes = (s.notes || []).length ? `<details class="sys-vfold" ${isolated ? 'open' : ''}><summary>${icon('info')} Cómo se calcula y notas (${s.notes.length})</summary><div class="sys-notes">${s.notes.map(n => `<div>· ${esc(n)}</div>`).join('')}</div></details>` : '';
+    const widgets = sysWidgetsHtml(s, d);
+    const totalV = cur != null && pot != null ? cur + pot : 0;
+    const barHtml = totalV > 0 ? `<div class="sys-vprogress" title="Parte actual y margen estimado del sistema"><span class="sys-vprog-cur" style="width:${(cur / totalV * 100).toFixed(1)}%"></span><span class="sys-vprog-pot" style="width:${(pot / totalV * 100).toFixed(1)}%"></span></div>
+      <div class="sys-vprog-legend"><span><i class="dot cur"></i>Actual ~${fmt(cur)} CP</span><span><i class="dot pot"></i>Margen +${fmt(pot)} CP</span></div>` : '';
+    const chips = [
+      s.status === 'nodata' ? '<span class="chip tiny">No cuantificable</span>' : '',
+      s.id === 'pvp' ? '<span class="chip tiny purple">Otra moneda · no suma</span>' : '',
+      s.id === 'panteon' ? '<span class="chip tiny gold">Compra con Kinah</span>' : '',
+      s.countInTotal && s.quantifiable && Number(s.potentialCp) === 0 ? '<span class="chip tiny green">Al día</span>' : '',
+    ].filter(Boolean).join('');
+    return `<article class="sys-vcard ${isolated ? 'isolated' : ''}" data-sys="${esc(s.id)}" style="${style}">
+      <div class="sys-vcover">
+        <div class="sys-vcover-art">${sysArt(s.id)}</div>
+        <div class="sys-vcover-main">
+          <div class="sys-vkicker"><span>${esc(info.tag)}</span><i></i><span>${esc(info.sub)}</span></div>
+          <div class="sys-vname">${esc(s.name)}</div>
+          <div class="sys-vsum">${esc(s.summary || '')}</div>
+          ${chips ? `<div class="sys-vchips">${chips}</div>` : ''}
+        </div>
+        <div class="sys-vscore">
+          <div class="sys-vscore-l">${pot != null && pot > 0 ? 'Margen estimado' : (s.quantifiable ? 'Estado' : 'Sin CP público')}</div>
+          <div class="sys-vscore-v num">${pot != null && pot > 0 ? `+${fmt(pot)} <small>CP</small>` : (s.id === 'panteon' ? `${fmt((s.meta && s.meta.totalCount) || 0)} <small>piezas</small>` : (cur != null ? `${fmt(cur)} <small>CP</small>` : '—'))}</div>
+          <button class="btn small ghost sys-vbtn" data-action="sys-filter" data-sys="${isolated ? 'all' : esc(s.id)}">${isolated ? 'Ver todos' : 'Aislar'}</button>
         </div>
       </div>
-      ${s.id === 'arcanas' ? arcanaAdvisorHtml(s.meta && s.meta.advisor) : ''}
-      ${s.id === 'panteon' ? pantheonMiniHtml(s.meta) : ''}
-      ${actions ? `<div class="sys-actions">${actions}</div>` : ''}
-      ${details}
-      ${notes}
+      ${barHtml}
+      ${widgets ? `<div class="sys-vwidgets">${widgets}</div>` : ''}
+      ${s.id === 'arcanas' && s.meta && s.meta.advisor ? `<details class="sys-vfold" style="margin-top:10px"><summary>${icon('layers')} Asesor de cartas completo</summary>${arcanaAdvisorHtml(s.meta.advisor)}</details>` : ''}
+      ${actions.length ? `<div class="sys-vactions-wrap"><div class="sys-vsection">${icon('bolt')} <b>Qué hacer</b> <span class="chip tiny gold">${actions.length} acciones</span></div>${topActions}${restActions}</div>` : ''}
+      ${(details || notes) ? `<div class="sys-vfolds">${details}${notes}</div>` : ''}
     </article>`;
   }
+
   VIEW_RENDER.sistemas = (d) => {
     const sy = d.systems;
     if (!sy || !sy.systems) return `<div class="empty-state"><b>Sin datos de sistemas</b>No se pudieron analizar los sistemas de este personaje.</div>`;
+    const c = d.character || {};
     const order = (s) => (s.quantifiable && s.potentialCp > 0 ? 1000000 + s.potentialCp : (s.status === 'nodata' ? 0 : 1000 + (s.potentialCp || 0)));
     const list = [...sy.systems].sort((a, b) => order(b) - order(a));
     const filter = state.sysFilter && state.sysFilter !== 'all' && list.some(s => s.id === state.sysFilter) ? state.sysFilter : 'all';
     const shown = filter === 'all' ? list : list.filter(s => s.id === filter);
-    const isolatedSys = filter !== 'all' ? list.find(s => s.id === filter) : null;
     const res = d.resources || {};
-    const filterHtml = `<div class="sys-filter-bar">
-        <span class="input-label">${icon('target')} Aislar sistema</span>
-        <div class="pill-tabs" style="margin:0">
-          <button class="pill ${filter === 'all' ? 'active' : ''}" data-action="sys-filter" data-sys="all">Todos <span class="n">${list.length}</span></button>
-          ${list.map(s => `<button class="pill ${filter === s.id ? 'active' : ''}" data-action="sys-filter" data-sys="${esc(s.id)}" title="${esc(s.name)}${s.potentialCp > 0 ? ` · margen +${fmt(s.potentialCp)} CP` : ''}">${esc(s.short || s.name)}${s.potentialCp > 0 ? ` <span class="n">+${fmtK(s.potentialCp)}</span>` : ''}</button>`).join('')}
+    const totalPot = Number(sy.totalPotentialCp) || 0;
+    const pvpPot = Number(sy.pvpPotentialCp) || 0;
+    const maxPot = Math.max(1, ...list.map(s => Number(s.potentialCp) || 0));
+    const segments = list.filter(s => s.countInTotal && s.quantifiable && Number(s.potentialCp) > 0);
+    const segSum = segments.reduce((n, s) => n + Number(s.potentialCp), 0) || 1;
+    const R = 46, CC = 2 * Math.PI * R; let off = 0;
+    const segSvg = segments.map(s => {
+      const info = sysMetaOf(s); const len = (Number(s.potentialCp) / segSum) * CC;
+      const el = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${info.hue}" stroke-width="11" stroke-dasharray="${Math.max(0.6, len - 2.4)} ${CC}" stroke-dashoffset="${-off}" stroke-linecap="round" transform="rotate(-90 60 60)"/>`;
+      off += len; return el;
+    }).join('');
+    const withMargin = list.filter(s => s.countInTotal && s.quantifiable && Number(s.potentialCp) > 0).length;
+    const countInTotal = list.filter(s => s.countInTotal && s.quantifiable).length;
+    const tile = (s) => {
+      const info = sysMetaOf(s); const pot = Number(s.potentialCp) || 0;
+      const pct = pot > 0 ? pot / maxPot * 100 : 0;
+      const share = pot > 0 ? pot / segSum * 100 : 0;
+      const active = filter === s.id;
+      const foot = pot > 0 ? `${fmt(share, 1)} %` : (s.id === 'pvp' ? 'PvP · aparte' : (s.id === 'panteon' ? 'Cuadros y estatuas' : (s.status === 'nodata' ? 'No cuantificable' : 'Al día')));
+      const val = pot > 0 ? `+${fmt(pot)} <small>CP</small>` : (s.id === 'panteon' ? `${fmt((s.meta && s.meta.totalCount) || 0)} <small>piezas</small>` : (s.status === 'nodata' ? '<small>sin datos</small>' : '<small>0 CP</small>'));
+      return `<button class="sys-tile ${active ? 'active' : ''} ${pot > 0 ? 'has' : ''}" data-action="sys-filter" data-sys="${esc(s.id)}" style="--h1:${info.hue};--h2:${info.hue2}" title="${esc(s.name)}${pot > 0 ? ` · margen +${fmt(pot)} CP (${fmt(share, 1)} % del total)` : ''}${s.currentCp != null ? ` · actual ~${fmt(s.currentCp)} CP` : ''}">
+        <span class="sys-tile-glow"></span>
+        <span class="sys-tile-art">${sysArt(s.id)}</span>
+        <span class="sys-tile-body"><span class="sys-tile-name">${esc(info.label)}</span><span class="sys-tile-sub">${esc(info.sub)}</span></span>
+        <span class="sys-tile-val num">${val}</span>
+        <span class="sys-tile-bar">${vbar(pct)}</span>
+        <span class="sys-tile-foot"><span>${foot}</span><span>${s.currentCp != null ? '~' + fmt(s.currentCp) + ' CP' : ''}</span></span>
+      </button>`;
+    };
+    const groupA = list.filter(s => s.countInTotal && s.quantifiable && Number(s.potentialCp) > 0);
+    const groupB = list.filter(s => s.countInTotal && s.quantifiable && !(Number(s.potentialCp) > 0));
+    const groupC = list.filter(s => !(s.countInTotal && s.quantifiable));
+    const groupHead = (cls, ico, title, desc, arr) => arr.length ? `<div class="sys-group-head ${cls}"><span class="sys-group-ico">${icon(ico)}</span><div><b>${esc(title)}</b><small>${esc(desc)}</small></div><span class="chip tiny">${arr.length}</span></div>` : '';
+    const cards = (arr) => `<div class="sys-vlist">${arr.map(s => sysVCardHtml(s, d, { isolated: filter === s.id })).join('')}</div>`;
+    const avatar = c.profileImage
+      ? `<img src="${esc(c.profileImage)}" alt="" onerror="this.remove()">`
+      : esc(String(c.name || '?').slice(0, 1).toUpperCase());
+    const hero = `<section class="sys-hero">
+      <div class="sys-hero-art1" aria-hidden="true">${sysArt('panteon')}</div>
+      <div class="sys-hero-art2" aria-hidden="true">${sysArt('skills')}</div>
+      <div class="sys-hero-id">
+        <div class="sys-hero-avatar"><span class="sys-hero-fb">${esc(String(c.name || '?').slice(0, 1).toUpperCase())}</span>${avatar}<span class="sys-hero-cp num">${fmtK(c.combatPower)}<small>CP</small></span></div>
+        <div class="sys-hero-txt">
+          <div class="sys-hero-kicker">Progresión del personaje · Nv. ${esc(c.level)}</div>
+          <div class="sys-hero-name">${esc(c.name || 'Personaje')}</div>
+          <div class="sys-hero-meta">${esc(classEs(c.classId, c.className))} · IL ${fmt(c.itemLevel)} · GS ${fmt(c.gearScore)}</div>
+          <div class="sys-hero-legend"><span><i class="dot cur"></i>Actual</span><span><i class="dot pot"></i>Margen</span><span><i class="dot pvp"></i>PvP aparte</span></div>
         </div>
       </div>
-      ${isolatedSys ? `<div class="note-box" style="margin:8px 0 0">${icon('target')} Viendo solo <b>${esc(isolatedSys.name)}</b>. Pulsa «Ver todos» o «Todos» para volver a la lista completa.</div>` : ''}`;
-    return `
-      <section class="card">
-        <div class="card-head" style="margin-bottom:10px">
-          <div><div class="card-title">${icon('layers')} Todos los sistemas de progresión</div><div class="card-sub">Revisión completa del personaje: equipo (con materiales), piedras de maná y sagradas, arcanas, Daevanion, títulos, alas, Genus, mascotas, líneas de alma, PvP de Abismo, habilidades/estigmas, Panteón, monolitos y apariencias. Cada sistema usa sus datos reales de Questlog / API oficial / catálogo; los valores sin fórmula pública se marcan como <b>no cuantificables</b> o <b>estimados</b>. Usa <b>Aislar</b> para ver un solo sistema con todo su detalle abierto.</div></div>
-          <span class="chip gold">CP estimado</span>
-        </div>
-        <div class="plan-summary" style="margin:0">
-          <div class="plan-stat"><div class="l">Potencial en sistemas</div><div class="v num gold">+${fmt(sy.totalPotentialCp)} CP</div></div>
-          <div class="plan-stat"><div class="l">Sistemas cuantificados</div><div class="v num">${sy.quantifiedCount}</div></div>
-          <div class="plan-stat"><div class="l">Potencial PvP (Abismo)</div><div class="v num purple">+${fmt(sy.pvpPotentialCp || 0)} CP</div></div>
-          <div class="plan-stat"><div class="l">Inventario local</div><div class="v num">${sy.inventoryKnown ? fmtK(res.kinah) + ' Kinah' : 'No disponible'}</div></div>
-        </div>
-        <div class="muted" style="font-size:11.5px;margin-top:10px">El potencial de sistemas suma los márgenes teóricos de maná, líneas de alma, arcanas, Daevanion, títulos, alas, Genus, mascotas y habilidades/estigmas. No es aditivo con el ranking de mejoras de equipo (son sistemas independientes) ni incluye PvP de Abismo (se muestra aparte porque cuesta Puntos de Abismo, no Kinah).</div>
-        ${filterHtml}
-      </section>
-      <div class="sys-grid section-gap">${shown.map(s => sysCardHtml(s, { isolated: filter === s.id, open: filter === s.id })).join('')}</div>
-    `;
+      <div class="sys-hero-donut" title="Reparto del margen total de CP entre los sistemas cuantificables">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${R}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="11"/>${segSvg}</svg>
+        <div class="sys-hero-donut-c"><b class="num">+${fmt(totalPot)}</b><small>CP de margen</small></div>
+      </div>
+      <div class="sys-hero-stats">
+        <div class="sys-hs"><span class="sys-hs-ico gold">${icon('trend')}</span><div><small>Margen en sistemas</small><b class="num gold">+${fmt(totalPot)} CP</b></div></div>
+        <div class="sys-hs"><span class="sys-hs-ico green">${icon('layers')}</span><div><small>Con margen</small><b class="num">${withMargin} <span class="muted">de ${countInTotal}</span></b></div></div>
+        <div class="sys-hs"><span class="sys-hs-ico purple">${icon('swords')}</span><div><small>PvP Abismo (aparte)</small><b class="num purple">+${fmt(pvpPot)} CP</b></div></div>
+        <div class="sys-hs"><span class="sys-hs-ico blue">${icon('coins')}</span><div><small>Inventario local</small><b class="num">${sy.inventoryKnown ? fmtK(res.kinah) + ' Kinah' : 'No disponible'}</b></div></div>
+      </div>
+    </section>`;
+    const mapHead = `<div class="sys-map-head">
+      <div><b>${icon('layers')} Mapa de sistemas</b><small>Pulsa un sistema para aislarlo y ver todo su detalle. La barra y el % indican cuánto aporta cada uno al margen total de CP; los apagados no tienen margen pendiente.</small></div>
+      ${filter !== 'all' ? `<button class="btn small ghost" data-action="sys-filter" data-sys="all">${icon('x')} Ver todos</button>` : ''}
+    </div>`;
+    const map = `<section class="sys-map">${mapHead}<div class="sys-tiles">${list.map(tile).join('')}</div></section>`;
+    const body = filter === 'all'
+      ? `${groupHead('a', 'trend', 'Oportunidades de CP', 'Sistemas con margen estimado dentro del total, de mayor a menor', groupA)}${cards(groupA)}
+         ${groupB.length ? groupHead('b', 'check', 'Al día', 'Sistemas cuantificables sin margen pendiente', groupB) + cards(groupB) : ''}
+         ${groupC.length ? groupHead('c', 'info', 'Otros sistemas', 'Se muestran aparte: otra moneda (PvP), compras con Kinah (Panteón) o sin datos públicos', groupC) + cards(groupC) : ''}`
+      : cards(shown);
+    return `${hero}${map}<div class="sys-body">${body}</div>`;
   };
 
   // ===== CONTENIDO =====
