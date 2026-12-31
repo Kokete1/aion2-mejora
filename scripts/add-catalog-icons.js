@@ -16,9 +16,17 @@ function readGz(file) { return JSON.parse(zlib.gunzipSync(fs.readFileSync(file))
 function writeGz(file, data) { fs.writeFileSync(file, zlib.gzipSync(Buffer.from(JSON.stringify(data)))); }
 const rawWings = readRaw('wings.json');
 const rawPets = readRaw('pets.json');
+const rawEquipment = readRaw('equipmentItems.json');
 const wingIcons = new Map(rawWings.map(w => [String(w.id), iconFile(w.icon)]));
 const petIcons = new Map(rawPets.map(p => [String(p.id), iconFile(p.icon)]));
+const equipmentIcons = new Map(rawEquipment.map(it => [String(it.id), iconFile(it.icon)]));
 for (const dir of ['data/catalogs', 'build/data-clean/catalogs']) {
+  const ef = path.join(ROOT, dir, 'equipment.json.gz');
+  if (fs.existsSync(ef)) {
+    const eq = readGz(ef);
+    let n = 0; for (const [id, it] of Object.entries(eq)) { const ic = equipmentIcons.get(String(id)); if (ic && it) { it.ic = ic; n++; } }
+    writeGz(ef, eq); console.log(dir, 'equipment con icono:', n, '/', Object.keys(eq).length);
+  }
   const wf = path.join(ROOT, dir, 'wings.json.gz');
   const pf = path.join(ROOT, dir, 'pets.json.gz');
   if (fs.existsSync(wf)) {

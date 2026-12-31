@@ -1,4 +1,4 @@
-/* Aion2 · Mejora — Mini medidor de DPS (captura propia; horizontal o vertical; bloqueado = no clicable) */
+/* Aion 2 Planner — Mini medidor de DPS (captura propia; horizontal o vertical; bloqueado = no clicable) */
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -352,7 +352,7 @@
     if (st.mode === 'offline') html = idleHtml(snap, true, st.text);
     else if (!snap.fight) html = idleHtml(snap, false);
     else html = state.layout === 'horizontal' ? fightHorizontalHtml(snap.fight) : fightVerticalHtml(snap.fight);
-    if (content.innerHTML !== html) content.innerHTML = html;
+    if (content._srcHtml !== html) { content._srcHtml = html; content.innerHTML = html; }
     requestAnimationFrame(resize);
   }
 

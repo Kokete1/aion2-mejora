@@ -1,8 +1,8 @@
 {
   "name": "aion2-mejora",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "Asesor de mejoras, costes reales con materiales y contenido eficiente (farmeo, mascotas, mazmorras) para Aion 2 Global, con overlay siempre visible, captura propia de Aion 2 (Party Finder y mini DPS) sin depender de Questlog.",
-  "author": "Aion2 Mejora",
+  "author": "Aion 2 Planner",
   "private": true,
   "type": "commonjs",
   "main": "electron/main.js",
@@ -31,9 +31,9 @@
   },
   "build": {
     "appId": "com.aion2mejora.app",
-    "productName": "Aion2 Mejora",
+    "productName": "Aion 2 Planner",
     "artifactName": "Aion2-Mejora-Setup-${version}.${ext}",
-    "copyright": "Aion2 · Mejora",
+    "copyright": "Aion 2 Planner",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -77,8 +77,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Aion2 Mejora",
-      "uninstallDisplayName": "Aion2 · Mejora",
+      "shortcutName": "Aion 2 Planner",
+      "uninstallDisplayName": "Aion 2 Planner",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
       "installerIcon": "build/icon.ico",

@@ -1,4 +1,4 @@
-/* Aion2 · Mejora — overlay compacto (siempre encima) */
+/* Aion 2 Planner — overlay compacto (siempre encima) */
 (() => {
   'use strict';
   const CHAR_STORE_KEY = 'aion2mejora.charKey';
@@ -233,7 +233,7 @@
 
       if (top) {
         const topCost = top.totalCost ?? top.kinah;
-        const matText = top.materials && top.materials.length ? top.materials.map(m => `${Math.ceil(m.expected)}× ${m.name.replace(/\(vinculado\)/i, '').split(' ').slice(0, 2).join(' ')}`).join(' + ') : (top.materialShort || '');
+        const matText = top.materials && top.materials.length ? top.materials.map(m => { const nm = String(m.name || '').replace(/\s*\(vinculado\)/i, '').replace('Piedra de superación', 'P. superación').replace('Piedra de mejora', 'P. mejora').replace('Piedra de maná', 'P. maná').replace('Piedra filosofal', 'P. filosofal').replace(/^Piedra de /i, 'P. '); return `${Math.ceil(m.expected)}× ${nm.split(' ').slice(0, 3).join(' ')}`; }).join(' + ') : (top.materialShort || '');
         inner += `<div class="ov-section"><div class="ov-label">${icon('bolt')} Mejor mejora ahora <span class="right">${fmt(next.length)} opciones</span></div>
           <div class="ov-top" ${overlayAPI ? 'data-ov="open" title="Abrir panel principal"' : ''}>
             ${itemIcon(top)}

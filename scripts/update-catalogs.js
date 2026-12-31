@@ -63,6 +63,7 @@ const slimCost = (e) => {
 
 function slimEquipmentItem(it) {
   const o = { n: it.name, g: it.grade, mc: it.mainCategory, sc: it.subCategory, t: it.itemTier };
+  if (it.icon) { const icTail = String(it.icon).split('/').pop().split('.')[0]; if (icTail) o.ic = icTail + '.png'; }
   if (it.equipmentInfo) {
     const e = it.equipmentInfo;
     o.ei = { il: e.itemLevel || 0, bl: e.itemBasicLevel || 0, ms: e.magicStoneSlotCount || 0, gs: e.godStoneSlotCount || 0, sr: e.soulbindRandomStatCount || 0, sk: e.soulbindRandomSkillCount || 0, ig: e.imprintMagicStoneCostGold || 0 };

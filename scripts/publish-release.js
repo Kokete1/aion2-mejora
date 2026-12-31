@@ -64,7 +64,7 @@ function api(method, urlPath, body, token, { timeoutMs = 30000 } = {}) {
     const req = https.request(u, {
       method,
       headers: {
-        Authorization: 'Bearer ' + token, 'User-Agent': 'Aion2-Mejora-Release', Accept: 'application/vnd.github+json',
+        Authorization: 'Bearer ' + token, 'User-Agent': 'Aion2-Planner-Release', Accept: 'application/vnd.github+json',
         ...(data ? { 'Content-Type': 'application/json', 'Content-Length': data.length } : {}),
       },
     }, (res) => {
@@ -89,7 +89,7 @@ function uploadAsset(uploadUrlBase, filePath, name, token) {
     const req = https.request(u, {
       method: 'POST',
       headers: {
-        Authorization: 'Bearer ' + token, 'User-Agent': 'Aion2-Mejora-Release', Accept: 'application/vnd.github+json',
+        Authorization: 'Bearer ' + token, 'User-Agent': 'Aion2-Planner-Release', Accept: 'application/vnd.github+json',
         'Content-Type': 'application/octet-stream', 'Content-Length': stat.size,
       },
     }, (res) => {
@@ -117,10 +117,10 @@ function uploadAsset(uploadUrlBase, filePath, name, token) {
   const token = getToken();
   if (!token) { console.error('Falta token de GitHub (GITHUB_TOKEN/GH_TOKEN o git credential manager).'); process.exit(1); }
   const dry = process.argv.includes('--dry-run');
-  const notes = arg('--notes') || readmeNotes() || `Aion2 · Mejora v${version}`;
+  const notes = arg('--notes') || readmeNotes() || `Aion 2 Planner v${version}`;
   const size = fs.statSync(installerPath).size;
   const sha256 = await sha256File(installerPath);
-  const latest = { version, tag, name: `Aion2 · Mejora v${version}`, publishedAt: new Date().toISOString(), notes, installer: { name: installerName, size, sha256 } };
+  const latest = { version, tag, name: `Aion 2 Planner v${version}`, publishedAt: new Date().toISOString(), notes, installer: { name: installerName, size, sha256 } };
   const latestPath = path.join(distDir, 'latest.json');
   fs.writeFileSync(latestPath, JSON.stringify(latest, null, 2));
   console.log(`Instalador: ${installerName} · ${(size / 1048576).toFixed(1)} MB · sha256 ${sha256.slice(0, 16)}…`);

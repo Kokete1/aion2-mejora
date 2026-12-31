@@ -1,5 +1,5 @@
 ; ============================================================================
-;  Aion2 · Mejora — personalización del instalador NSIS
+;  Aion 2 Planner — personalización del instalador NSIS
 ;  Comprueba si Npcap está instalado y, si falta, ofrece descargarlo e
 ;  instalarlo desde la web oficial (npcap.com) con su propio instalador.
 ; ============================================================================
@@ -79,7 +79,7 @@ Function InstallNpcapNow
   DetailPrint "Instalador de Npcap cerrado (código $2)."
   Call CheckNpcapPresent
   ${If} $NpcapPresent != "1"
-    MessageBox MB_OK|MB_ICONINFORMATION "No se ha detectado Npcap después de cerrar su instalador.$\r$\n$\r$\nPuedes instalarlo cuando quieras desde https://npcap.com (gratuito). Aion2 · Mejora funciona sin Npcap, pero la captura en vivo (Party Finder, solicitudes y Mini DPS) lo necesita."
+    MessageBox MB_OK|MB_ICONINFORMATION "No se ha detectado Npcap después de cerrar su instalador.$\r$\n$\r$\nPuedes instalarlo cuando quieras desde https://npcap.com (gratuito). Aion 2 Planner funciona sin Npcap, pero la captura en vivo (Party Finder, solicitudes y Mini DPS) lo necesita."
   ${EndIf}
 FunctionEnd
 

@@ -51,7 +51,7 @@ function digestSha(asset) {
   return m ? m[1].toLowerCase() : '';
 }
 function isInstallerAsset(a) {
-  return !!(a && /^Aion2-Mejora-Setup-.*\.exe$/i.test(String(a.name || '')) && !/\.(blockmap|yml|yaml)$/i.test(String(a.name || '')));
+  return !!(a && /^Aion2-(?:Mejora|Planner)-Setup-.*\.exe$/i.test(String(a.name || '')) && !/\.(blockmap|yml|yaml)$/i.test(String(a.name || '')));
 }
 /** A partir del JSON de la release de GitHub (+ latest.json opcional) devuelve la información a instalar. */
 function pickReleaseInfo(release, latestJson) {
@@ -71,7 +71,7 @@ function pickReleaseInfo(release, latestJson) {
   return {
     version,
     tag: release.tag_name || ('v' + version),
-    name: release.name || ('Aion2 · Mejora v' + version),
+    name: release.name || ('Aion 2 Planner v' + version),
     notes: normalizeNotes((lj && lj.notes) || release.body || ''),
     publishedAt: release.published_at || (lj && lj.publishedAt) || null,
     pageUrl: release.html_url || `https://github.com/${REPO.owner}/${REPO.name}/releases/latest`,
@@ -94,7 +94,7 @@ function request(url, { headers = {}, timeoutMs = 20000, redirects = 0 } = {}) {
     let u;
     try { u = new URL(url); } catch { return reject(new Error('URL no válida')); }
     if (u.protocol !== 'https:') return reject(new Error('Solo se admite https'));
-    const req = https.get(u, { headers: { 'User-Agent': 'Aion2-Mejora', ...headers } }, (res) => {
+    const req = https.get(u, { headers: { 'User-Agent': 'Aion2-Planner', ...headers } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
         if (redirects >= MAX_REDIRECTS) return reject(new Error('Demasiadas redirecciones'));
@@ -128,7 +128,7 @@ function createUpdater(opts = {}) {
   const isDev = opts.isDev != null ? !!opts.isDev : !app.isPackaged;
   const force = !!opts.force;
   const canUpdate = !isDev || force;
-  const downloadDir = opts.downloadDir || path.join(app.getPath('temp'), 'aion2-mejora-update');
+  const downloadDir = opts.downloadDir || path.join(app.getPath('temp'), 'aion2-planner-update');
   const fetchTextImpl = opts.fetchText || fetchText;
   const requestImpl = opts.request || request;
   const spawnImpl = opts.spawn || spawn;

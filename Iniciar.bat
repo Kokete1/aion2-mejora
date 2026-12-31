@@ -1,5 +1,5 @@
 @echo off
-title Aion2 - Mejora (Overlay)
+title Aion 2 Planner (Overlay)
 cd /d "%~dp0"
 if not exist "node_modules\electron\dist\electron.exe" (
   echo Instalando dependencias por primera vez...

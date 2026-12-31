@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Aion2 · Mejora — aplicación de escritorio con overlay siempre visible.
+ * Aion 2 Planner — aplicación de escritorio con overlay siempre visible.
  * Arranca el servidor local embebido, abre el panel principal y el overlay,
  * y queda en la bandeja del sistema.
  */
@@ -121,7 +121,7 @@ async function ensureServer() {
     try {
       const r = await startServer({ port, host: '127.0.0.1' });
       if (!r.existing) { serverInfo = r; return r; }
-      // Puerto ocupado: comprobar si ya es una instancia compatible de Aion2 · Mejora
+      // Puerto ocupado: comprobar si ya es una instancia compatible de Aion 2 Planner
       try {
         const res = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(1500) });
         const h = await res.json();
@@ -391,8 +391,8 @@ function createLiveWindows() {
     });
     return win;
   };
-  dpsWindow = make('dps', 'dps.html', 640, dpsHeight, 'Aion2 · Mejora — Mini DPS');
-  applicantsWindow = make('applicants', 'applicants.html', 380, applicantsHeight, 'Aion2 · Mejora — Solicitudes');
+  dpsWindow = make('dps', 'dps.html', 640, dpsHeight, 'Aion 2 Planner — Mini DPS');
+  applicantsWindow = make('applicants', 'applicants.html', 380, applicantsHeight, 'Aion 2 Planner — Solicitudes');
 }
 
 function toggleLiveWin(kind) {
@@ -426,7 +426,7 @@ function createMainWindow() {
   mainWindow = new BrowserWindow({
     width: Math.max(980, Number(w.width) || 1440), height: Math.max(640, Number(w.height) || 900),
     minWidth: 980, minHeight: 640, show: false, autoHideMenuBar: true,
-    backgroundColor: '#0a0d14', title: 'Aion2 · Mejora', icon: path.join(ASSETS, 'icon.png'),
+    backgroundColor: '#0a0d14', title: 'Aion 2 Planner', icon: path.join(ASSETS, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload-main.js'), contextIsolation: true, nodeIntegration: false },
   });
   mainWindow.loadURL(`${serverInfo.url}/`);
@@ -478,35 +478,51 @@ function toggleOpenAtLogin() {
   saveSettings(); rebuildTrayMenu();
 }
 
+// Menú de bandeja en el idioma elegido en la interfaz (el renderer avisa por IPC «ui:lang»).
+const TRAY_T = {
+  es: { open: 'Abrir panel principal', showOverlay: 'Mostrar overlay', compact: 'Overlay compacto', dps: 'Mini DPS (no clicable)  (Ctrl+Mayús+D)', apps: 'Mini solicitudes Party Finder (no clicable)  (Ctrl+Mayús+A)', moveDps: 'Mover mini DPS…  (Ctrl+Mayús+E)', placingDps: 'Colocando mini DPS… (arrástralo y pulsa Bloquear)', moveApps: 'Mover mini solicitudes…', placingApps: 'Colocando mini solicitudes… (arrástralo y pulsa Bloquear)', lockClick: 'Bloquear clic en overlay  (Ctrl+Mayús+L)', onTop: 'Siempre encima', startWin: 'Iniciar con Windows', version: 'Versión', checkUpdate: 'Buscar actualización', quit: 'Salir' },
+  en: { open: 'Open main panel', showOverlay: 'Show overlay', compact: 'Compact overlay', dps: 'Mini DPS (click-through)  (Ctrl+Shift+D)', apps: 'Mini Party Finder applicants (click-through)  (Ctrl+Shift+A)', moveDps: 'Move mini DPS…  (Ctrl+Shift+E)', placingDps: 'Placing mini DPS… (drag it and press Lock)', moveApps: 'Move mini applicants…', placingApps: 'Placing mini applicants… (drag it and press Lock)', lockClick: 'Lock overlay clicks  (Ctrl+Shift+L)', onTop: 'Always on top', startWin: 'Start with Windows', version: 'Version', checkUpdate: 'Check for updates', quit: 'Quit' },
+  pt: { open: 'Abrir painel principal', showOverlay: 'Mostrar overlay', compact: 'Overlay compacto', dps: 'Mini DPS (não clicável)  (Ctrl+Shift+D)', apps: 'Mini solicitações Party Finder (não clicável)  (Ctrl+Shift+A)', moveDps: 'Mover mini DPS…  (Ctrl+Shift+E)', placingDps: 'Posicionando mini DPS… (arraste e pressione Bloquear)', moveApps: 'Mover mini solicitações…', placingApps: 'Posicionando mini solicitações… (arraste e pressione Bloquear)', lockClick: 'Bloquear cliques no overlay  (Ctrl+Shift+L)', onTop: 'Sempre no topo', startWin: 'Iniciar com o Windows', version: 'Versão', checkUpdate: 'Verificar atualizações', quit: 'Sair' },
+  de: { open: 'Hauptfenster öffnen', showOverlay: 'Overlay anzeigen', compact: 'Kompaktes Overlay', dps: 'Mini-DPS (klickdurchlässig)  (Strg+Umschalt+D)', apps: 'Mini-Party-Finder-Bewerber (klickdurchlässig)  (Strg+Umschalt+A)', moveDps: 'Mini-DPS verschieben…  (Strg+Umschalt+E)', placingDps: 'Mini-DPS wird platziert… (ziehen und Sperren drücken)', moveApps: 'Mini-Bewerber verschieben…', placingApps: 'Mini-Bewerber werden platziert… (ziehen und Sperren drücken)', lockClick: 'Overlay-Klicks sperren  (Strg+Umschalt+L)', onTop: 'Immer im Vordergrund', startWin: 'Mit Windows starten', version: 'Version', checkUpdate: 'Nach Updates suchen', quit: 'Beenden' },
+  fr: { open: 'Ouvrir le panneau principal', showOverlay: 'Afficher l\'overlay', compact: 'Overlay compact', dps: 'Mini DPS (non cliquable)  (Ctrl+Maj+D)', apps: 'Mini candidatures Party Finder (non cliquable)  (Ctrl+Maj+A)', moveDps: 'Déplacer le mini DPS…  (Ctrl+Maj+E)', placingDps: 'Placement du mini DPS… (faites-le glisser et appuyez sur Verrouiller)', moveApps: 'Déplacer les mini candidatures…', placingApps: 'Placement des mini candidatures… (faites-les glisser et appuyez sur Verrouiller)', lockClick: 'Bloquer les clics sur l\'overlay  (Ctrl+Maj+L)', onTop: 'Toujours au premier plan', startWin: 'Lancer avec Windows', version: 'Version', checkUpdate: 'Rechercher une mise à jour', quit: 'Quitter' },
+  ru: { open: 'Открыть главную панель', showOverlay: 'Показать оверлей', compact: 'Компактный оверлей', dps: 'Мини-DPS (некликабельный)  (Ctrl+Shift+D)', apps: 'Мини-заявки Party Finder (некликабельные)  (Ctrl+Shift+A)', moveDps: 'Переместить мини-DPS…  (Ctrl+Shift+E)', placingDps: 'Размещение мини-DPS… (перетащите и нажмите «Заблокировать»)', moveApps: 'Переместить мини-заявки…', placingApps: 'Размещение мини-заявок… (перетащите и нажмите «Заблокировать»)', lockClick: 'Заблокировать клики по оверлею  (Ctrl+Shift+L)', onTop: 'Поверх всех окон', startWin: 'Запускать с Windows', version: 'Версия', checkUpdate: 'Проверить обновления', quit: 'Выход' },
+};
+let uiLang = 'es';
+function trayT() { return TRAY_T[uiLang] || TRAY_T.es; }
 function rebuildTrayMenu() {
   if (!tray) return;
+  const t = trayT();
   const o = settings.overlay;
   const visible = !!(overlayWindow && !overlayWindow.isDestroyed() && overlayWindow.isVisible());
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Abrir panel principal', click: showMain },
-    { label: 'Mostrar overlay', type: 'checkbox', checked: visible, click: toggleOverlay },
-    { label: 'Overlay compacto', type: 'checkbox', checked: !!o.compact, click: () => setOverlaySetting({ compact: !o.compact }) },
+    { label: t.open, click: showMain },
+    { label: t.showOverlay, type: 'checkbox', checked: visible, click: toggleOverlay },
+    { label: t.compact, type: 'checkbox', checked: !!o.compact, click: () => setOverlaySetting({ compact: !o.compact }) },
     { type: 'separator' },
-    { label: 'Mini DPS (no clicable)  (Ctrl+Mayús+D)', type: 'checkbox', checked: settings.dps.visible !== false, click: () => toggleLiveWin('dps') },
-    { label: 'Mini solicitudes Party Finder (no clicable)  (Ctrl+Mayús+A)', type: 'checkbox', checked: settings.applicants.visible !== false, click: () => toggleLiveWin('applicants') },
-    { label: settings.dps.editing ? 'Colocando mini DPS… (arrástralo y pulsa Bloquear)' : 'Mover mini DPS…  (Ctrl+Mayús+E)', type: 'checkbox', checked: !!settings.dps.editing, click: () => toggleLiveEdit('dps') },
-    { label: settings.applicants.editing ? 'Colocando mini solicitudes… (arrástralo y pulsa Bloquear)' : 'Mover mini solicitudes…', type: 'checkbox', checked: !!settings.applicants.editing, click: () => toggleLiveEdit('applicants') },
+    { label: t.dps, type: 'checkbox', checked: settings.dps.visible !== false, click: () => toggleLiveWin('dps') },
+    { label: t.apps, type: 'checkbox', checked: settings.applicants.visible !== false, click: () => toggleLiveWin('applicants') },
+    { label: settings.dps.editing ? t.placingDps : t.moveDps, type: 'checkbox', checked: !!settings.dps.editing, click: () => toggleLiveEdit('dps') },
+    { label: settings.applicants.editing ? t.placingApps : t.moveApps, type: 'checkbox', checked: !!settings.applicants.editing, click: () => toggleLiveEdit('applicants') },
     { type: 'separator' },
-    { label: 'Bloquear clic en overlay  (Ctrl+Mayús+L)', type: 'checkbox', checked: !!o.clickThrough, click: toggleClickThrough },
-    { label: 'Siempre encima', type: 'checkbox', checked: !!o.alwaysOnTop, click: toggleAlwaysOnTop },
-    { label: 'Iniciar con Windows', type: 'checkbox', checked: !!settings.openAtLogin, click: toggleOpenAtLogin },
+    { label: t.lockClick, type: 'checkbox', checked: !!o.clickThrough, click: toggleClickThrough },
+    { label: t.onTop, type: 'checkbox', checked: !!o.alwaysOnTop, click: toggleAlwaysOnTop },
+    { label: t.startWin, type: 'checkbox', checked: !!settings.openAtLogin, click: toggleOpenAtLogin },
     { type: 'separator' },
-    { label: `Versión ${APP_VERSION}`, enabled: false },
-    { label: 'Buscar actualización', click: () => { showMain(); if (updater) updater.check({ manual: true }).catch(() => {}); } },
-    { label: 'Salir', click: () => { isQuitting = true; app.quit(); } },
+    { label: `${t.version} ${APP_VERSION}`, enabled: false },
+    { label: t.checkUpdate, click: () => { showMain(); if (updater) updater.check({ manual: true }).catch(() => {}); } },
+    { label: t.quit, click: () => { isQuitting = true; app.quit(); } },
   ]));
 }
+ipcMain.on('ui:lang', (_ev, lang) => {
+  if (typeof lang !== 'string' || !TRAY_T[lang] || lang === uiLang) return;
+  uiLang = lang; rebuildTrayMenu();
+});
 
 function createTray() {
   try {
     const img = nativeImage.createFromPath(path.join(ASSETS, 'icon.png')).resize({ width: 16, height: 16 });
     tray = new Tray(img);
-    tray.setToolTip('Aion2 · Mejora — overlay');
+    tray.setToolTip('Aion 2 Planner — overlay');
     tray.on('click', toggleOverlay);
     tray.on('double-click', showMain);
     rebuildTrayMenu();

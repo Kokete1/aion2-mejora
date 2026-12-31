@@ -5,6 +5,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('desktopLive', {
   getState: () => ipcRenderer.invoke('livewin:get-state'),
   set: (patch) => ipcRenderer.invoke('livewin:set', patch),
+  setUiLang: (lang) => ipcRenderer.send('ui:lang', String(lang || 'es')),
   onState: (cb) => {
     const fn = (_ev, st) => { try { cb(st); } catch {} };
     ipcRenderer.on('livewin:state', fn);

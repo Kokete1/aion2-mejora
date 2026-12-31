@@ -1,4 +1,4 @@
-/* Aion2 · Mejora — Mini panel de solicitudes de Party Finder (no clicable, siempre encima) */
+/* Aion 2 Planner — Mini panel de solicitudes de Party Finder (no clicable, siempre encima) */
 (() => {
   'use strict';
   const $ = (s) => document.querySelector(s);
@@ -229,7 +229,7 @@
       if ((party.applicants || []).length > 0) html = shellHtml(party);
       else if (party.isLeader) html = miniHtml();
     }
-    if (content.innerHTML !== html) content.innerHTML = html;
+    if (content._srcHtml !== html) { content._srcHtml = html; content.innerHTML = html; }
     requestAnimationFrame(resize);
   }
 

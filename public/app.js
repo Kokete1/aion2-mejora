@@ -1,4 +1,4 @@
-/* Aion2 · Mejora — frontend sin dependencias */
+/* Aion 2 Planner — frontend sin dependencias */
 (() => {
   'use strict';
 
@@ -44,6 +44,7 @@
     move: '<polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-3.3 4.3"/><path d="M6.5 6.7C3.6 8.7 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.4 2.4 3.8 5.6 3.8 9s-1.4 6.6-3.8 9c-2.4-2.4-3.8-5.6-3.8-9S9.6 5.4 12 3Z"/>',
   };
   const icon = (name, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
@@ -104,6 +105,7 @@
     contenido: { title: 'Contenido eficiente', icon: 'compass', sub: 'Qué hacer para avanzar más rápido' },
     vivo: { title: 'En vivo', icon: 'activity', sub: 'Party Finder, solicitudes con CP y equipo, y DPS en tiempo real' },
     mercado: { title: 'Mercado · Kaisinel', icon: 'store', sub: 'Precios y tipo de cambio' },
+    compras: { title: 'Cosas a comprar', icon: 'bag', sub: 'Mercado: alas, cuadros y materiales que te suben el CP' },
     fuentes: { title: 'Fuentes y método', icon: 'database', sub: 'De dónde salen los números' },
   };
   const NAV = [
@@ -116,6 +118,7 @@
     { id: 'contenido', label: 'Contenido eficiente', icon: 'compass' },
     { id: 'vivo', label: 'En vivo', icon: 'activity' },
     { id: 'mercado', label: 'Mercado', icon: 'store' },
+    { id: 'compras', label: 'Compras', icon: 'bag' },
     { id: 'fuentes', label: 'Fuentes y método', icon: 'database' },
   ];
   const GEAR_CATS = [
@@ -711,6 +714,12 @@
   function actionVisualHtml(x, d) {
     const t = String(x.title || ''); const tl = t.toLowerCase();
     const gear = d.gear || [];
+    // Acciones de líneas de alma: la pieza va en itemName/slot (no hace falta adivinar por el título).
+    if (x.kind === 'soul-reroll' || x.kind === 'soul-add') {
+      const g = (x.itemName && gear.find(g => g && String(g.name || '').toLowerCase() === String(x.itemName).toLowerCase())) || (x.slot != null && gear.find(g => g && Number(g.slot) === Number(x.slot)));
+      if (g && g.icon) return gicon(g.icon, g.name, g.grade, 'md');
+      if (x.icon) return gicon(x.icon, x.itemName || x.slotLabel || 'Alma', x.grade || '', 'md');
+    }
     const paren = /\(([^)]+)\)/.exec(t);
     for (const nm of [paren && paren[1], t]) {
       const n = String(nm || '').toLowerCase(); if (!n) continue;
@@ -782,7 +791,7 @@
     return `
       <div class="brand">
         <div class="brand-logo">A2</div>
-        <div><div class="brand-name">Aion2 <span>· Mejora</span></div><div class="brand-sub">Overlay · Global · Español</div></div>
+        <div data-i18n-skip><div class="brand-name">Aion 2 <span>Planner</span></div><div class="brand-sub">Overlay · Global</div></div>
       </div>
       <div class="side-head">
         <div class="side-section-title">Personajes</div>
@@ -794,8 +803,14 @@
       <div class="sidebar-foot">
         ${jobBoxHtml(state.job)}
         <button class="btn primary" data-action="refresh" ${(state.refreshing || !state.charKey) ? 'disabled' : ''}>${icon('refresh', state.refreshing ? 'spin' : '')} ${state.refreshing ? 'Actualizando…' : 'Actualizar equipo y datos'}</button>
+        <div class="side-lang" data-i18n-skip title="Idioma / Language">
+          <span class="side-lang-ico">${icon('globe')}</span>
+          <select id="lang-select" class="side-lang-sel" aria-label="Idioma / Language">
+            ${(window.A2I18n ? window.A2I18n.languages : [{ code: 'es', label: 'Español' }]).map(l => `<option value="${esc(l.code)}" ${l.code === (window.A2I18n ? window.A2I18n.lang : 'es') ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}
+          </select>
+        </div>
         <div class="side-status"><span class="dot ${live ? '' : 'seed'}"></span><span>${live ? 'Perfil NC en vivo · captura propia (sin Questlog). Auto-actualización cada 5 min.' : 'Datos guardados · pulsa actualizar.'} ${state.lastSyncAt ? 'Última comprobación: ' + fmtAgo(state.lastSyncAt) + '.' : ''}</span></div>
-        <button class="side-upd" id="side-upd-btn" data-action="update-check" title="Buscar una versión nueva de Aion2 · Mejora en GitHub Releases">${sideUpdInnerHtml()}</button>
+        <button class="side-upd" id="side-upd-btn" data-action="update-check" title="Buscar una versión nueva de Aion 2 Planner en GitHub Releases">${sideUpdInnerHtml()}</button>
       </div>`;
   }
   function updateTopbar() {
@@ -810,7 +825,7 @@
   function renderBoot() {
     const app = $('#app'); const job = state.job;
     const prog = job ? jobProgressPct(job) : 0;
-    app.innerHTML = `<div class="boot-screen"><div class="boot-logo">A2</div><div class="boot-title">Aion2 · Mejora</div>
+    app.innerHTML = `<div class="boot-screen"><div class="boot-logo">A2</div><div class="boot-title">Aion 2 Planner</div>
       <div class="boot-sub">${job ? esc(job.message || 'Analizando personaje…') : 'Leyendo tu personaje y calculando mejoras…'}</div>
       ${job ? `<div class="boot-progress"><span style="width:${prog}%"></span></div><div class="boot-sub">${job.total ? esc(fmt(job.done) + ' / ' + fmt(job.total) + ' piezas') : 'Consultando la API oficial de NC…'}</div><div class="boot-hint">El primer análisis de un personaje nuevo puede tardar 1–2 minutos. Después queda guardado y se actualiza solo.</div>` : ''}
     </div>`;
@@ -822,7 +837,7 @@
       : 'Si abres Aion 2 con la app en marcha, la captura detectará tu personaje automáticamente al entrar en el mundo (necesita Npcap instalado).';
     return `<section class="card welcome-card">
       <div class="welcome-logo">A2</div>
-      <h2 class="welcome-title">Bienvenido a Aion2 · Mejora</h2>
+      <h2 class="welcome-title">Bienvenido a Aion 2 Planner</h2>
       <p class="welcome-text">Esta instalación empieza <b>sin personajes ni datos guardados</b>. Añade tu personaje de Aion 2 Global para ver su equipo, su CP real y las mejores formas de subirlo.</p>
       <div class="welcome-actions"><button class="btn primary" data-action="open-add">${icon('userPlus')} Añadir personaje</button></div>
       <div class="welcome-grid">
@@ -1376,6 +1391,7 @@
       </div>
 
       ${advicePreviewHtml(d)}
+      ${shoppingPreviewHtml(d)}
       ${systemsPreviewHtml(d)}
       ${farmPreviewHtml(d)}
 
@@ -1508,6 +1524,9 @@
     </section>`;
   }
 
+  function recCostShort(t) {
+    return String(t || '').replace(/\s*\([^)]*(?:sin coste|no p[úu]blico|sin precio)[^)]*\)/ig, '').trim();
+  }
   function advicePreviewHtml(d) {
     const sy = d.systems; if (!sy || !sy.systems) return '';
     const arc = sy.systems.find(s => s.id === 'arcanas');
@@ -1516,22 +1535,135 @@
     const allActions = [];
     for (const s of sy.systems) {
       if (s.id === 'arcanas') continue;
-      for (const a of s.actions || []) if (a && !a.qualitative && !a.requiresArcana && Number.isFinite(a.cpGain) && a.cpGain > 0) allActions.push({ ...a, sysName: s.name });
+      for (const a of s.actions || []) if (a && !a.qualitative && !a.requiresArcana && Number.isFinite(a.cpGain) && a.cpGain > 0) allActions.push({ ...a, sysId: s.id, sysName: s.name, sysShort: s.short || s.name });
     }
     allActions.sort((a, b) => b.cpGain - a.cpGain);
     const top = allActions.slice(0, 4);
     if (!rec && !top.length) return '';
-    const recHtml = rec ? `<div class="rec-card" style="padding:12px 13px;box-shadow:none">
-      <div class="rec-kicker">${icon('layers')} Set de cartas recomendado · ${esc(adv.roleLabel)}</div>
-      <div class="rec-title">${esc(rec.countsText)}</div>
-      <div class="rec-main">Cartas <b>+${fmt(rec.totalCp)} CP</b> (ahora +${fmt(rec.currentCp)} CP) → <b class="green">${rec.deltaCp >= 0 ? '+' : ''}${fmt(rec.deltaCp)} CP</b> de objetivo${rec.bonuses?.length ? `. Pasivas: ${esc(rec.bonuses.map(b => `${b.setName} ${b.piece}pc`).join(' · '))}` : ''}.</div>
-      <div style="margin-top:7px;font-size:11.5px;line-height:1.6">${(rec.changes || []).slice(0, 4).map(p => `· ${p.change === 'swap' ? `Cambiar <b>${esc(p.current?.name || '')}</b> → <b>${esc(p.name)}</b>` : p.change === 'upgrade-card' ? `Mejorar a <b>${esc(p.name)}</b> ${esc(p.gradeEs || '')} +${p.level}` : p.change === 'upgrade-level' ? `Subir <b>${esc(p.name)}</b> a +${p.level}` : `Añadir <b>${esc(p.name)}</b>`} <span class="green">+${fmt(p.deltaCp)} CP</span>`).join('<br>')}${(rec.changes || []).length > 4 ? `<br>· y ${rec.changes.length - 4} cambio(s) más` : ''}${!(rec.changes || []).length ? '<span class="muted">Ya tienes la combinación recomendada; solo faltan niveles.</span>' : ''}</div>
-      <div class="rec-foot"><span class="chip tiny gold">${icon('star')} Asesor por rol</span><button class="card-link" data-action="goto" data-view="sistemas" style="padding:0">Ver asesor de cartas ${icon('arrow')}</button></div>
-    </div>` : '';
-    const actsHtml = top.length ? `<div class="sys-actions" style="margin-top:0">${top.map(a => `<div class="sys-action"><div class="sys-action-main"><div class="sys-action-title">${esc(a.title)} <span class="chip tiny">${esc(a.sysName)}</span></div>${a.detail ? `<div class="sys-action-detail">${esc(a.detail)}</div>` : ''}${a.costText ? `<div class="sys-action-cost">${icon('coins')} ${esc(a.costText)}</div>` : ''}</div><div class="sys-action-gain"><b class="num">+${fmt(a.cpGain)} CP</b></div></div>`).join('')}</div>` : '';
+    const gear = d.gear || [];
+    const findCardGear = (itemId, name) => gear.find(g => g && String(g.itemId) === String(itemId)) || gear.find(g => g && String(g.name || '').toLowerCase() === String(name || '').toLowerCase());
+    let recHtml = '';
+    if (rec) {
+      const planCards = (rec.cards || []).slice(0, 6);
+      const tiles = planCards.map(p => {
+        const chg = p.change && p.change !== 'keep';
+        const g = p.change === 'remove' ? null : findCardGear(p.itemId, p.name);
+        const icon = p.icon || (g && g.icon) || (p.current && p.current.icon) || null;
+        const name = p.change === 'remove' ? (p.current && p.current.name) || '—' : p.name;
+        const grade = p.grade || (g && g.grade) || (p.current && p.current.grade) || '';
+        const tip = `${p.slotLabel || ''} · ${name}${p.level ? ` +${p.level}` : ''}${chg ? ` · ${p.deltaCp >= 0 ? '+' : ''}${fmt(p.deltaCp)} CP` : ' · se queda'}`;
+        return `<div class="rec-tile ${chg ? 'chg' : ''}" title="${esc(tip)}">${gicon(icon, name, grade, 'md')}${chg ? `<i class="rec-tile-badge">${p.deltaCp >= 0 ? '+' : ''}${fmt(p.deltaCp)}</i>` : ''}</div>`;
+      }).join('');
+      const changes = (rec.changes || []).slice(0, 6).map(p => {
+        const cur = p.current || null;
+        const curG = cur ? findCardGear(cur.itemId, cur.name) : null;
+        const curIcon = cur ? (cur.icon || (curG && curG.icon)) : null;
+        const tgtG = findCardGear(p.itemId, p.name);
+        const tgtIcon = p.icon || (tgtG && tgtG.icon) || null;
+        const tgtGrade = p.grade || (tgtG && tgtG.grade) || '';
+        const curGrade = (cur && cur.grade) || (curG && curG.grade) || '';
+        const delta = `<b class="num ${p.deltaCp >= 0 ? 'green' : 'red'}">${p.deltaCp >= 0 ? '+' : ''}${fmt(p.deltaCp)}</b>`;
+        if (p.change === 'remove') {
+          return `<div class="rec-change" title="${esc(`${cur ? cur.name : p.name} · ${p.deltaCp >= 0 ? '+' : ''}${p.deltaCp} CP`)}">${gicon(curIcon, cur ? cur.name : p.name, curGrade, 'sm')}<span class="rec-change-name">Quitar ${esc(cur ? cur.name : p.name)}</span>${delta}</div>`;
+        }
+        if (p.change === 'upgrade-level') {
+          return `<div class="rec-change" title="${esc(`${p.name} +${cur ? cur.level : '?'} → +${p.level} · +${p.deltaCp} CP`)}">${gicon(tgtIcon, p.name, tgtGrade, 'sm')}<span class="rec-change-name">${esc(p.name)} <small>+${p.level}</small></span>${delta}</div>`;
+        }
+        const fromHtml = cur
+          ? `<span class="rec-from">${gicon(curIcon, cur.name, curGrade, 'sm')}</span><span class="rec-arrow">→</span>`
+          : `<span class="rec-plus">+</span>`;
+        return `<div class="rec-change" title="${esc(`${cur ? cur.name + ' → ' : 'Añadir '}${p.name} · ${p.deltaCp >= 0 ? '+' : ''}${p.deltaCp} CP`)}">${fromHtml}${gicon(tgtIcon, p.name, tgtGrade, 'sm')}<span class="rec-change-name">${esc(p.name)}</span>${delta}</div>`;
+      }).join('');
+      const passives = (rec.bonuses || []).map(b => `<span class="chip tiny gold" title="${esc(b.text || '')}">${icon('star')} ${esc(b.setName)} · ${b.piece} pc</span>`).join('');
+      recHtml = `<div class="rec-set">
+        <div class="rec-set-head">
+          <div class="rec-set-id">
+            <div class="rec-kicker">${icon('layers')} Set de cartas · ${esc(adv.roleLabel)}</div>
+            <div class="rec-title">${esc(rec.countsText)}</div>
+          </div>
+          <div class="rec-set-cp"><b class="num ${rec.deltaCp >= 0 ? 'green' : 'red'}">${rec.deltaCp >= 0 ? '+' : ''}${fmt(rec.deltaCp)} CP</b><small>de objetivo</small></div>
+        </div>
+        <div class="rec-set-stats"><span>Cartas <b class="num">+${fmt(rec.totalCp)} CP</b></span><span>Ahora <b class="num">+${fmt(rec.currentCp)} CP</b></span></div>
+        ${tiles ? `<div class="rec-tiles">${tiles}</div>` : ''}
+        ${passives ? `<div class="rec-chips">${passives}</div>` : ''}
+        ${changes ? `<div class="rec-changes">${changes}</div>` : `<div class="muted rec-nochange">Ya tienes la combinación recomendada; solo faltan niveles.</div>`}
+        <div class="rec-foot"><span class="chip tiny gold">${icon('star')} Asesor por rol</span><button class="card-link" data-action="goto" data-view="sistemas" style="padding:0">Ver asesor de cartas ${icon('arrow')}</button></div>
+      </div>`;
+    }
+    const actRow = (a) => {
+      let kicker = esc(a.sysShort || a.sysName || 'Sistema');
+      let mainHtml = esc(a.title);
+      let meta = '';
+      const kind = a.kind || '';
+      if (kind === 'soul-reroll' && a.fromLabel && a.toLabel) {
+        kicker = `Rolear alma · ${esc(a.slotLabel || 'Pieza')}${a.itemName ? ` · ${esc(a.itemName)}` : ''}`;
+        mainHtml = `<b>${esc(a.fromLabel)}</b> <span class="rec-arrow-inline">→</span> <b class="green">${esc(a.toLabel)}</b>`;
+        meta = [a.chance != null ? `${fmt(a.chance, 1)} % de salida` : '', a.targetCpAvg ? `media +${fmt(a.targetCpAvg)} CP` : '', 'Sync / Reset'].filter(Boolean).join(' · ');
+      } else if (kind === 'soul-add') {
+        kicker = `Soul Add · ${esc(a.slotLabel || 'Pieza')}${a.itemName ? ` · ${esc(a.itemName)}` : ''}`;
+        mainHtml = 'Añadir línea de alma';
+        meta = [a.toLabel ? `Mejor: ${esc(a.toLabel)}${a.chance != null ? ` (${fmt(a.chance, 1)} %)` : ''}` : '', a.withCpCount != null && a.optionsCount != null ? `${a.withCpCount}/${a.optionsCount} líneas dan CP` : '', `media +${fmt(a.cpGain)} CP`].filter(Boolean).join(' · ');
+      } else if (a.sysId === 'titulos') {
+        const m = /^Completar colección de títulos:\s*(.*)$/i.exec(String(a.title || ''));
+        kicker = 'Títulos';
+        mainHtml = `Completar colección <span class="muted">·</span> ${esc(m ? m[1] : a.title)}`;
+        meta = recCostShort(a.costText) || 'Logros y misiones';
+      } else {
+        meta = recCostShort(a.costText);
+        if (meta.length > 86) meta = meta.slice(0, 84).trimEnd() + '…';
+      }
+      const visual = actionVisualHtml({ ...a, systemId: a.sysId }, d);
+      return `<button class="rec-act" data-action="goto" data-view="sistemas" title="${esc(a.detail || a.title || '')}">
+        <span class="rec-act-visual">${visual}</span>
+        <span class="rec-act-main">
+          <span class="rec-act-kicker">${kicker}</span>
+          <span class="rec-act-title">${mainHtml}</span>
+          ${meta ? `<span class="rec-act-meta">${esc(meta)}</span>` : ''}
+        </span>
+        <span class="rec-act-gain"><b class="num">+${fmt(a.cpGain)}</b><small>CP</small></span>
+      </button>`;
+    };
+    const actsHtml = top.length ? `<div class="rec-acts">${top.map(actRow).join('')}</div>` : '';
     return `<section class="card section-gap">
-      <div class="card-head" style="margin-bottom:10px"><div><div class="card-title">${icon('star')} Recomendaciones de cartas y sistemas</div><div class="card-sub">Set de cartas (Arcana) recomendado para tu rol y mejores acciones del resto de sistemas (títulos, líneas de alma, piedras de maná, Daevanion…). El detalle completo está en <b>Sistemas</b>.</div></div><button class="card-link" data-action="goto" data-view="sistemas">Ver sistemas ${icon('arrow')}</button></div>
-      <div class="grid-2" style="align-items:start">${recHtml}${actsHtml ? `<div>${actsHtml}</div>` : ''}</div>
+      <div class="card-head" style="margin-bottom:10px"><div><div class="card-title">${icon('star')} Recomendaciones de cartas y sistemas</div><div class="card-sub">Set de cartas para tu rol y las mejores acciones del resto de sistemas.</div></div><button class="card-link" data-action="goto" data-view="sistemas">Ver sistemas ${icon('arrow')}</button></div>
+      <div class="rec-grid ${rec ? '' : 'solo'}">${recHtml}${actsHtml}</div>
+    </section>`;
+  }
+
+  // ------------------------------------------------------------------ compras (mercado)
+  function shopGradeClass(gradeEs, grade) {
+    if (grade && /^(Common|Rare|Legend|Unique|Epic|Mythic|Special)$/i.test(String(grade))) return String(grade);
+    return ({ 'Único': 'Unique', 'Legendario': 'Legend', 'Épico': 'Epic', 'Raro': 'Rare', 'Común': 'Common', 'Mítico': 'Mythic', 'Especial': 'Special' })[String(gradeEs || '')] || '';
+  }
+  function shopItemRow(p) {
+    const gc = shopGradeClass(p.gradeEs, p.grade);
+    const tagCls = p.tag === 'chollo' ? 'green' : (p.tag === 'caro' ? 'red' : 'gold');
+    return `<div class="shop-buy ${p.kind === 'wing' ? 'is-wing' : 'is-pan'}">
+      <span class="shop-buy-ico">${gicon(p.icon, p.name, gc, 'md')}</span>
+      <div class="shop-buy-main">
+        <div class="shop-buy-kicker">${p.kind === 'wing' ? `${icon('layers')} Ala` : `${icon('trophy')} Cuadro de Panteón`}${p.tag ? ` <span class="chip tiny ${tagCls}">${esc(p.tag)}</span>` : ''}</div>
+        <div class="shop-buy-name">${esc(p.name)}</div>
+        ${p.sub ? `<div class="shop-buy-sub">${esc(p.sub)}</div>` : ''}
+      </div>
+      <div class="shop-buy-side">
+        <b class="num green">+${fmt(p.cp)} <small>CP</small></b>
+        <span class="num gold">${fmtK(p.price)} Kinah</span>
+        <small class="num">${fmt(p.kinahPerCP)} K/CP</small>
+      </div>
+    </div>`;
+  }
+  function shoppingPreviewHtml(d) {
+    const sh = d && d.shopping; if (!sh) return '';
+    const top = (sh.purchases || []).slice(0, 3);
+    const mats = ((sh.upgrades && sh.upgrades.materials && sh.upgrades.materials.rows) || []).slice(0, 3);
+    if (!top.length && !mats.length) return '';
+    return `<section class="card section-gap">
+      <div class="card-head" style="margin-bottom:10px">
+        <div><div class="card-title">${icon('bag')} Cosas a comprar · ${esc(sh.serverName || 'tu servidor')}</div><div class="card-sub">Lo que puedes comprar en el mercado para subir CP con los precios de tu servidor (${sh.priceSource === 'live' ? 'en vivo' : 'guardados'}).</div></div>
+        <button class="card-link" data-action="goto" data-view="compras">Abrir compras ${icon('arrow')}</button>
+      </div>
+      ${top.length ? `<div class="shop-buy-grid">${top.map(shopItemRow).join('')}</div>` : ''}
+      ${mats.length ? `<div class="shop-preview-mats"><span class="shop-preview-k">${icon('material')} Materiales para tus mejoras:</span>${mats.map(m => `<span class="shop-mat-chip">${fmt(m.buy)} × ${esc(shortMat(m.name))}${m.cost != null ? ` <i>· ${fmtK(m.cost)} Kinah</i>` : ''}</span>`).join('')}</div>` : ''}
     </section>`;
   }
 
@@ -2031,7 +2163,43 @@
   }
 
   // --- Líneas de alma: sistema combinado (Soul Add + Qué rolear) con opción de separarlos ---
-  function sysActionHtml(a) {
+  function soulActionGearIcon(a, d) {
+    const gear = (d && d.gear) || [];
+    const g = (a.itemName && gear.find(x => x && String(x.name || '').toLowerCase() === String(a.itemName).toLowerCase())) || (a.slot != null && gear.find(x => x && Number(x.slot) === Number(a.slot)));
+    const icon = (g && g.icon) || a.icon || null;
+    const grade = (g && g.grade) || a.grade || '';
+    const name = (g && g.name) || a.itemName || a.slotLabel || '?';
+    return gicon(icon, name, grade, 'sm');
+  }
+  function sysActionHtml(a, d, sysId) {
+    const kind = a.kind || '';
+    if (d && kind === 'soul-reroll' && a.fromLabel && a.toLabel) {
+      const meta = [a.chance != null ? `${fmt(a.chance, 1)} % de salida` : '', a.targetCpAvg ? `media +${fmt(a.targetCpAvg)} CP` : '', a.targetCpMax ? `máx. +${fmt(a.targetCpMax)} CP` : '', 'Sync / Reset'].filter(Boolean).join(' · ');
+      return `<div class="sys-vact soul">
+        <span class="sys-vact-ico">${soulActionGearIcon(a, d)}</span>
+        <div class="sys-vact-main">
+          <div class="sys-vact-kicker">Rolear · ${esc(a.slotLabel || 'Pieza')}${a.itemName ? ` · <b>${esc(a.itemName)}</b>` : ''}</div>
+          <div class="sys-vact-line"><b class="red">${esc(a.fromLabel)}</b> <span class="sys-vact-arrow">→</span> <b class="green">${esc(a.toLabel)}</b></div>
+          <div class="sys-vact-meta">${esc(meta)}</div>
+          ${a.detail ? `<details class="sys-vact-more"><summary>Más detalles</summary><div class="sys-vact-detail">${esc(a.detail)}</div></details>` : ''}
+        </div>
+        <div class="sys-vact-gain">${a.cpGain != null ? `<b class="num">+${fmt(a.cpGain)}</b><small>CP</small>` : '<b class="muted">—</b>'}</div>
+      </div>`;
+    }
+    if (d && kind === 'soul-add') {
+      const meta = [a.toLabel ? `Mejor posible: ${a.toLabel}${a.targetCpAvg ? ` +${fmt(a.targetCpAvg)} CP` : ''}${a.chance != null ? ` (${fmt(a.chance, 1)} %)` : ''}` : '', a.withCpCount != null && a.optionsCount != null ? `${a.withCpCount}/${a.optionsCount} líneas dan CP` : '', `media +${fmt(a.cpGain || 0)} CP`].filter(Boolean).join(' · ');
+      return `<div class="sys-vact soul">
+        <span class="sys-vact-ico">${soulActionGearIcon(a, d)}</span>
+        <div class="sys-vact-main">
+          <div class="sys-vact-kicker">Soul Add · ${esc(a.slotLabel || 'Pieza')}${a.itemName ? ` · <b>${esc(a.itemName)}</b>` : ''}</div>
+          <div class="sys-vact-line"><b class="green">Añadir línea de alma</b></div>
+          <div class="sys-vact-meta">${esc(meta)}</div>
+          ${a.costText ? `<div class="sys-vact-cost">${icon('coins')} ${esc(a.costText)}</div>` : ''}
+          ${a.detail ? `<details class="sys-vact-more"><summary>Más detalles</summary><div class="sys-vact-detail">${esc(a.detail)}</div></details>` : ''}
+        </div>
+        <div class="sys-vact-gain">${a.cpGain != null ? `<b class="num">+${fmt(a.cpGain)}</b><small>CP</small>` : '<b class="muted">—</b>'}</div>
+      </div>`;
+    }
     return `<div class="sys-vact">
       <div class="sys-vact-main">
         <div class="sys-vact-title">${esc(a.title)} ${a.estimated && a.cpGain != null ? '<span class="chip tiny gold">estimado</span>' : ''}${a.requiresArcana ? '<span class="chip tiny purple">requiere Arcanas</span>' : (a.tier === 'alta' ? '<span class="chip tiny green">prioridad alta</span>' : '')}${a.qualitative ? '<span class="chip tiny">sin CP público</span>' : ''}</div>
@@ -2062,12 +2230,12 @@
       ${block(roll, 'soulroll', `Qué rolear · Sync / Reset (${rollCount} piezas)`, 'Cambiar líneas no ideales por ideales de la guía')}
     </div>`;
   }
-  function soulGroupActionsHtml(sys, title, desc, key) {
+  function soulGroupActionsHtml(sys, title, desc, key, d) {
     if (!sys) return '';
     const acts = sys.actions || []; if (!acts.length) return '';
     const info = SYS_META[key];
-    const top = acts.slice(0, 3).map(sysActionHtml).join('');
-    const rest = acts.length > 3 ? `<details class="sys-vfold sys-vmore"><summary>Ver las ${acts.length - 3} acciones restantes de ${esc(title)}</summary><div class="sys-vactions">${acts.slice(3).map(sysActionHtml).join('')}</div></details>` : '';
+    const top = acts.slice(0, 3).map(a => sysActionHtml(a, d, key)).join('');
+    const rest = acts.length > 3 ? `<details class="sys-vfold sys-vmore"><summary>Ver las ${acts.length - 3} acciones restantes de ${esc(title)}</summary><div class="sys-vactions">${acts.slice(3).map(a => sysActionHtml(a, d, key)).join('')}</div></details>` : '';
     return `<div class="soul-act-group" style="--h1:${info.hue};--h2:${info.hue2}">
       <div class="soul-act-head"><span class="soul-act-tag">${esc(title)}</span><span class="muted">${esc(desc)}</span><span class="chip tiny">${acts.length} acciones</span></div>
       <div class="sys-vactions">${top}</div>${rest}
@@ -2107,8 +2275,8 @@
       <div class="sys-vwidgets">${soulWidgetsHtml(s, d)}</div>
       ${totalActs ? `<div class="sys-vactions-wrap soul-acts">
         <div class="sys-vsection">${icon('bolt')} <b>Qué hacer</b> <span class="chip tiny gold">${totalActs} acciones</span></div>
-        ${soulGroupActionsHtml(add, 'Soul Add', 'Añadir una línea de alma nueva', 'souladd')}
-        ${soulGroupActionsHtml(roll, 'Qué rolear', 'Sync / Reset de las líneas actuales', 'soulroll')}
+        ${soulGroupActionsHtml(add, 'Soul Add', 'Añadir una línea de alma nueva', 'souladd', d)}
+        ${soulGroupActionsHtml(roll, 'Qué rolear', 'Sync / Reset de las líneas actuales', 'soulroll', d)}
       </div>` : ''}
       ${(foldDetails(add, 'Soul Add') || foldDetails(roll, 'Qué rolear') || notes) ? `<div class="sys-vfolds">${foldDetails(add, 'Soul Add')}${foldDetails(roll, 'Qué rolear')}${notes}</div>` : ''}
     </article>`;
@@ -2122,7 +2290,7 @@
     const pot = s.potentialCp != null ? Number(s.potentialCp) : null;
     const cur = s.currentCp != null ? Number(s.currentCp) : null;
     const actions = s.actions || [];
-    const actHtml = sysActionHtml;
+    const actHtml = (a) => sysActionHtml(a, d, s.id);
     const topActions = actions.slice(0, 3).map(actHtml).join('');
     const restActions = actions.length > 3 ? `<details class="sys-vfold sys-vmore"><summary>Ver las ${actions.length - 3} acciones restantes</summary><div class="sys-vactions">${actions.slice(3).map(actHtml).join('')}</div></details>` : '';
     const details = (s.details || []).length ? `<details class="sys-vfold" ${isolated ? 'open' : ''}><summary>${icon('list')} Detalles (${s.details.length})</summary><div class="sys-detail-list">${s.details.map(x => `<div class="sys-detail-row"><span class="sys-detail-label">${esc(x.label || '')}</span><span class="sys-detail-text">${esc(x.text || '')}</span></div>`).join('')}</div></details>` : '';
@@ -2872,6 +3040,120 @@
     `;
   };
 
+  // ===== COMPRAS (cosas que comprar en el mercado para subir CP) =====
+  VIEW_RENDER.compras = (d) => {
+    const sh = d && d.shopping;
+    if (!sh) return `<div class="empty-state"><b>Sin datos de compras</b>No se pudo calcular qué merece la pena comprar en el mercado para este personaje.</div>`;
+    const c = d.character || {};
+    const serverName = sh.serverName || c.serverName || 'tu servidor';
+    const live = sh.priceSource === 'live';
+    const purchases = sh.purchases || [];
+    const best = purchases[0] || null;
+    const wingTile = (w, listed) => `<div class="shop-wing ${listed ? 'listed' : ''}">
+      <span class="shop-wing-ico">${gicon(w.icon, w.name, w.grade || '', 'md')}</span>
+      <div class="shop-wing-main">
+        <div class="shop-wing-name">${esc(w.name)}${w.owned ? ' <span class="chip tiny">Ya la tienes</span>' : ''}</div>
+        <div class="shop-wing-meta">${esc(w.gradeEs || '')}${listed ? ` · <b class="num gold">${fmtK(w.price)} Kinah</b> · ${fmt(w.kinahPerCP)} K/CP${w.listings != null ? ` · ${fmt(w.listings)} anuncios` : ''}` : ' · Sin anuncios en tu servidor'}</div>
+      </div>
+      <div class="shop-wing-cp"><b class="num green">+${fmt(w.gainIfBought)}</b><small>CP</small></div>
+    </div>`;
+    const wings = sh.wings || { available: false };
+    const listedWings = (wings.listed || []).slice(0, 6);
+    const topWings = (wings.top || []).filter(w => !w.listed && !w.owned).slice(0, 6);
+    const wmat = sh.upgrades.materials || { rows: [], count: 0, buyCost: 0 };
+    const upgs = sh.upgrades.rows || [];
+    const pans = sh.pantheon.rows || [];
+    const goldChip = (tag) => tag ? `<span class="chip tiny ${tag === 'chollo' ? 'green' : (tag === 'caro' ? 'red' : 'gold')}">${esc(tag)}</span>` : '';
+    return `
+      <section class="shop-hero">
+        <div class="shop-hero-id">
+          <span class="shop-hero-ico">${icon('bag')}</span>
+          <div>
+            <div class="shop-hero-kicker">${icon('store')} Mercado de ${esc(serverName)} · servidor ${esc(sh.serverId != null ? sh.serverId : '—')}</div>
+            <div class="shop-hero-title">Cosas a comprar</div>
+            <div class="shop-hero-sub">Qué merece la pena comprar en tu mercado para subir CP · precios ${live ? 'en vivo' : 'guardados'} (Questlog) · ${fmtAgo(sh.marketUpdatedAt ? new Date(sh.marketUpdatedAt).getTime() : 0)}</div>
+          </div>
+        </div>
+        <div class="shop-hero-stats">
+          <div class="shop-hero-stat"><small>Compras directas con CP</small><b class="num">${fmt(purchases.length)}</b></div>
+          <div class="shop-hero-stat"><small>Mejor Kinah / CP</small><b class="num">${best ? fmt(best.kinahPerCP) + ' K/CP' : '—'}</b></div>
+          <div class="shop-hero-stat"><small>Materiales a comprar</small><b class="num gold">${fmtK(wmat.buyCost || 0)} Kinah</b></div>
+        </div>
+      </section>
+
+      <section class="card section-gap">
+        <div class="card-head">
+          <div><div class="card-title">${icon('star')} Compras que dan CP directamente</div><div class="card-sub">Alas a la venta y cuadros de Panteón con precio en ${esc(serverName)}: cuánto CP te darían y cuánto cuestan. Ordenadas por Kinah por CP.</div></div>
+          <span class="chip tiny green">${fmt(purchases.length)} opciones</span>
+        </div>
+        ${purchases.length
+          ? `<div class="shop-buy-grid">${purchases.slice(0, 8).map(shopItemRow).join('')}</div>`
+          : `<div class="note-box">${icon('info')} Ahora mismo no hay alas ni cuadros de Panteón con precio en el mercado de ${esc(serverName)}. Pulsa <b>Actualizar</b> para refrescar los precios.</div>`}
+      </section>
+
+      <section class="card section-gap">
+        <div class="card-head">
+          <div><div class="card-title">${icon('layers')} Alas: cuánto CP te daría comprarlas</div><div class="card-sub">${wings.available ? `Ala equipada: <b>${esc(wings.currentName || '—')}</b> · ${wings.catalogCount} alas en el catálogo · <b>${fmt(wings.listedCount)} a la venta</b> ahora en ${esc(serverName)}. CP estimado al comprarla y equiparla (efecto equipado + colección al nivel 0).` : 'Sin datos de alas para este personaje (solo los personajes locales de Questlog las incluyen).'}</div></div>
+          <button class="card-link" data-action="goto" data-view="sistemas">Ver sistema de alas ${icon('arrow')}</button>
+        </div>
+        ${!wings.available ? '' : (listedWings.length
+          ? `<div class="shop-wing-grid">${listedWings.map(w => wingTile(w, true)).join('')}</div>${topWings.length ? `<div class="shop-subhead">${icon('layers')} Mejores alas del catálogo que ahora mismo no tienen anuncios en tu servidor</div><div class="shop-wing-grid">${topWings.map(w => wingTile(w, false)).join('')}</div>` : ''}`
+          : `<div class="note-box">${icon('info')} No hay alas en venta en tu servidor ahora mismo. Estas son las alas del catálogo que más CP te darían si las consigues (por ejemplo, si alguien las pone a la venta o por otra vía):</div><div class="shop-wing-grid">${topWings.map(w => wingTile(w, false)).join('')}</div>`)}
+      </section>
+
+      <section class="card section-gap">
+        <div class="card-head">
+          <div><div class="card-title">${icon('material')} Lista de la compra para tus próximas mejoras</div><div class="card-sub">Materiales para el próximo paso de cada pieza (${fmt(sh.upgrades.count)} mejoras, +${fmt(sh.upgrades.totalCp)} CP). ${sh.upgrades.inventoryKnown ? 'Descontando lo que ya tienes en el inventario.' : 'No se pudo leer tu inventario: se muestra la cantidad total que necesitas, no lo que te falta.'}</div></div>
+          <div class="shop-mat-tot"><small>Comprar en el mercado</small><b class="num gold">${fmtK(wmat.buyCost || 0)} Kinah</b></div>
+        </div>
+        ${(wmat.rows || []).length ? `<div class="shop-mats">${wmat.rows.map(m => `<div class="shop-mat ${m.bound ? 'bound' : ''}">
+          <span class="shop-mat-ico">${gicon(m.icon, m.name, '', 'sm')}</span>
+          <div class="shop-mat-main"><div class="shop-mat-name">${esc(shortMat(m.name))}</div><div class="shop-mat-meta">${m.bound ? 'No sale en subasta (ligado)' : `${fmt(m.price)} Kinah c/u${m.listings != null ? ` · ${fmt(m.listings)} anuncios` : ''}`} · para ${fmt(m.upgrades)} mejora(s)</div></div>
+          <div class="shop-mat-qty num">×${fmt(m.buy)}<small>necesitas ${fmt(m.need)}${m.have != null ? ` · tienes ${fmt(m.have)}` : ''}</small></div>
+          <div class="shop-mat-cost num">${m.cost != null ? fmtK(m.cost) + ' Kinah' : '—'}</div>
+        </div>`).join('')}</div>
+        ${wmat.count > (wmat.rows || []).length ? `<div class="muted" style="font-size:11px;margin-top:6px">y ${fmt(wmat.count - wmat.rows.length)} material(es) más…</div>` : ''}` : `<div class="note-box">${icon('info')} No hay materiales pendientes para tus próximas mejoras.</div>`}
+        <div class="divider"></div>
+        <div class="shop-upg-list">${upgs.map(u => `<div class="shop-upg">
+          <span class="shop-upg-ico">${gicon(u.icon, u.itemName, u.grade || '', 'md')}</span>
+          <div class="shop-upg-main">
+            <div class="shop-upg-top"><b>${esc(u.itemName)}</b> <span class="muted">· ${esc(u.slotLabel || '')} · ${esc(u.fromLabel || '')} → ${esc(u.toLabel || '')}</span></div>
+            <div class="shop-upg-mats">${(u.materials || []).map(m => `<span class="shop-mat-chip ${m.bound ? 'bound' : ''}" title="${esc(m.name)}">${m.icon ? `<img src="${esc(m.icon)}" alt="" onerror="this.remove()">` : ''}×${fmt(m.need)} ${esc(shortMat(m.name))}${m.bound ? ' <i>(ligado)</i>' : (m.price != null ? ` <i>· ${fmt(m.price)} c/u</i>` : '')}</span>`).join('')}</div>
+            <div class="shop-upg-foot">Kinah directo <b class="num">${fmtK(u.kinah || 0)}</b>${u.buyCost ? ` + materiales a comprar <b class="num">${fmtK(u.buyCost)}</b>` : ''} · coste total <b class="num">${fmtK(u.totalCost || 0)} Kinah</b> · ${fmt(u.kinahPerCP)} K/CP${u.estimated ? ' <span class="chip tiny gold">estimado</span>' : ''}</div>
+          </div>
+          <div class="shop-upg-side"><b class="num green">+${fmt(u.cpDelta)} <small>CP</small></b><button class="card-link" data-action="goto" data-view="mejoras" style="padding:0;font-size:10.5px">Ver en Mejoras ${icon('arrow')}</button></div>
+        </div>`).join('')}</div>
+      </section>
+
+      <section class="card section-gap">
+        <div class="card-head">
+          <div><div class="card-title">${icon('trophy')} Cuadros de Panteón a la venta</div><div class="card-sub">${fmt(sh.pantheon.count)} cuadros con precio en ${esc(serverName)} · ordenados por Kinah/CP (mediana ${sh.pantheon.medianKpc ? fmt(sh.pantheon.medianKpc) + ' K/CP' : '—'}). «Chollo» = por debajo del 60 % de la mediana.</div></div>
+          <button class="card-link" data-action="goto" data-view="panteon">Ver Panteón ${icon('arrow')}</button>
+        </div>
+        ${pans.length ? `<div class="table-wrap"><table class="data-table">
+          <thead><tr><th>Cuadro</th><th>Stats</th><th class="right">CP</th><th class="right">Precio</th><th class="right">K/CP</th><th></th></tr></thead>
+          <tbody>${pans.map(p => `<tr>
+            <td><div class="shop-tbl-name"><span class="shop-tbl-ico">${gicon(p.icon, p.name, shopGradeClass(p.gradeEs), 'sm')}</span><b>${esc(p.name)}</b></div></td>
+            <td class="muted">${esc(p.statsText || '')}</td>
+            <td class="right num green">+${fmt(p.cp)}</td>
+            <td class="right num">${fmtK(p.price)}</td>
+            <td class="right num">${fmt(p.kinahPerCP)}</td>
+            <td>${goldChip(p.tag)}</td>
+          </tr>`).join('')}</tbody>
+        </table></div>` : `<div class="note-box">${icon('info')} No hay cuadros de Panteón con precio en tu servidor ahora mismo.</div>`}
+      </section>
+
+      <section class="card section-gap">
+        <div class="card-head"><div><div class="card-title">${icon('info')} Cómo se calcula</div></div></div>
+        <div class="source-grid">
+          <div class="source-card"><h4>${icon('store')} Precios de tu servidor</h4><p>El mercado de Aion 2 es por servidor: los precios salen de los anuncios públicos de Questlog para <b>${esc(serverName)}</b> (servidor ${esc(sh.serverId != null ? sh.serverId : '—')}) con el criterio de precio usado (el menor entre el mínimo actual y el doble de la mediana de 7 días). Se actualizan al pulsar <b>Actualizar</b>.</p></div>
+          <div class="source-card"><h4>${icon('layers')} Alas</h4><p>${wings.available ? `Se compara el efecto equipado + el efecto de colección (nivel 0) de cada ala con el efecto equipado de tu ala actual (<b>${esc(wings.currentName || '—')}</b>). Solo se marcan como comprables las que tienen anuncios en tu servidor.` : 'Este personaje no tiene datos de alas (solo los personajes locales de Questlog las incluyen).'}</p></div>
+          <div class="source-card"><h4>${icon('material')} Materiales y Panteón</h4><p>Los materiales salen del catálogo oficial de mejora (probabilidad, intentos esperados y cantidad necesaria); los comerciables se valoran a precio de mercado y los ligados se indican sin inventarles precio. ${sh.upgrades.inventoryKnown ? 'Se descuenta lo que ya tienes en el inventario.' : 'Sin inventario disponible (personajes en vivo): se muestra la cantidad total necesaria.'} Los cuadros de Panteón valen el CP de sus stats divinos con tu contexto.</p></div>
+        </div>
+        <div class="muted" style="font-size:11px;margin-top:8px">Última actualización del mercado: <b>${fmtDate(sh.marketUpdatedAt)}</b>${sh.totalListings ? ` · ${fmt(sh.totalListings)} anuncios analizados` : ''} · ${fmt(sh.priceCount)} objetos con precio.</div>
+      </section>`;
+  };
+
   function sparkline(values, color = '#f2b84b', area = false) {
     const vals = (values || []).map(Number).filter(v => Number.isFinite(v) && v > 0);
     if (vals.length < 2) return `<div class="muted" style="font-size:11px;padding:8px 0">Sin serie histórica</div>`;
@@ -3584,6 +3866,10 @@
   });
   document.addEventListener('change', (ev) => {
     const el = ev.target;
+    if (el && el.id === 'lang-select') {
+      if (window.A2I18n) window.A2I18n.setLang(el.value);
+      return;
+    }
     if (el && typeof el.id === 'string' && el.id.startsWith('live-') && el.classList && el.classList.contains('live-select')) {
       const m = /^live-(dps|applicants)-(pos|width|opacity|layout)$/.exec(el.id);
       if (m) {

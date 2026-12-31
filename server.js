@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Aion2 · Mejora — servidor local (sin dependencias externas).
+ * Aion 2 Planner — servidor local (sin dependencias externas).
  * Uso: node server.js   → http://localhost:3210
  * También se usa desde Electron (require('./server').startServer()).
  */
@@ -21,12 +21,13 @@ const costs = require('./lib/costs');
 const systems = require('./lib/systems');
 const farm = require('./lib/farm');
 const whatNow = require('./lib/whatNow');
+const shopping = require('./lib/shopping');
 const guide = require('./lib/guide');
 const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.11.0';
+let APP_VERSION = '1.12.0';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -422,6 +423,13 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
       upgrades: { next, all: options, summary }, systems: systemsData, farm: farmData, resources: plan.resourcesOf(char),
     });
   } catch (e) { console.error('[whatNow error]', e.message, e.stack); }
+  let shoppingData = null;
+  try {
+    shoppingData = shopping.buildShopping(char, {
+      priceMap, next, systems: systemsData,
+      market: { serverId: mkt.serverId, updatedAt: mkt.updatedAt, priceSource: mkt.priceSource, totalListings: mkt.totalListings },
+    });
+  } catch (e) { console.error('[shopping error]', e.message, e.stack); }
 
   const gearView = char.gear.map(g => {
     const enriched = (g.steps || []).map((st, i) => plan.enrichStep(char, g, st, i, planCtx));
@@ -471,6 +479,7 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
     content: contentData,
     farm: farmData,
     whatNow: whatNowData,
+    shopping: shoppingData,
     guide: guide.publicGuide(),
     market: (() => {
       const { all, ...pub } = mkt;
@@ -919,7 +928,7 @@ function startServer({ port = DEFAULT_PORT, host = '127.0.0.1' } = {}) {
     });
     srv.listen(port, host, () => {
       const url = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
-      console.log(`\n  Aion2 · Mejora v${APP_VERSION} escuchando en ${url}\n`);
+      console.log(`\n  Aion 2 Planner v${APP_VERSION} escuchando en ${url}\n`);
       // Motor en vivo propio: captura Npcap + protocolo Aion 2 (sin Questlog).
       try {
         liveCtl = liveEngine.createLive();
