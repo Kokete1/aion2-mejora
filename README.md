@@ -1,6 +1,16 @@
-# Aion2 · Mejora (v1.8.5)
+# Aion2 · Mejora (v1.8.6)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.8.6: tiempo y DPS de los jefes arreglados (los mobs ya no contaminan el encuentro)
+
+- **El combate del jefe empieza en el primer golpe al jefe**: antes el medidor mantenía el tiempo de los mobs que pegabas antes (el combate solo se cortaba tras 25 s sin daño), así que el DPS y la duración del jefe salían mezclados con la basura previa. Ahora, al golpear a un jefe se cierra el combate de mobs y empieza un encuentro nuevo en ese instante.
+- **Si el jefe se reconoce tarde** (la app se abrió con el jefe ya delante y llega primero el gauge `Gauges_NT` sin `Spawn_NT`), el combate se recorta al primer golpe al jefe: se descartan los golpes a mobs anteriores y el tiempo empieza en el primer golpe al jefe.
+- **El tiempo del jefe acaba en su muerte real**: antes, al morir, el tiempo se calculaba con el último golpe recibido (DPS disparado) y el combate seguía abierto 25 s más sumando golpes a mobs. Ahora se anota la hora de muerte (cadáver `EntityGone_NT` o `Gauges_NT` a 0) y el combate se cierra ahí, con el DPS y la duración congelados en el instante de morir (`Duración = muerte − primer golpe al jefe`).
+- **Fases con vida 0**: si el jefe revive en una fase (vida 0 y vuelve a >0), el encuentro continúa (mismo inicio y mismo daño) hasta que muere de verdad; si pasan 3 s sin revivir, se confirma la muerte.
+- **Mobs o jefes después**: cualquier daño posterior abre un combate nuevo; un golpe tardío al jefe recién muerto (≤1,5 s) sigue contando en su encuentro, y los golpes muy posteriores a un jefe muerto se ignoran. Varios jefes en el mismo encuentro (p. ej. dos a la vez) mantienen el combate abierto hasta que cae el último.
+- `lib/aionLive.js`: registro de golpes del combate actual para recortar si el jefe se reconoce tarde, `onBossDead` (muerte pendiente/confirmada), `adoptBossTarget`, `rebuildFight`, `endedByBossDeath` y `boss.deadAt`; el snapshot congela el medidor en la muerte mientras está pendiente de confirmar.
+- Prueba nueva: `test-dps-boss-time.js` (mobs→jefe, muerte y DPS final, basura posterior, gauge 0 con revivir, jefe reconocido tarde y dos jefes en un encuentro).
 
 ## Novedades v1.8.5: arreglo de la comparación de alas (Talisra vs espíritu del bosque)
 
