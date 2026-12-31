@@ -1329,3 +1329,37 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .k-ratio { font-size: 14px; }
 .plan-step .gicon.md { width: 40px; height: 40px; border-radius: 10px; }
 @media (max-width: 1100px) { .gear-hero { grid-template-columns: 1fr; } }
+
+/* ---------- v1.10 — Autoactualización ---------- */
+.side-upd { display: flex; align-items: center; gap: 6px; width: 100%; justify-content: center; padding: 7px 9px; border-radius: 9px; border: 1px dashed var(--border-strong); background: rgba(255, 255, 255, 0.02); color: var(--text-2); font-size: 11.5px; font-weight: 600; transition: all 0.15s ease; }
+.side-upd:hover { border-color: var(--accent-border); color: var(--text); background: rgba(242, 184, 75, 0.06); }
+.side-upd svg { width: 13px; height: 13px; }
+.side-upd .gold { color: var(--accent-2); }
+
+#update-root { position: fixed; right: 20px; bottom: 20px; z-index: 70; width: 404px; max-width: calc(100vw - 24px); pointer-events: none; }
+.upd-card { pointer-events: auto; position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 14px 14px 14px 13px; border-radius: 16px; background: radial-gradient(420px 160px at 0% 0%, rgba(242, 184, 75, 0.16), transparent 65%), linear-gradient(160deg, #1c2434, #10151f 75%); border: 1px solid var(--accent-border); box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(242, 184, 75, 0.08); animation: updIn 0.28s ease both; }
+@keyframes updIn { from { opacity: 0; transform: translateY(10px) scale(0.98); } to { opacity: 1; transform: none; } }
+.upd-art { width: 46px; height: 46px; flex-shrink: 0; border-radius: 13px; display: grid; place-items: center; background: linear-gradient(150deg, #f2b84b, #ff7a3d); border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.35), 0 6px 14px rgba(0, 0, 0, 0.35); overflow: hidden; position: relative; }
+.upd-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(150deg, rgba(12, 16, 26, 0.5), rgba(12, 16, 26, 0.82)); }
+.upd-art .sys-art { position: relative; z-index: 1; width: 40px; height: 40px; }
+.upd-main { flex: 1; min-width: 0; }
+.upd-kicker { display: flex; align-items: center; gap: 5px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; color: var(--accent); }
+.upd-kicker svg { width: 12px; height: 12px; }
+.upd-title { font-size: 15px; font-weight: 800; margin-top: 2px; line-height: 1.2; }
+.upd-title b { color: var(--accent-2); }
+.upd-sub { font-size: 11.5px; color: var(--text-2); line-height: 1.4; margin-top: 3px; }
+.upd-notes { font-size: 11px; color: var(--muted); line-height: 1.35; margin-top: 5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.upd-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.upd-actions .btn { padding: 6px 10px; font-size: 12px; }
+.upd-progress { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 8px; }
+.upd-progress > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #d99a2b, #ffd67d); transition: width 0.25s linear; }
+.upd-card.downloading .upd-progress > span { background: linear-gradient(90deg, #2563eb, #38bdf8, #2563eb); background-size: 200% 100%; animation: updSlide 1.4s linear infinite; }
+@keyframes updSlide { from { background-position: 200% 0; } to { background-position: 0 0; } }
+.upd-x { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); background: transparent; }
+.upd-x:hover { background: rgba(255, 255, 255, 0.07); color: var(--text); }
+.upd-x svg { width: 13px; height: 13px; }
+.upd-card.error { border-color: rgba(255, 107, 107, 0.4); }
+.upd-card.error .upd-kicker { color: var(--red); }
+.upd-card.ready { border-color: rgba(63, 211, 146, 0.45); }
+.upd-card.ready .upd-kicker { color: var(--green); }
+@media (max-width: 620px) { #update-root { right: 10px; bottom: 10px; left: 10px; width: auto; } }

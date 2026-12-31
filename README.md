@@ -1,6 +1,21 @@
-# Aion2 · Mejora (v1.9.0)
+# Aion2 · Mejora (v1.10.1)
 
 Aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da** y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Desde la v1.5 incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs.
+
+## Novedades v1.10.1: aviso de actualización más limpio
+
+- Las notas de la nueva versión en la tarjeta de actualización se muestran **sin Markdown** (sin `##`, `**`, viñetas ni código) y sin el encabezado repetido: solo las primeras líneas de novedades separadas por «·».
+- `normalizeNotes` en `electron/updater.js` limpia las notas tanto si vienen de `latest.json` como del cuerpo de la release.
+
+## Novedades v1.10.0: actualización automática (auto-update) desde GitHub Releases
+
+- **La app instalada busca versiones nuevas sola**: al arrancar (a los ~6 s) y cada 4 h consulta la última release pública de `github.com/Kokete1/aion2-mejora/releases`. Si hay una versión mayor, aparece una **tarjeta flotante** («Nueva versión vX disponible») con **Actualizar ahora**, **Novedades** (abre la release) y **Luego**; también se puede buscar a mano con el botón **«Buscar actualización · vX»** del pie de la barra lateral o desde el menú de la bandeja.
+- **Descarga y verificación**: descarga el instalador oficial con barra de progreso (% y MB/s), comprueba **SHA-256** y tamaño contra `latest.json` (o el digest del asset de GitHub) y avisa si no coinciden.
+- **Instalación sin asistentes**: al pulsar «Reiniciar e instalar» ejecuta el instalador NSIS en silencio (`/S --updated --force-run`), la app se cierra y se vuelve a abrir ya actualizada; los personajes y datos de `%APPDATA%` se conservan.
+- **Nuevo `electron/updater.js`** (sin dependencias nuevas): consulta GitHub, compara versiones (`compareVersions`), descarga con progreso y hash, instala y gestiona el estado (`idle/checking/available/downloading/ready/installing/error/dev`). `electron/main.js` lo arranca, expone IPC (`update:get-state/check/download/install/open-release`), añade «Buscar actualización» a la bandeja y `electron/preload-main.js` lo publica como `window.desktopUpdate`.
+- **Publicación**: `scripts/publish-release.js` (+ `npm run release`) crea la release `vX` en GitHub, genera `dist/latest.json` (versión, notas, tamaño y SHA-256 del instalador) y sube el instalador y `latest.json` como assets. Las notas salen de la sección «Novedades vX» del README. Usa `GITHUB_TOKEN`/`GH_TOKEN` o el token guardado por GitHub Desktop / git credential manager. Flujo: `npm run dist` → `npm run release`.
+- En desarrollo (`Iniciar.bat`/`npm start`) no se autoactualiza (solo la app instalada); variables `AION2_FORCE_UPDATE=1` y `AION2_UPDATE_CURRENT_VERSION` permiten probar el flujo.
+- Prueba nueva: `test-updater.js` (versiones, selección de assets, comprobación, descarga con SHA-256 correcto/incorrecto e instalación con los argumentos esperados).
 
 ## Novedades v1.9.0: rediseño visual con imágenes del juego (estilo kisk / daevaos)
 

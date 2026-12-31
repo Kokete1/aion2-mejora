@@ -7,6 +7,7 @@
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { createUpdater } = require('./updater');
 
 const ROOT = path.resolve(__dirname, '..');
 const ASSETS = path.join(ROOT, 'assets');
@@ -57,6 +58,7 @@ let dpsWindow = null;
 let applicantsWindow = null;
 let tray = null;
 let serverInfo = null;
+let updater = null;
 let isQuitting = false;
 
 const DEFAULT_SETTINGS = {
@@ -495,6 +497,7 @@ function rebuildTrayMenu() {
     { label: 'Iniciar con Windows', type: 'checkbox', checked: !!settings.openAtLogin, click: toggleOpenAtLogin },
     { type: 'separator' },
     { label: `Versión ${APP_VERSION}`, enabled: false },
+    { label: 'Buscar actualización', click: () => { showMain(); if (updater) updater.check({ manual: true }).catch(() => {}); } },
     { label: 'Salir', click: () => { isQuitting = true; app.quit(); } },
   ]));
 }
@@ -543,6 +546,17 @@ ipcMain.handle('overlay:set-click-through', (_ev, v) => { setOverlaySetting({ cl
 
 // ---------- IPC de las ventanitas en vivo (DPS y solicitudes) ----------
 ipcMain.handle('livewin:get-state', () => liveWinState());
+// ---------- autoactualización ----------
+ipcMain.handle('update:get-state', () => (updater ? updater.getState() : null));
+ipcMain.handle('update:check', () => (updater ? updater.check({ manual: true }) : null));
+ipcMain.handle('update:download', () => (updater ? updater.download() : null));
+ipcMain.handle('update:install', () => (updater ? updater.install() : null));
+ipcMain.handle('update:open-release', () => {
+  const st = updater ? updater.getState() : null;
+  const url = st && st.latest && st.latest.pageUrl;
+  if (url && /^https:\/\/github\.com\//i.test(url)) { try { shell.openExternal(url); } catch {} return true; }
+  return false;
+});
 ipcMain.handle('livewin:get-opts', (_ev, kind) => ((kind === 'dps' || kind === 'applicants') ? liveWinOpts(kind) : { editing: false, layout: 'vertical' }));
 ipcMain.on('livewin:edit-done', (ev, kind) => {
   const win = kind === 'dps' ? dpsWindow : applicantsWindow;
@@ -630,7 +644,17 @@ if (!gotLock) {
       await ensureServer();
       createOverlayWindow();
       createLiveWindows();
+      updater = createUpdater({
+        app, isDev: !app.isPackaged, force: process.env.AION2_FORCE_UPDATE === '1',
+        currentVersion: process.env.AION2_UPDATE_CURRENT_VERSION || undefined,
+        onBeforeQuit: () => {
+          isQuitting = true;
+          setTimeout(() => { try { app.quit(); } catch {} }, 900);
+        },
+      });
+      updater.on('state', (st) => { try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update:state', st); } catch {} });
       createMainWindow();
+      updater.startAuto();
       createTray();
       globalShortcut.register('CommandOrControl+Shift+O', toggleOverlay);
       globalShortcut.register('CommandOrControl+Shift+L', toggleClickThrough);

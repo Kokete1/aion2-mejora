@@ -148,6 +148,7 @@
     upgrades: { mode: 'next', sort: 'kinahPerCP', cat: 'all', runes: false },
     gearFilter: 'all', gearOpen: new Set(), sysFilter: 'all',
     live: null, liveSettings: null, liveStreamOk: false, _liveCtlSig: '', _liveBodyAt: 0,
+    update: { status: 'idle', currentVersion: null, latest: null, progress: null, error: null, dismissed: null, manual: false, hidden: false, downloadTried: false },
     job: null, modal: null, _autoTimer: null, _planReq: 0, lastSyncAt: null,
   };
   try { const u = localStorage.getItem('aion2mejora.useInventory'); if (u === '0') state.useInventory = false; } catch {}
@@ -170,6 +171,172 @@
     el.innerHTML = `${icon(kind === 'good' ? 'check' : 'alert')}<span>${esc(msg)}</span>`;
     root.appendChild(el);
     setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; el.style.transition = 'all .25s'; setTimeout(() => el.remove(), 280); }, 3400);
+  }
+
+  // ------------------------------------------------------------------ autoactualización (app instalada / GitHub Releases)
+  const UPDATE_DISMISS_KEY = 'aion2mejora.updateDismissed';
+  function updDismissedGet() { try { return localStorage.getItem(UPDATE_DISMISS_KEY) || null; } catch { return null; } }
+  function updDismissedSet(v) { try { if (v) localStorage.setItem(UPDATE_DISMISS_KEY, v); else localStorage.removeItem(UPDATE_DISMISS_KEY); } catch {} }
+  function fmtBytes(n) {
+    const v = Number(n) || 0;
+    if (v >= 1048576) return (v / 1048576).toLocaleString('es-ES', { maximumFractionDigits: 1 }) + ' MB';
+    if (v >= 1024) return (v / 1024).toLocaleString('es-ES', { maximumFractionDigits: 0 }) + ' KB';
+    return Math.round(v) + ' B';
+  }
+  function appVersionNow() {
+    const u = state.update || {};
+    return u.currentVersion || (state.data && state.data.appVersion) || '—';
+  }
+  function updateApply(st, opts = {}) {
+    if (!st || typeof st !== 'object') return;
+    const prev = state.update || {};
+    const wasStatus = prev.status;
+    const manual = !!(opts.manual || prev.manual);
+    state.update = { ...prev, ...st, dismissed: updDismissedGet(), manual };
+    const u = state.update;
+    if (u.status !== prev.status) {
+      if (u.status === 'available' && prev.status !== 'available') u.hidden = false;
+      if (u.status === 'downloading') { u.downloadTried = true; u.hidden = false; }
+      if (u.status === 'ready') { u.hidden = false; }
+    }
+    if (manual) {
+      if (u.status === 'up-to-date') { toast(`Estás al día · v${appVersionNow()}`, 'good'); u.manual = false; }
+      else if (u.status === 'available') { u.manual = false; u.hidden = false; updDismissedSet(null); u.dismissed = null; }
+      else if (u.status === 'error') { toast('No se pudo buscar actualización: ' + (u.error || 'error de red'), 'bad'); u.manual = false; }
+      else if (u.status === 'dev') { toast(`Modo desarrollo · v${appVersionNow()}. La autoactualización funciona en la app instalada.`, 'good'); u.manual = false; }
+      else if (u.status === 'ready') { u.manual = false; u.hidden = false; }
+    }
+    renderUpdateBar();
+    updateSidebarUpdateBtn();
+  }
+  function sideUpdInnerHtml() {
+    const u = state.update || {};
+    const ver = appVersionNow();
+    if (u.status === 'checking') return `${icon('refresh', 'spin')} <span>Buscando actualización…</span>`;
+    if (u.status === 'downloading') return `${icon('refresh', 'spin')} <span>Descargando v${esc(u.latest ? u.latest.version : '')} · ${u.progress && u.progress.pct != null ? fmt(u.progress.pct, 0) + ' %' : '…'}</span>`;
+    if (u.status === 'ready') return `${icon('bolt')} <span class="gold">Instalar v${esc(u.latest ? u.latest.version : '')} y reiniciar</span>`;
+    if (u.status === 'available' && u.latest) return `${icon('bolt')} <span class="gold">Actualización v${esc(u.latest.version)} disponible</span>`;
+    if (u.status === 'installing') return `${icon('refresh', 'spin')} <span>Instalando actualización…</span>`;
+    return `${icon('refresh')} <span>Buscar actualización · v${esc(ver)}</span>`;
+  }
+  function updateSidebarUpdateBtn() {
+    const btn = $('#side-upd-btn');
+    if (btn) btn.innerHTML = sideUpdInnerHtml();
+  }
+  function renderUpdateBar() {
+    const root = $('#update-root');
+    if (!root) return;
+    const u = state.update || {};
+    const lat = u.latest || null;
+    const hidden = !!u.hidden;
+    const dismissed = u.dismissed && lat && u.dismissed === lat.version;
+    const show = !hidden && lat && (
+      (u.status === 'available' && !dismissed) ||
+      u.status === 'downloading' || u.status === 'ready' || u.status === 'installing' ||
+      (u.status === 'error' && u.downloadTried)
+    );
+    if (!show) { root.innerHTML = ''; return; }
+    const ver = esc(lat.version);
+    const iconArt = `<span class="upd-art">${sysArt('skills')}</span>`;
+    let body = '';
+    if (u.status === 'available') {
+      const notes = (u.latest.notes || '').split('\n').filter(Boolean).slice(0, 3).join(' · ');
+      body = `${iconArt}
+        <div class="upd-main">
+          <div class="upd-kicker">${icon('bolt')} Actualización disponible</div>
+          <div class="upd-title">Nueva versión <b>v${ver}</b></div>
+          <div class="upd-sub">Tienes la v${esc(appVersionNow())}. Se descarga el instalador oficial y se instala solo; tus personajes y datos se conservan.</div>
+          ${notes ? `<div class="upd-notes" title="${esc(u.latest.notes || '')}">${esc(notes)}</div>` : ''}
+          <div class="upd-actions">
+            <button class="btn primary small" data-action="update-download">${icon('refresh')} Actualizar ahora</button>
+            <button class="btn ghost small" data-action="update-open-release">Novedades</button>
+            <button class="btn ghost small" data-action="update-dismiss">Luego</button>
+          </div>
+        </div>
+        <button class="upd-x" data-action="update-dismiss" title="Ocultar hasta la próxima versión">${icon('x')}</button>`;
+    } else if (u.status === 'downloading') {
+      const p = u.progress || { received: 0, total: 0, pct: 0, bps: 0 };
+      const pct = p.pct != null ? Math.max(0, Math.min(100, Number(p.pct))) : null;
+      const detail = pct != null
+        ? `${fmt(pct, 1)} % · ${fmtBytes(p.received)}${p.total ? ' / ' + fmtBytes(p.total) : ''}${p.bps ? ' · ' + fmtBytes(p.bps) + '/s' : ''}`
+        : `${fmtBytes(p.received)} descargados${p.bps ? ' · ' + fmtBytes(p.bps) + '/s' : ''}`;
+      body = `${iconArt}
+        <div class="upd-main">
+          <div class="upd-kicker">${icon('refresh', 'spin')} Descargando actualización</div>
+          <div class="upd-title">v${ver}</div>
+          <div class="upd-progress"><span style="width:${pct != null ? pct.toFixed(1) : 35}%"></span></div>
+          <div class="upd-sub num">${esc(detail)}</div>
+        </div>`;
+    } else if (u.status === 'ready') {
+      body = `${iconArt}
+        <div class="upd-main">
+          <div class="upd-kicker">${icon('check')} Descarga completada</div>
+          <div class="upd-title">v${ver} lista para instalar</div>
+          <div class="upd-sub">Se cerrará la app, se instalará la nueva versión y se volverá a abrir automáticamente. Tus personajes y datos se conservan.</div>
+          <div class="upd-actions">
+            <button class="btn primary small" data-action="update-install">${icon('refresh')} Reiniciar e instalar</button>
+            <button class="btn ghost small" data-action="update-dismiss">Más tarde</button>
+          </div>
+        </div>`;
+    } else if (u.status === 'installing') {
+      body = `${iconArt}
+        <div class="upd-main">
+          <div class="upd-kicker">${icon('refresh', 'spin')} Instalando</div>
+          <div class="upd-title">Instalando v${ver}…</div>
+          <div class="upd-sub">La aplicación se cerrará y se abrirá de nuevo con la nueva versión.</div>
+        </div>`;
+    } else {
+      body = `${iconArt}
+        <div class="upd-main">
+          <div class="upd-kicker">${icon('alert')} Error al actualizar</div>
+          <div class="upd-title">No se pudo descargar la v${ver}</div>
+          <div class="upd-sub">${esc(u.error || 'Error de red')}</div>
+          <div class="upd-actions">
+            <button class="btn primary small" data-action="update-download">${icon('refresh')} Reintentar</button>
+            <button class="btn ghost small" data-action="update-dismiss">Cerrar</button>
+          </div>
+        </div>`;
+    }
+    root.innerHTML = `<div class="upd-card ${esc(u.status)}">${body}</div>`;
+  }
+  function initUpdate() {
+    state.update.dismissed = updDismissedGet();
+    const du = window.desktopUpdate;
+    if (du) {
+      try { du.getState().then(st => updateApply(st)).catch(() => {}); } catch {}
+      try { du.onState((st) => updateApply(st)); } catch {}
+    } else {
+      state.update.status = window.overlayAPI ? 'hidden' : 'web';
+    }
+    // Permite previsualizar estados en pruebas (evento propio; inofensivo en producción).
+    window.addEventListener('aion2-update-preview', (ev) => { try { updateApply(ev.detail); } catch {} });
+    renderUpdateBar();
+  }
+  function updateCheckAction() {
+    const u = state.update;
+    if (!window.desktopUpdate) { toast('La autoactualización solo está disponible en la app instalada de escritorio.', 'good'); return; }
+    if (u.status === 'ready') { u.hidden = false; renderUpdateBar(); return; }
+    if (u.status === 'available' && u.latest) { u.hidden = false; updDismissedSet(null); u.dismissed = null; renderUpdateBar(); return; }
+    if (u.status === 'downloading' || u.status === 'installing' || u.status === 'checking') { u.hidden = false; renderUpdateBar(); return; }
+    u.manual = true; u.hidden = false;
+    updateSidebarUpdateBtn();
+    try { window.desktopUpdate.check().then(st => updateApply(st, { manual: true })).catch(() => {}); } catch {}
+  }
+  function updateDownloadAction() {
+    if (!window.desktopUpdate) return;
+    const u = state.update; u.downloadTried = true; u.hidden = false;
+    try { window.desktopUpdate.download().then(st => updateApply(st)).catch(() => {}); } catch {}
+  }
+  function updateInstallAction() {
+    if (!window.desktopUpdate) return;
+    try { window.desktopUpdate.install().then(st => updateApply(st)).catch(() => {}); } catch {}
+  }
+  function updateDismissAction() {
+    const u = state.update;
+    if (u.status === 'ready') { u.hidden = true; }
+    else if (u.latest) { updDismissedSet(u.latest.version); u.dismissed = u.latest.version; }
+    else u.hidden = true;
+    renderUpdateBar(); updateSidebarUpdateBtn();
   }
 
   // ------------------------------------------------------------------ boot / data
@@ -205,6 +372,7 @@
 
   async function init() {
     initLive();
+    initUpdate();
     const hashView = (location.hash || '').replace('#', '');
     if (VIEWS[hashView]) state.view = hashView;
     try {
@@ -617,6 +785,7 @@
         ${jobBoxHtml(state.job)}
         <button class="btn primary" data-action="refresh" ${(state.refreshing || !state.charKey) ? 'disabled' : ''}>${icon('refresh', state.refreshing ? 'spin' : '')} ${state.refreshing ? 'Actualizando…' : 'Actualizar equipo y datos'}</button>
         <div class="side-status"><span class="dot ${live ? '' : 'seed'}"></span><span>${live ? 'Perfil NC en vivo · captura propia (sin Questlog). Auto-actualización cada 5 min.' : 'Datos guardados · pulsa actualizar.'} ${state.lastSyncAt ? 'Última comprobación: ' + fmtAgo(state.lastSyncAt) + '.' : ''}</span></div>
+        <button class="side-upd" id="side-upd-btn" data-action="update-check" title="Buscar una versión nueva de Aion2 · Mejora en GitHub Releases">${sideUpdInnerHtml()}</button>
       </div>`;
   }
   function updateTopbar() {
@@ -3208,6 +3377,16 @@
       go(el.dataset.view);
     } else if (action === 'refresh') {
       refresh(true);
+    } else if (action === 'update-check') {
+      updateCheckAction();
+    } else if (action === 'update-download') {
+      updateDownloadAction();
+    } else if (action === 'update-install') {
+      updateInstallAction();
+    } else if (action === 'update-dismiss') {
+      updateDismissAction();
+    } else if (action === 'update-open-release') {
+      if (window.desktopUpdate) window.desktopUpdate.openRelease();
     } else if (action === 'open-add') {
       openAddModal();
     } else if (action === 'close-modal') {
