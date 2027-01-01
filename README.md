@@ -1,6 +1,15 @@
-# Aion 2 Planner (v1.13.3)
+# Aion 2 Planner (v1.14.0)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.14.0: seguridad reforzada y captura de red con permiso explícito
+
+- **Servidor local protegido**: la API local (puerto 3210) ahora exige un **token de sesión aleatorio** que se genera en cada arranque y solo conocen las páginas de la app; además valida las cabeceras `Host` y `Origin` para bloquear ataques de DNS rebinding y llamadas desde webs abiertas en el navegador. `/api/health` sigue siendo pública, pero solo devuelve información básica.
+- **Cabeceras de seguridad y CSP**: las páginas se sirven con una **Content-Security-Policy estricta** (solo scripts y estilos propios, imágenes externas solo por https, sin frames, objetos ni webviews) y con `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` y `Cross-Origin-Resource-Policy`.
+- **Electron endurecido**: todas las ventanas se abren con **sandbox**, aislamiento de contexto y sin integración de Node; se deniegan permisos (cámara, micrófono, notificaciones, ubicación…), descargas y webviews; la navegación queda limitada al servidor local y los **enlaces externos solo se abren en el navegador del sistema si son https**; en la app instalada se desactivan las herramientas de desarrollo.
+- **Captura Npcap con consentimiento**: la captura de red **ya no se inicia sola**. La primera vez aparece en «En vivo» un aviso para pulsar **Activar captura**; el permiso se guarda en `data/live-consent.json` y puedes retirarlo en cualquier momento con **Desactivar captura**.
+- **Menos datos en memoria**: la captura descarta de inmediato el tráfico TLS, HTTP y SSH, limita los flujos retenidos (máx. 32 flujos, 256 KB por flujo y 12 s de caducidad) y vacía los búferes al detener o revocar la captura. `/api/live/debug` solo muestra contadores, nunca paquetes ni búferes en bruto.
+- **Primer arranque tras actualizar**: la captura queda desactivada hasta que pulses **Activar captura** en la pestaña «En vivo»; el resto de la app funciona igual.
 
 ## Novedades v1.13.3: menos parpadeo en el panel, el overlay y las ventanitas en vivo
 

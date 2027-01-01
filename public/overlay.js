@@ -50,12 +50,22 @@
   };
   const overlayAPI = window.overlayAPI || null;
 
+  // Token de sesión local (/a2-session.js) exigido por la API del servidor.
+  const A2_TOKEN = (typeof window !== 'undefined' && window.__A2_TOKEN__) ? String(window.__A2_TOKEN__) : '';
   async function api(path, opts) {
-    const res = await fetch(path, opts);
+    const o = Object.assign({}, opts || {});
+    const h = Object.assign({}, o.headers || {});
+    if (A2_TOKEN) h['X-A2-Token'] = A2_TOKEN;
+    o.headers = h;
+    const res = await fetch(path, o);
     const j = await res.json().catch(() => null);
     if (!res.ok) throw new Error((j && j.error) || ('Error ' + res.status));
     return j;
   }
+  window.addEventListener('error', (ev) => {
+    const t = ev && ev.target;
+    if (t && t.tagName === 'IMG') { try { t.remove(); } catch {} }
+  }, true);
   const storedKey = () => { try { return localStorage.getItem(CHAR_STORE_KEY); } catch { return null; } };
   const persistKey = (k) => { try { localStorage.setItem(CHAR_STORE_KEY, k); } catch {} };
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
@@ -179,7 +189,7 @@
   // ------------------------------------------------------------------ render
   function itemIcon(it, size = '') {
     const init = esc((it.name || '?').trim().slice(0, 1).toUpperCase());
-    return `<span class="ov-item-icon ${size} g-${esc(it.grade || 'Common')}"><span class="fb">${init}</span>${it.icon ? `<img src="${esc(it.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+    return `<span class="ov-item-icon ${size} g-${esc(it.grade || 'Common')}"><span class="fb">${init}</span>${it.icon ? `<img src="${esc(it.icon)}" alt="" loading="lazy">` : ''}</span>`;
   }
   function renderJobBox() {
     const j = state.job; if (!j || j.status !== 'running') return '';

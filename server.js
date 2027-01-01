@@ -7,6 +7,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { URL } = require('url');
 
 const { ROOT, DATA_DIR, readJson, writeJson, ensureDir, cacheGet, cacheSet } = require('./lib/util');
@@ -27,10 +28,11 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.13.3';
+let APP_VERSION = '1.14.0';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
+const LIVE_CONSENT_PATH = path.join(DATA_DIR, 'live-consent.json');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const SEED_PATH = path.join(DATA_DIR, 'seed.json');
 const CHAR_DIR = path.join(DATA_DIR, 'characters');
@@ -557,6 +559,17 @@ async function syncCharacter(key, opts = {}) {
   return { gearChanged: false, needsBuild: false, job: null };
 }
 
+// ---------- consentimiento explícito para la captura de red ----------
+// La captura con Npcap no se inicia hasta que el usuario la activa desde la pestaña «En vivo».
+// Se guarda en local (data/live-consent.json) y puede revocarse en cualquier momento.
+function readLiveConsent() {
+  try { const j = readJson(LIVE_CONSENT_PATH, null); return !!(j && j.allowed === true); } catch { return false; }
+}
+function writeLiveConsent(allow) {
+  ensureDir(DATA_DIR);
+  writeJson(LIVE_CONSENT_PATH, { allowed: !!allow, at: Date.now() });
+}
+
 // ---------- estado en vivo (Questlog: Party Finder, grupo y DPS) ----------
 let liveCtl = null;
 const liveSseClients = new Set();
@@ -652,14 +665,39 @@ async function onLiveSelf(info) {
 }
 
 // ---------- HTTP helpers ----------
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'X-Frame-Options': 'DENY',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+};
+// CSP estricta para las páginas de la app: solo scripts y estilos propios (los estilos en línea se
+// usan en attributos style="" de las plantillas); las imágenes externas permitidas son solo https.
+const HTML_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'";
+
 function sendJson(res, status, data) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'Content-Length': Buffer.byteLength(body),
+    ...SECURITY_HEADERS,
   });
   res.end(body);
+}
+function safeTokenEquals(a, b) {
+  if (!a || !b) return false;
+  const ba = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+}
+function hostAllowed(hostHeader, port) {
+  const h = String(hostHeader || '').toLowerCase();
+  return h === `127.0.0.1:${port}` || h === `localhost:${port}`;
+}
+function originAllowed(origin, port) {
+  const o = String(origin || '').toLowerCase();
+  return o === `http://127.0.0.1:${port}` || o === `http://localhost:${port}`;
 }
 async function readBody(req, limit = 1e6) {
   return new Promise((resolve, reject) => {
@@ -677,7 +715,10 @@ function serveStatic(res, pathname) {
   const file = path.normalize(path.join(PUBLIC_DIR, rel));
   if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); res.end('Forbidden'); return; }
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); res.end('Not found'); return; }
-  res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  const ext = path.extname(file).toLowerCase();
+  const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache', ...SECURITY_HEADERS };
+  if (ext === '.html') headers['Content-Security-Policy'] = HTML_CSP;
+  res.writeHead(200, headers);
   fs.createReadStream(file).pipe(res);
 }
 
@@ -691,16 +732,47 @@ function findExistingKey(r, entries) {
 }
 
 // ---------- router ----------
-async function handleRequest(req, res) {
+// Protecciones del servidor local (solo escucha en 127.0.0.1):
+//  - Host permitido: solo 127.0.0.1:<puerto> o localhost:<puerto> (bloquea DNS rebinding).
+//  - Origin: si viene, debe ser el de la propia app (bloquea llamadas desde webs abiertas en el navegador).
+//  - Token de sesión aleatorio por arranque para toda la API (salvo /api/health, solo informativo):
+//    se entrega a las páginas en /a2-session.js (mismo origen) y viaja en la cabecera X-A2-Token o,
+//    para EventSource, en ?token=.
+async function handleRequest(req, res, ctx = {}) {
   try {
-    const u = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const port = ctx.port || DEFAULT_PORT;
+    const token = ctx.token || '';
+    const hostHeader = req.headers.host || '';
+    if (!hostAllowed(hostHeader, port)) {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' });
+      return res.end('Forbidden');
+    }
+    const u = new URL(req.url, `http://${hostHeader || 'localhost'}`);
     const p = u.pathname;
     const method = req.method || 'GET';
+    const origin = req.headers.origin;
+    if (origin && !originAllowed(origin, port)) return sendJson(res, 403, { error: 'Origen no permitido' });
+
+    if (p === '/a2-session.js' && method === 'GET') {
+      const body = `window.__A2_TOKEN__=${JSON.stringify(token)};\n`;
+      res.writeHead(200, {
+        'Content-Type': 'text/javascript; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Content-Length': Buffer.byteLength(body),
+        ...SECURITY_HEADERS,
+      });
+      return res.end(body);
+    }
+
+    if (p.startsWith('/api/') && p !== '/api/health') {
+      const provided = req.headers['x-a2-token'] || u.searchParams.get('token') || '';
+      if (!safeTokenEquals(provided, token)) return sendJson(res, 401, { error: 'Token de sesión requerido' });
+    }
 
     if (p === '/api/health') {
       let liveInfo = null;
       try { const b = liveSnapshot().bridge; liveInfo = { connected: !!b.connected, status: b.status, port: (b.capture && b.capture.port) || null }; } catch {}
-      return sendJson(res, 200, { ok: true, app: 'aion2-mejora', version: APP_VERSION, features: ['dynamic-characters', 'sync', 'overlay', 'live-party-finder', 'dps-meter', 'own-capture', 'independent'], time: Date.now(), seedGeneratedAt: getSeed().generatedAt, live: liveInfo });
+      return sendJson(res, 200, { ok: true, app: 'aion2-mejora', version: APP_VERSION, features: ['dynamic-characters', 'sync', 'overlay', 'live-party-finder', 'dps-meter', 'own-capture', 'independent', 'local-token', 'capture-consent'], time: Date.now(), seedGeneratedAt: getSeed().generatedAt, live: liveInfo });
     }
 
     if (p === '/api/live' && method === 'GET') return sendJson(res, 200, liveSnapshot());
@@ -710,6 +782,15 @@ async function handleRequest(req, res) {
       const live = liveCtl && typeof liveCtl.debugInfo === 'function' ? liveCtl.debugInfo() : null;
       return sendJson(res, 200, { capture, live });
     }
+    if (p === '/api/live/consent' && method === 'POST') {
+      const body = await readBody(req, 4096);
+      const allow = body.allow === true;
+      writeLiveConsent(allow);
+      if (liveCtl && typeof liveCtl.setConsent === 'function') liveCtl.setConsent(allow);
+      const snapshot = liveSnapshot();
+      try { broadcastLive(snapshot); } catch {}
+      return sendJson(res, 200, { ok: true, allowed: allow, snapshot });
+    }
 
     if (p === '/api/live/stream' && method === 'GET') {
       res.writeHead(200, {
@@ -717,6 +798,7 @@ async function handleRequest(req, res) {
         'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive',
         'X-Accel-Buffering': 'no',
+        ...SECURITY_HEADERS,
       });
       res.write('retry: 2000\n\n');
       try { res.write('data: ' + JSON.stringify(liveSnapshot()) + '\n\n'); } catch {}
@@ -952,8 +1034,10 @@ async function handleRequest(req, res) {
 function startServer({ port = DEFAULT_PORT, host = '127.0.0.1' } = {}) {
   ensureDir(DATA_DIR);
   ensureDir(CHAR_DIR);
+  const apiToken = crypto.randomBytes(32).toString('hex');
+  const ctx = { port, token: apiToken };
   return new Promise((resolve, reject) => {
-    const srv = http.createServer(handleRequest);
+    const srv = http.createServer((req, res) => handleRequest(req, res, ctx));
     srv.once('error', (err) => {
       if (err.code === 'EADDRINUSE') {
         const url = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
@@ -964,8 +1048,9 @@ function startServer({ port = DEFAULT_PORT, host = '127.0.0.1' } = {}) {
       const url = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
       console.log(`\n  Aion 2 Planner v${APP_VERSION} escuchando en ${url}\n`);
       // Motor en vivo propio: captura Npcap + protocolo Aion 2 (sin Questlog).
+      // La captura solo se inicia si el usuario dio su consentimiento explícito.
       try {
-        liveCtl = liveEngine.createLive();
+        liveCtl = liveEngine.createLive({ consentGiven: readLiveConsent() });
         liveCtl.on('change', broadcastLive);
         liveCtl.on('self', (info) => { onLiveSelf(info).catch((e) => console.warn('[live] self:', e.message)); });
         liveCtl.start();
@@ -982,7 +1067,7 @@ function startServer({ port = DEFAULT_PORT, host = '127.0.0.1' } = {}) {
           liveSseClients.clear();
         });
       } catch (e) { console.warn('[live] No se pudo iniciar el motor en vivo:', e.message); }
-      resolve({ server: srv, port, url, existing: false });
+      resolve({ server: srv, port, url, existing: false, token: apiToken });
     });
   });
 }

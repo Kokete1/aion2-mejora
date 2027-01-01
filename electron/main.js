@@ -4,13 +4,76 @@
  * Arranca el servidor local embebido, abre el panel principal y el overlay,
  * y queda en la bandeja del sistema.
  */
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, nativeImage, screen, shell, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { createUpdater } = require('./updater');
 
 const ROOT = path.resolve(__dirname, '..');
 const ASSETS = path.join(ROOT, 'assets');
+
+// ---------- endurecimiento de la capa web (Electron) ----------
+// Todas las ventanas cargan sólo contenido local del servidor embebido (http://127.0.0.1:<puerto>).
+// - Preferencias seguras por defecto: sandbox, aislamiento de contexto, sin Node en el renderer,
+//   sin webviews, sin contenido mixto y DevTools sólo en desarrollo (no en la app empaquetada).
+// - Enlaces externos: únicamente https y siempre en el navegador del sistema, nunca dentro de la app.
+// - Navegación: sólo se permite el origen local de la app.
+function safeWebPrefs(preload, extra = {}) {
+  return {
+    preload,
+    sandbox: true,
+    contextIsolation: true,
+    nodeIntegration: false,
+    nodeIntegrationInWorker: false,
+    nodeIntegrationInSubFrames: false,
+    webviewTag: false,
+    webSecurity: true,
+    allowRunningInsecureContent: false,
+    devTools: !app.isPackaged,
+    spellcheck: false,
+    ...extra,
+  };
+}
+function isLocalAppUrl(raw) {
+  try {
+    const u = new URL(String(raw || ''));
+    if (u.protocol !== 'http:') return false;
+    if (u.hostname !== '127.0.0.1' && u.hostname !== 'localhost') return false;
+    return !serverInfo || u.port === String(serverInfo.port);
+  } catch { return false; }
+}
+async function openExternalSafe(raw) {
+  try {
+    const u = new URL(String(raw || ''));
+    if (u.protocol !== 'https:') return false;
+    await shell.openExternal(u.toString());
+    return true;
+  } catch { return false; }
+}
+
+app.on('web-contents-created', (_ev, contents) => {
+  contents.setWindowOpenHandler(({ url }) => {
+    openExternalSafe(url);
+    return { action: 'deny' };
+  });
+  const guardNav = (ev, url) => {
+    if (isLocalAppUrl(url)) return;
+    ev.preventDefault();
+    openExternalSafe(url);
+  };
+  contents.on('will-navigate', guardNav);
+  contents.on('will-redirect', guardNav);
+  contents.on('will-attach-webview', (ev) => { ev.preventDefault(); });
+  if (app.isPackaged) {
+    // En la app instalada no se abren las herramientas de desarrollo con teclado.
+    contents.on('before-input-event', (ev, input) => {
+      if (!input || input.type !== 'keyDown') return;
+      const key = String(input.key || '').toLowerCase();
+      const mod = !!(input.control || input.meta);
+      if (key === 'f12' || (mod && input.shift && (key === 'i' || key === 'j' || key === 'c'))) ev.preventDefault();
+    });
+  }
+});
 
 // ---------- datos de usuario en la app instalada ----------
 // La carpeta de instalación (resources/app.asar) es de sólo lectura: personajes, registro, caché
@@ -125,7 +188,7 @@ async function ensureServer() {
       try {
         const res = await fetch(`http://127.0.0.1:${port}/api/health`, { signal: AbortSignal.timeout(1500) });
         const h = await res.json();
-        if (h && h.app === 'aion2-mejora' && Array.isArray(h.features) && h.features.includes('overlay')) {
+        if (h && h.app === 'aion2-mejora' && Array.isArray(h.features) && h.features.includes('overlay') && h.features.includes('local-token')) {
           serverInfo = { existing: true, port, url: `http://127.0.0.1:${port}` };
           console.log(`Reutilizando servidor existente en el puerto ${port} (v${h.version})`);
           return serverInfo;
@@ -167,10 +230,7 @@ function createOverlayWindow() {
     resizable: false, movable: true, minimizable: false, maximizable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: !!o.alwaysOnTop, focusable: true, show: false, roundedCorners: false,
     icon: path.join(ASSETS, 'icon.png'),
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-      contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,
-    },
+    webPreferences: safeWebPrefs(path.join(__dirname, 'preload.js'), { backgroundThrottling: false }),
   });
   overlayWindow.setAlwaysOnTop(!!o.alwaysOnTop, 'screen-saver');
   try { overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {}
@@ -189,7 +249,6 @@ function createOverlayWindow() {
     if (!isQuitting) { ev.preventDefault(); overlayWindow.hide(); settings.overlay.visible = false; saveSettings(); broadcastState(); }
   });
   overlayWindow.on('closed', () => { overlayWindow = null; });
-  overlayWindow.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
 
 function liveArea() { return screen.getPrimaryDisplay().workArea; }
@@ -412,10 +471,7 @@ function createLiveWindows() {
       resizable: false, movable: true, minimizable: false, maximizable: false, fullscreenable: false,
       skipTaskbar: true, alwaysOnTop: !!s.alwaysOnTop, focusable: false, acceptFirstMouse: false, show: false,
       title, icon: path.join(ASSETS, 'icon.png'),
-      webPreferences: {
-        preload: path.join(__dirname, 'preload-live.js'),
-        contextIsolation: true, nodeIntegration: false, backgroundThrottling: false,
-      },
+      webPreferences: safeWebPrefs(path.join(__dirname, 'preload-live.js'), { backgroundThrottling: false }),
     });
     try { win.setAlwaysOnTop(!!s.alwaysOnTop, 'screen-saver'); } catch {}
     try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch {}
@@ -436,7 +492,6 @@ function createLiveWindows() {
       clearTimeout(moveTimer);
       moveTimer = setTimeout(() => { saveSettings(); broadcastLiveWinState(); }, 180);
     });
-    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.on('closed', () => {
       if (liveDrag && liveDrag.win === win) stopLiveDrag(false);
       if (kind === 'dps') dpsWindow = null; else applicantsWindow = null;
@@ -479,7 +534,7 @@ function createMainWindow() {
     width: Math.max(980, Number(w.width) || 1440), height: Math.max(640, Number(w.height) || 900),
     minWidth: 980, minHeight: 640, show: false, autoHideMenuBar: true,
     backgroundColor: '#0a0d14', title: 'Aion 2 Planner', icon: path.join(ASSETS, 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload-main.js'), contextIsolation: true, nodeIntegration: false },
+    webPreferences: safeWebPrefs(path.join(__dirname, 'preload-main.js')),
   });
   mainWindow.loadURL(`${serverInfo.url}/`);
   mainWindow.once('ready-to-show', () => { mainWindow.show(); });
@@ -492,7 +547,6 @@ function createMainWindow() {
     if (!isQuitting) { ev.preventDefault(); mainWindow.hide(); }
   });
   mainWindow.on('closed', () => { mainWindow = null; });
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
 }
 
 function showMain() {
@@ -708,6 +762,15 @@ if (!gotLock) {
   app.whenReady().then(async () => {
     try {
       app.setAppUserModelId('com.aion2mejora.app');
+      // Permisos y descargas: la app no necesita cámara, micrófono, ubicación, notificaciones ni
+      // descargar archivos; se deniegan todos para reducir la superficie de ataque.
+      try {
+        const ses = session.defaultSession;
+        ses.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
+        ses.setPermissionCheckHandler(() => false);
+        ses.setDevicePermissionHandler(() => false);
+        ses.on('will-download', (ev) => { try { ev.preventDefault(); } catch {} });
+      } catch (e) { console.warn('[seguridad] permisos:', e.message); }
       loadSettings();
       await ensureServer();
       createOverlayWindow();

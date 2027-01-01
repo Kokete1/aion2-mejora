@@ -705,6 +705,17 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .live-fact-k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.09em; font-weight: 700; color: var(--muted); }
 .live-fact-v { font-size: 13.5px; font-weight: 700; color: var(--text); }
 
+/* v1.14 · consentimiento explícito para la captura de red (Npcap) */
+.live-consent-box { background: rgba(242, 184, 75, 0.06); border: 1px solid rgba(242, 184, 75, 0.28); border-radius: 12px; padding: 11px 13px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+.live-consent-box.live-consent-on { background: rgba(63, 211, 146, 0.05); border-color: rgba(63, 211, 146, 0.22); }
+.live-consent-head { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text); }
+.live-consent-head svg { width: 15px; height: 15px; color: var(--accent); flex-shrink: 0; }
+.live-consent-text { font-size: 12px; line-height: 1.55; color: var(--text-2); }
+.live-consent-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.live-consent-note { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-2); flex: 1 1 220px; }
+.live-consent-note svg { width: 14px; height: 14px; color: var(--green); flex-shrink: 0; }
+.live-consent-row .btn { flex-shrink: 0; }
+
 .live-win-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .live-win-col { background: rgba(8, 11, 18, 0.42); border: 1px solid var(--border); border-radius: 13px; padding: 12px 13px; }
 .live-win-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 9px; }

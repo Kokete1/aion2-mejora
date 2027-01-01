@@ -1,6 +1,9 @@
 /* Aion 2 Planner — Mini medidor de DPS (captura propia; horizontal o vertical; bloqueado = no clicable) */
 (() => {
   'use strict';
+  const A2_TOKEN = (typeof window !== 'undefined' && window.__A2_TOKEN__) ? String(window.__A2_TOKEN__) : '';
+  const liveAuth = () => (A2_TOKEN ? { 'X-A2-Token': A2_TOKEN } : {});
+  const liveStreamUrl = () => '/api/live/stream' + (A2_TOKEN ? '?token=' + encodeURIComponent(A2_TOKEN) : '');
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (n) => (n === null || n === undefined || Number.isNaN(Number(n)) ? '—' : Math.round(Number(n)).toLocaleString('es-ES'));
@@ -380,14 +383,14 @@
   }
 
   function connect() {
-    fetch('/api/live', { cache: 'no-store' }).then((r) => r.json()).then(render).catch(() => {});
+    fetch('/api/live', { cache: 'no-store', headers: liveAuth() }).then((r) => r.json()).then(render).catch(() => {});
     try {
-      const es = new EventSource('/api/live/stream');
+      const es = new EventSource(liveStreamUrl());
       es.onmessage = (ev) => { try { render(JSON.parse(ev.data)); } catch {} };
       es.onerror = () => { /* EventSource reconecta solo */ };
-      if (!es) setInterval(() => { fetch('/api/live', { cache: 'no-store' }).then((r) => r.json()).then(render).catch(() => {}); }, 1500);
+      if (!es) setInterval(() => { fetch('/api/live', { cache: 'no-store', headers: liveAuth() }).then((r) => r.json()).then(render).catch(() => {}); }, 1500);
     } catch {
-      setInterval(() => { fetch('/api/live', { cache: 'no-store' }).then((r) => r.json()).then(render).catch(() => {}); }, 1500);
+      setInterval(() => { fetch('/api/live', { cache: 'no-store', headers: liveAuth() }).then((r) => r.json()).then(render).catch(() => {}); }, 1500);
     }
     const lw = window.liveWindow;
     if (lw) {

@@ -174,12 +174,31 @@
   function persistCharKey(key) { try { localStorage.setItem(CHAR_STORE_KEY, key); } catch {} }
 
   // ------------------------------------------------------------------ API
+  // Token de sesión local que el servidor entrega en /a2-session.js: la API (salvo /api/health)
+  // lo exige en la cabecera X-A2-Token (y en ?token= para EventSource, que no admite cabeceras).
+  const A2_TOKEN = (typeof window !== 'undefined' && window.__A2_TOKEN__) ? String(window.__A2_TOKEN__) : '';
+  function authHeaders(extra) {
+    const h = Object.assign({}, extra || {});
+    if (A2_TOKEN) h['X-A2-Token'] = A2_TOKEN;
+    return h;
+  }
+  function withToken(path) {
+    if (!A2_TOKEN) return path;
+    return path + (path.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(A2_TOKEN);
+  }
   async function api(path, opts) {
-    const res = await fetch(path, opts);
+    const o = Object.assign({}, opts || {});
+    o.headers = authHeaders(o.headers);
+    const res = await fetch(path, o);
     const j = await res.json().catch(() => null);
     if (!res.ok) throw new Error((j && j.error) || ('Error ' + res.status));
     return j;
   }
+  // Si una imagen externa falla al cargar (CDN caído o bloqueada), se quita y queda el icono de respaldo.
+  window.addEventListener('error', (ev) => {
+    const t = ev && ev.target;
+    if (t && t.tagName === 'IMG') { try { t.remove(); } catch {} }
+  }, true);
   function toast(msg, kind = 'good') {
     const root = $('#toast-root');
     const el = document.createElement('div');
@@ -576,7 +595,7 @@
   // ------------------------------------------------------------------ shared render bits
   function itemIcon(item, size = '') {
     const initial = esc((item.name || '?').trim().slice(0, 1).toUpperCase());
-    return `<span class="item-icon ${size} g-${esc(item.grade || 'Common')}"><span class="fallback">${initial}</span>${item.icon ? `<img src="${esc(item.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+    return `<span class="item-icon ${size} g-${esc(item.grade || 'Common')}"><span class="fallback">${initial}</span>${item.icon ? `<img src="${esc(item.icon)}" alt="" loading="lazy">` : ''}</span>`;
   }
   // ------------------------------------------------------------------ visual: iconos de juego + arte de sistemas
   const PLAYNC_BASE = 'https://assets.playnccdn.com/static-aion2-gamedata/resources/';
@@ -589,7 +608,7 @@
   // Icono de juego cuadrado con marco de rareza (estilo kisk / daevaos).
   function gicon(src, name, grade = '', cls = '') {
     const initial = esc(String(name || '?').trim().slice(0, 1).toUpperCase());
-    return `<span class="gicon ${cls}${grade ? ' g-' + esc(grade) : ''}"><span class="gicon-fb">${initial}</span>${src ? `<img src="${esc(src)}" alt="" onerror="this.remove()">` : ''}</span>`;
+    return `<span class="gicon ${cls}${grade ? ' g-' + esc(grade) : ''}"><span class="gicon-fb">${initial}</span>${src ? `<img src="${esc(src)}" alt="">` : ''}</span>`;
   }
   const SYS_META = {
     skills: { hue: '#f2b84b', hue2: '#ff7a3d', label: 'Habilidades', sub: 'Activas, pasivas y estigmas', tag: 'Progresión' },
@@ -784,7 +803,7 @@
         ? `<span class="char-cp num muted">—<small>${c.custom ? 'Importado' : 'Sin analizar'}</small></span>`
         : `<span class="char-cp num">${fmtK(c.combatPower)}<small>IL ${fmt(c.itemLevel)}</small></span>`;
       return `<button class="char-item ${active ? 'active' : ''}" data-action="char" data-key="${esc(c.key)}" title="Cambiar a ${esc(c.name)}">
-        <span class="char-avatar">${c.profileImage ? `<img src="${esc(c.profileImage)}" alt="" onerror="this.remove()">` : esc(c.name.slice(0, 1))}</span>
+        <span class="char-avatar">${c.profileImage ? `<img src="${esc(c.profileImage)}" alt="">` : esc(c.name.slice(0, 1))}</span>
         <span class="char-main">
           <span class="char-name">${esc(c.name)} ${badge}</span>
           <span class="char-meta">${meta}</span>
@@ -853,10 +872,14 @@
     setHtml(app, html);
   }
   function welcomeEmptyHtml() {
-    const connected = !!(state.live && state.live.bridge && state.live.bridge.connected);
+    const b = state.live && state.live.bridge;
+    const connected = !!(b && b.connected);
+    const consent = !!(b && b.status === 'consent');
     const liveNote = connected
       ? 'La captura en vivo ya está conectada: en cuanto tu personaje aparezca en Aion 2 se detectará y añadirá solo.'
-      : 'Si abres Aion 2 con la app en marcha, la captura detectará tu personaje automáticamente al entrar en el mundo (necesita Npcap instalado).';
+      : consent
+        ? 'La captura de red está desactivada hasta que la actives con tu permiso en la pestaña «En vivo»; entonces detectará tu personaje automáticamente al entrar en el mundo (necesita Npcap instalado).'
+        : 'Si abres Aion 2 con la app en marcha, la captura detectará tu personaje automáticamente al entrar en el mundo (necesita Npcap instalado).';
     return `<section class="card welcome-card">
       <div class="welcome-logo">A2</div>
       <h2 class="welcome-title">Bienvenido a Aion 2 Planner</h2>
@@ -865,7 +888,7 @@
       <div class="welcome-grid">
         <div class="welcome-item"><b>${icon('search')} Búsqueda manual</b><span>Escribe el nombre de tu personaje, elige región y servidor, y la app analiza su equipo con la API oficial de NC.</span></div>
         <div class="welcome-item"><b>${icon('activity')} Detección automática</b><span>${esc(liveNote)}</span></div>
-        <div class="welcome-item"><b>${icon('monitor')} Captura en vivo</b><span>Party Finder, solicitudes y Mini DPS se leen directamente del tráfico del juego con Npcap (gratuito en npcap.com).</span></div>
+        <div class="welcome-item"><b>${icon('monitor')} Captura en vivo</b><span>Party Finder, solicitudes y Mini DPS se leen directamente del tráfico del juego con Npcap (gratuito en npcap.com), solo si activas la captura con tu permiso.</span></div>
       </div>
       <p class="welcome-foot">Tus personajes y ajustes se guardan sólo en este equipo, dentro de tu carpeta de usuario.</p>
     </section>`;
@@ -874,7 +897,7 @@
     const app = $('#app');
     if (state.loading && !state.data) { renderBoot(); return; }
     if (state.error && !state.data) {
-      setHtml(app, `<div class="boot-screen"><div class="boot-logo">A2</div><div class="boot-title">No se pudo cargar</div><div class="boot-sub">${esc(state.error)}</div><br><button class="btn primary" onclick="location.reload()">Reintentar</button><button class="btn ghost" data-action="open-add" style="margin-left:8px">Añadir personaje</button></div>`);
+      setHtml(app, `<div class="boot-screen"><div class="boot-logo">A2</div><div class="boot-title">No se pudo cargar</div><div class="boot-sub">${esc(state.error)}</div><br><button class="btn primary" data-action="reload-page">Reintentar</button><button class="btn ghost" data-action="open-add" style="margin-left:8px">Añadir personaje</button></div>`);
       return;
     }
     // Si el armazón ya está montado, refrescamos en sitio (morph) en vez de reconstruir toda la interfaz.
@@ -1096,7 +1119,7 @@
         else {
           const shown = m.results || [];
           results = `<div class="search-results">${shown.map((r, i) => `<div class="search-result">
-            <span class="item-icon sm g-Common">${r.profileImage ? `<img src="${esc(r.profileImage)}" alt="" onerror="this.remove()">` : esc((r.name || '?').slice(0, 1))}</span>
+            <span class="item-icon sm g-Common">${r.profileImage ? `<img src="${esc(r.profileImage)}" alt="">` : esc((r.name || '?').slice(0, 1))}</span>
             <div class="search-main"><div class="search-name">${esc(r.name)} ${r.existing ? '<span class="chip tiny green">Ya en tu lista</span>' : ''}</div><div class="search-sub">${esc(classEs(r.classId, r.className))} · Nv. ${esc(r.level)} · ${esc(r.serverName)} (${esc(r.serverId)})</div></div>
             ${r.existing ? `<button class="btn small" data-action="add-select" data-key="${esc(r.existingKey)}">Ver</button>` : `<button class="btn small primary" data-action="add-import" data-index="${i}">${icon('plus')} Añadir y analizar</button>`}
           </div>`).join('')}</div>
@@ -1104,7 +1127,7 @@
         }
       }
       const manageHtml = state.chars.length ? `<div class="divider"></div><div class="modal-sub">Personajes en tu lista (${state.chars.length}) · pulsa la papelera para quitar</div><div class="search-results">${state.chars.map(c => `<div class="search-result">
-        <span class="item-icon sm g-Common">${c.profileImage ? `<img src="${esc(c.profileImage)}" alt="" onerror="this.remove()">` : esc(c.name.slice(0, 1))}</span>
+        <span class="item-icon sm g-Common">${c.profileImage ? `<img src="${esc(c.profileImage)}" alt="">` : esc(c.name.slice(0, 1))}</span>
         <div class="search-main"><div class="search-name">${esc(c.name)} ${c.isMain ? '<span class="chip tiny gold">Principal</span>' : ''} ${c.custom ? '<span class="chip tiny purple">API NC</span>' : '<span class="chip tiny">Guardado</span>'} ${!c.built ? '<span class="chip tiny red">Sin analizar</span>' : ''}</div><div class="search-sub">${esc(classEs(c.classId, c.className))} · ${esc(c.serverName)}${c.serverId ? ' (' + esc(c.serverId) + ')' : ''} · ${c.built ? fmt(c.combatPower) + ' CP' : 'Pendiente de analizar'}</div></div>
         <button class="icon-btn" data-action="remove-char" data-key="${esc(c.key)}" title="${c.custom ? 'Eliminar personaje' : 'Quitar de la lista (se puede restaurar)'}">${icon('trash')}</button>
       </div>`).join('')}</div>` : '';
@@ -1283,7 +1306,7 @@
     const lockedHtml = fc.lockedNext ? `<div class="muted" style="font-size:11.5px;margin-top:8px">${icon('lock')} Siguiente mazmorra bloqueada por CP: <b>${esc(fc.lockedNext.title)}</b> pide ${fmt(fc.lockedNext.gateCombatPower)} CP${fc.lockedNext.gateEstimated ? ' (est.)' : ''} — te faltan <b>${fmt(fc.lockedNext.missingCp)} CP</b>. <button class="card-link" data-action="goto" data-view="mejoras" style="padding:0;font-size:11.5px">Ver mejoras de CP ${icon('arrow')}</button></div>` : '';
     const restCount = sorted.length - visible.length;
 
-    const wnAvatar = c.profileImage ? `<img src="${esc(c.profileImage)}" alt="" onerror="this.remove()">` : '';
+    const wnAvatar = c.profileImage ? `<img src="${esc(c.profileImage)}" alt="">` : '';
     return `
       <section class="sys-hero wn-hero">
         <div class="sys-hero-id">
@@ -1376,7 +1399,7 @@
     return `
       <section class="hero">
         <div class="hero-top">
-          <div class="hero-avatar">${c.profileImage ? `<img src="${esc(c.profileImage)}" alt="${esc(c.name)}" onerror="this.remove()">` : esc(c.name.slice(0, 1))}</div>
+          <div class="hero-avatar">${c.profileImage ? `<img src="${esc(c.profileImage)}" alt="${esc(c.name)}">` : esc(c.name.slice(0, 1))}</div>
           <div class="hero-id">
             <div class="hero-name-row">
               <div class="hero-name">${esc(c.name)}</div>
@@ -1710,7 +1733,7 @@
     const cards = shown.map(g => gearCard(g)).join('');
     const withNext = gear.filter(g => g.nextStep).length;
     const maxed = gear.length - withNext;
-    const eqAvatar = c.profileImage ? `<img src="${esc(c.profileImage)}" alt="" onerror="this.remove()">` : '';
+    const eqAvatar = c.profileImage ? `<img src="${esc(c.profileImage)}" alt="">` : '';
     return `
       <section class="sys-hero gear-hero">
         <div class="sys-hero-id">
@@ -2126,7 +2149,7 @@
     if (s.id === 'alas') {
       const top = (m.classTop || []).map(x => `<span class="chip tiny gold">${esc(x.name)} · ${fmt(x.pct)} %</span>`).join('');
       return `<div class="wing-hero">
-        <div class="wing-art">${m.icon ? `<img src="${esc(m.icon)}" alt="" loading="lazy" onerror="this.remove()">` : sysArt('alas')}</div>
+        <div class="wing-art">${m.icon ? `<img src="${esc(m.icon)}" alt="" loading="lazy">` : sysArt('alas')}</div>
         <div class="wing-info">
           <div class="vstat-l">Ala equipada</div>
           <div class="wing-name">${esc(m.equippedName || String(s.summary || '').split(' · ')[0] || '—')}</div>
@@ -2424,7 +2447,7 @@
     const groupHead = (cls, ico, title, desc, arr) => arr.length ? `<div class="sys-group-head ${cls}"><span class="sys-group-ico">${icon(ico)}</span><div><b>${esc(title)}</b><small>${esc(desc)}</small></div><span class="chip tiny">${arr.length}</span></div>` : '';
     const cards = (arr) => `<div class="sys-vlist">${arr.map(s => sysVCardHtml(s, d, { isolated: filter === s.id })).join('')}</div>`;
     const avatar = c.profileImage
-      ? `<img src="${esc(c.profileImage)}" alt="" onerror="this.remove()">`
+      ? `<img src="${esc(c.profileImage)}" alt="">`
       : esc(String(c.name || '?').slice(0, 1).toUpperCase());
     const hero = `<section class="sys-hero">
       <div class="sys-hero-art1" aria-hidden="true">${sysArt('panteon')}</div>
@@ -3173,7 +3196,7 @@
           <span class="shop-upg-ico">${gicon(u.icon, u.itemName, u.grade || '', 'md')}</span>
           <div class="shop-upg-main">
             <div class="shop-upg-top"><b>${esc(u.itemName)}</b> <span class="muted">· ${esc(u.slotLabel || '')} · ${esc(u.fromLabel || '')} → ${esc(u.toLabel || '')}</span></div>
-            <div class="shop-upg-mats">${(u.materials || []).map(m => `<span class="shop-mat-chip ${m.bound ? 'bound' : ''}" title="${esc(m.name)}">${m.icon ? `<img src="${esc(m.icon)}" alt="" onerror="this.remove()">` : ''}×${fmt(m.need)} ${esc(shortMat(m.name))}${m.bound ? ' <i>(ligado)</i>' : (m.price != null ? ` <i>· ${fmt(m.price)} c/u</i>` : '')}</span>`).join('')}</div>
+            <div class="shop-upg-mats">${(u.materials || []).map(m => `<span class="shop-mat-chip ${m.bound ? 'bound' : ''}" title="${esc(m.name)}">${m.icon ? `<img src="${esc(m.icon)}" alt="">` : ''}×${fmt(m.need)} ${esc(shortMat(m.name))}${m.bound ? ' <i>(ligado)</i>' : (m.price != null ? ` <i>· ${fmt(m.price)} c/u</i>` : '')}</span>`).join('')}</div>
             <div class="shop-upg-foot">Kinah directo <b class="num">${fmtK(u.kinah || 0)}</b>${u.buyCost ? ` + materiales a comprar <b class="num">${fmtK(u.buyCost)}</b>` : ''} · coste total <b class="num">${fmtK(u.totalCost || 0)} Kinah</b> · ${fmt(u.kinahPerCP)} K/CP${u.estimated ? ' <span class="chip tiny gold">estimado</span>' : ''}</div>
           </div>
           <div class="shop-upg-side"><b class="num green">+${fmt(u.cpDelta)} <small>CP</small></b><button class="card-link" data-action="goto" data-view="mejoras" style="padding:0;font-size:10.5px">Ver en Mejoras ${icon('arrow')}</button></div>
@@ -3343,6 +3366,7 @@
     if (!b) return { text: 'Captura inactiva', cls: 'red' };
     if (b.connected) return { text: 'En vivo', cls: 'green' };
     switch (b.status) {
+      case 'consent': return { text: 'Captura desactivada', cls: 'gold' };
       case 'connecting': return { text: 'Iniciando captura…', cls: 'gold' };
       case 'waiting': return { text: 'Esperando al juego', cls: 'gold' };
       case 'disconnected': return { text: 'Sin señal del juego', cls: 'gold' };
@@ -3355,6 +3379,7 @@
   }
   function liveBridgeHelp(b) {
     if (b && b.connected) return 'Capturando los paquetes de Aion 2 con Npcap (sin Questlog): grupo, Party Finder y DPS se leen directamente del tráfico del juego.';
+    if (b && b.status === 'consent') return 'La captura de red está desactivada hasta que la actives con tu permiso. Solo se procesan en memoria los paquetes del juego (se descartan TLS, HTTP y otras conexiones; no se guardan capturas ni se envían a Internet).';
     if (b && b.status === 'connecting') return 'Abriendo los adaptadores de red con Npcap…';
     if (b && b.status === 'waiting') return 'Escuchando el tráfico de red. Entra en el juego (o cambia de zona) para detectar la conexión del servidor y empezar a leer grupo, Party Finder y DPS.';
     if (b && b.status === 'disconnected') return 'El flujo del juego dejó de responder. Si cerraste el juego o cambiaste de servidor, entra de nuevo y la app volverá a engancharse sola.';
@@ -3440,6 +3465,21 @@
           ${pfShowWin ? liveWinColHtml('applicants', 'Mini solicitudes', 'Aparece automáticamente solo cuando tienes un Party Finder activo (buscando gente o recibiendo solicitudes); si no, queda oculta. Pulsa Mover para colocarla y Bloquear para fijarla (Ctrl+Mayús+A la oculta).', cfg) : ''}
         </div>`
       : `<div class="live-win-browser">${icon('monitor')} Las ventanitas superpuestas sobre el juego (mini DPS y mini solicitudes, no clicables) sólo están disponibles en la app de escritorio. Abre la app con <b>Iniciar.bat</b>.</div>`;
+    const consentNeeded = !b || b.status === 'consent';
+    const consentHtml = consentNeeded
+      ? `<div class="live-consent-box">
+          <div class="live-consent-head">${icon('shieldCheck')} <b>Captura de red desactivada</b></div>
+          <div class="live-consent-text">Para leer tu grupo, el Party Finder y el DPS, la app necesita escuchar el tráfico de red de Aion 2 con Npcap. Solo se procesan en memoria los paquetes del juego: se descartan TLS, HTTP y otras conexiones, no se guardan capturas en disco y nada se envía a Internet. Puedes activarla o desactivarla cuando quieras.</div>
+          <div class="live-consent-row">
+            <button class="btn primary" type="button" data-action="live-consent-allow">${icon('activity')} Activar captura</button>
+          </div>
+        </div>`
+      : `<div class="live-consent-box live-consent-on">
+          <div class="live-consent-row">
+            <span class="live-consent-note">${icon('shieldCheck')} Captura activada con tu permiso. Puedes desactivarla en cualquier momento.</span>
+            <button class="btn ghost" type="button" data-action="live-consent-deny">Desactivar captura</button>
+          </div>
+        </div>`;
     const facts = [
       `<div class="live-fact"><span class="live-fact-k">Captura Npcap</span><span class="live-fact-v">${b && b.connected ? 'Conectada' + (b.capture && b.capture.port ? ' · puerto ' + b.capture.port : '') : esc(badge.text)}</span></div>`,
       `<div class="live-fact"><span class="live-fact-k">Tu personaje</span><span class="live-fact-v">${esc(selfTxt)}</span></div>`,
@@ -3455,6 +3495,7 @@
         <span class="chip ${badge.cls}"><i class="live-dot ${b && b.connected ? 'on' : ''}"></i>${esc(badge.text)}</span>
       </div>
       <div class="live-facts${facts.length >= 4 ? ' live-facts-4' : ''}">${facts.join('')}</div>
+      ${consentHtml}
       ${windowsHtml}
     </section>`;
   }
@@ -3494,7 +3535,7 @@
         const gc = gradeHex(it.grade);
         const initial = esc((it.name || '?').trim().slice(0, 1).toUpperCase());
         const tip = `${it.slotLabel || ''}: ${it.name}${it.enchant ? ' +' + it.enchant : ''}${it.exceed ? ' (superación +' + it.exceed + ')' : ''} · ${GRADE_ES[it.grade] || it.gradeLabel || it.grade || ''}`;
-        const iconHtml = it.icon ? `<img src="${esc(it.icon)}" alt="" loading="lazy" onerror="this.remove()">` : '';
+        const iconHtml = it.icon ? `<img src="${esc(it.icon)}" alt="" loading="lazy">` : '';
         return `<div class="live-gear-item" title="${esc(tip)}">
           <span class="live-gear-icon g-${esc(it.grade || 'Common')}" style="--gc:${gc}"><span class="fb">${initial}</span>${iconHtml}</span>
           <span class="live-gear-main"><b>${esc(it.name)}${it.enchant ? ` <em>+${it.enchant}</em>` : ''}${it.exceed ? ` <small>sup. +${it.exceed}</small>` : ''}</b><small>${esc(it.slotLabel || '')} · ${esc(GRADE_ES[it.grade] || it.gradeLabel || it.grade || '')}</small></span>
@@ -3764,19 +3805,30 @@
     }
   }
   function initLive() {
-    fetch('/api/live', { cache: 'no-store' }).then(r => r.json()).then(applyLive).catch(() => {});
+    fetch('/api/live', { cache: 'no-store', headers: authHeaders() }).then(r => r.json()).then(applyLive).catch(() => {});
     try {
-      const es = new EventSource('/api/live/stream');
+      const es = new EventSource(withToken('/api/live/stream'));
       es.onopen = () => { state.liveStreamOk = true; };
       es.onmessage = (ev) => { try { applyLive(JSON.parse(ev.data)); } catch {} };
       es.onerror = () => { state.liveStreamOk = false; };
     } catch { state.liveStreamOk = false; }
     // Respaldo por si el flujo SSE no está disponible en algún entorno.
-    setInterval(() => { if (!state.liveStreamOk) fetch('/api/live', { cache: 'no-store' }).then(r => r.json()).then(applyLive).catch(() => {}); }, 2500);
+    setInterval(() => { if (!state.liveStreamOk) fetch('/api/live', { cache: 'no-store', headers: authHeaders() }).then(r => r.json()).then(applyLive).catch(() => {}); }, 2500);
     const dl = window.desktopLive;
     if (dl) {
       dl.getState().then(st => { state.liveSettings = st; refreshLiveControls(true); updateHudQuick(); }).catch(() => {});
       dl.onState((st) => { state.liveSettings = st; refreshLiveControls(true); updateHudQuick(); });
+    }
+  }
+  async function setLiveConsent(allow, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const r = await api('/api/live/consent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allow: !!allow }) });
+      if (r && r.snapshot) applyLive(r.snapshot);
+      toast(allow ? 'Captura de red activada' : 'Captura de red desactivada', allow ? 'good' : 'warn');
+    } catch (e) {
+      toast('No se pudo cambiar la captura: ' + e.message, 'warn');
+      if (btn) btn.disabled = false;
     }
   }
   async function setLiveSetting(kind, patch) {
@@ -3835,6 +3887,8 @@
       go(el.dataset.view);
     } else if (action === 'refresh') {
       refresh(true);
+    } else if (action === 'reload-page') {
+      location.reload();
     } else if (action === 'update-check') {
       updateCheckAction();
     } else if (action === 'update-download') {
@@ -3903,6 +3957,10 @@
       fetchPlan(false);
     } else if (action === 'live-armory') {
       refreshLiveArmory(el.dataset.name, Number(el.dataset.server), el);
+    } else if (action === 'live-consent-allow') {
+      setLiveConsent(true, el);
+    } else if (action === 'live-consent-deny') {
+      setLiveConsent(false, el);
     } else if (action === 'live-win-toggle') {
       const kind = el.dataset.kind;
       if (kind === 'dps' || kind === 'applicants') {

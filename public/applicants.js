@@ -26,6 +26,13 @@
   const USER_PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3.2-6.5 7-6.5s7 2.5 7 6.5"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>';
   const SVG_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
   const MAX_CARDS = 3;
+  const A2_TOKEN = (typeof window !== 'undefined' && window.__A2_TOKEN__) ? String(window.__A2_TOKEN__) : '';
+  const liveAuth = () => (A2_TOKEN ? { 'X-A2-Token': A2_TOKEN } : {});
+  const liveStreamUrl = () => '/api/live/stream' + (A2_TOKEN ? '?token=' + encodeURIComponent(A2_TOKEN) : '');
+  window.addEventListener('error', (ev) => {
+    const t = ev && ev.target;
+    if (t && t.tagName === 'IMG') { try { t.remove(); } catch {} }
+  }, true);
 
   const state = { sig: '', editing: false, snap: null };
   try { if (new URLSearchParams(location.search).get('edit') === '1') state.editing = true; } catch {}
@@ -48,7 +55,7 @@
       const gc = gradeHex(it.grade);
       const initial = esc((it.name || '?').trim().slice(0, 1).toUpperCase());
       const tip = `${it.slotLabel || ''}: ${it.name}${it.enchant ? ' +' + it.enchant : ''}${it.exceed ? ' (superación +' + it.exceed + ')' : ''} · ${it.gradeLabel || it.grade || ''}`;
-      return `<span class="ap-item g-${esc(it.grade || 'Common')}" style="--gc:${gc}" title="${esc(tip)}"><span class="ap-item-fb">${initial}</span>${it.icon ? `<img src="${esc(it.icon)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${it.enchant > 0 ? `<b>+${it.enchant}</b>` : ''}</span>`;
+      return `<span class="ap-item g-${esc(it.grade || 'Common')}" style="--gc:${gc}" title="${esc(tip)}"><span class="ap-item-fb">${initial}</span>${it.icon ? `<img src="${esc(it.icon)}" alt="" loading="lazy">` : ''}${it.enchant > 0 ? `<b>+${it.enchant}</b>` : ''}</span>`;
     }).join('');
     const weapons = eq.filter((it) => it.slot === 1 || it.slot === 2).map((it) => `${it.name}${it.enchant ? ' +' + it.enchant : ''}`).join(' · ');
     const ench = eq.filter((it) => it.enchant > 0);
@@ -255,13 +262,13 @@
   }
 
   function connect() {
-    fetch('/api/live', { cache: 'no-store' }).then((r) => r.json()).then(render).catch(() => {});
+    fetch('/api/live', { cache: 'no-store', headers: liveAuth() }).then((r) => r.json()).then(render).catch(() => {});
     try {
-      const es = new EventSource('/api/live/stream');
+      const es = new EventSource(liveStreamUrl());
       es.onmessage = (ev) => { try { render(JSON.parse(ev.data)); } catch {} };
       es.onerror = () => { /* EventSource reconecta solo */ };
     } catch {
-      setInterval(() => { fetch('/api/live', { cache: 'no-store' }).then((r) => r.json()).then(render).catch(() => {}); }, 1500);
+      setInterval(() => { fetch('/api/live', { cache: 'no-store', headers: liveAuth() }).then((r) => r.json()).then(render).catch(() => {}); }, 1500);
     }
     const lw = window.liveWindow;
     if (lw) {
