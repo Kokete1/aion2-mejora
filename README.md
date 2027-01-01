@@ -1,6 +1,12 @@
-# Aion 2 Planner (v1.14.0)
+# Aion 2 Planner (v1.14.1)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.14.1: el Mini DPS y la navegación indican cuándo falta activar la captura
+
+- **Mini DPS claro cuando la captura está desactivada**: si aún no has dado permiso para la captura de red, el Mini DPS muestra **«Captura desactivada · actívala en la app (En vivo)»** en lugar de «Esperando al juego…», que hacía parecer que la captura estaba conectada pero sin combate.
+- **Aviso en la navegación**: la pestaña **«En vivo»** lleva un distintivo **«Activar»** mientras el permiso esté pendiente, para que se vea desde cualquier pantalla del panel.
+- **Cómo activar el DPS**: abre el panel principal → pestaña **«En vivo»** → pulsa **Activar captura** (solo hace falta una vez; el permiso queda guardado en `data/live-consent.json` y puedes retirarlo con **Desactivar captura**).
 
 ## Novedades v1.14.0: seguridad reforzada y captura de red con permiso explícito
 

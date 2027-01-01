@@ -816,7 +816,12 @@
       let badge = '';
       if (n.id === 'mejoras' && d) badge = `<span class="nav-badge">${d.upgrades.next.length}</span>`;
       if (n.id === 'contenido' && d) { const p = d.content.checklist.pending.filter(t => t.guided).length; if (p) badge = `<span class="nav-badge">${p}</span>`; }
-      if (n.id === 'vivo') { const a = state.live?.party?.applicants?.length || 0; badge = `<span class="nav-badge live" id="nav-live-badge" style="${a ? '' : 'display:none'}">${a || ''}</span>`; }
+      if (n.id === 'vivo') {
+        const a = state.live?.party?.applicants?.length || 0;
+        const consent = !!(state.live && state.live.bridge && state.live.bridge.status === 'consent');
+        const btxt = a > 0 ? String(a) : (consent ? 'Activar' : '');
+        badge = `<span class="nav-badge live${consent && a === 0 ? ' consent' : ''}" id="nav-live-badge" title="${consent && a === 0 ? 'La captura de red está desactivada: entra en «En vivo» y pulsa Activar captura' : ''}" style="${btxt ? '' : 'display:none'}">${btxt}</span>`;
+      }
       return `<button class="nav-item ${active ? 'active' : ''}" data-action="nav" data-view="${n.id}">${icon(n.icon)}<span>${n.label}</span>${badge}</button>`;
     }).join('');
     const live = (d?.character?.sources?.profile || '').startsWith('live');
@@ -3740,9 +3745,12 @@
   function updateLiveBadge() {
     const el = $('#nav-live-badge'); if (!el) return;
     const n = (state.live && state.live.party && state.live.party.applicants && state.live.party.applicants.length) || 0;
-    const txt = n > 0 ? String(n) : '';
+    const consent = !!(state.live && state.live.bridge && state.live.bridge.status === 'consent');
+    const txt = n > 0 ? String(n) : (consent ? 'Activar' : '');
     if (el.textContent !== txt) el.textContent = txt;
-    const disp = n > 0 ? '' : 'none';
+    el.classList.toggle('consent', consent && n === 0);
+    el.title = consent && n === 0 ? 'La captura de red está desactivada: entra en «En vivo» y pulsa Activar captura' : '';
+    const disp = txt ? '' : 'none';
     if (el.style.display !== disp) el.style.display = disp;
   }
   function liveSelfMatch(self) {

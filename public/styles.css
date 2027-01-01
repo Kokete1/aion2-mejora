@@ -693,6 +693,7 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
    v1.4 · En vivo: Party Finder, solicitudes con equipo y DPS
    ========================================================================== */
 .nav-badge.live { background: rgba(90, 169, 255, 0.16); color: #8cc3ff; border-color: rgba(90, 169, 255, 0.32); }
+.nav-badge.live.consent { background: rgba(242, 184, 75, 0.14); color: var(--accent-2); border-color: rgba(242, 184, 75, 0.34); }
 .live-top-card { margin-bottom: 18px; }
 .live-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); display: inline-block; flex-shrink: 0; }
 .live-dot.on { background: var(--green); box-shadow: 0 0 8px rgba(63, 211, 146, 0.75); animation: livePulse 1.6s ease-in-out infinite; }
