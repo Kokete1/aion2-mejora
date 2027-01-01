@@ -1,6 +1,14 @@
-# Aion 2 Planner (v1.13.2)
+# Aion 2 Planner (v1.13.3)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.13.3: menos parpadeo en el panel, el overlay y las ventanitas en vivo
+
+- **Actualización en sitio de la interfaz (sin reconstruirla)**: el panel principal, el overlay, el Mini DPS, el mini de solicitudes y la pestaña «En vivo» ya no reemplazan todo su HTML en cada refresco. Ahora solo se actualizan los textos, barras y cifras que cambian (`public/morph.js`), conservando el resto de nodos, imágenes, foco y animaciones. Antes, en combate, el Mini DPS y «En vivo» se reconstruían por completo varias veces por segundo (reiniciando animaciones y transiciones), lo que hacía parpadear la pantalla.
+- **Panel principal**: la barra lateral y la vista ya no se reconstruyen enteras en cada actualización (progreso del análisis, cambio de pestaña, refresco de datos); la animación de entrada de una pestaña solo se reproduce al cambiar de pestaña de verdad y las fases de carga/actualización ya no pintan dos veces la interfaz. El modal de personajes y la cápsula de controles rápidos también se actualizan en sitio.
+- **Overlay**: se actualiza sin recrear la tarjeta (los iconos ya no se recargan en cada refresco) y se quitó el desenfoque de fondo (`backdrop-filter`) que obligaba a recomponer toda la ventana transparente.
+- **Ventanas nativas (Electron)**: el proceso principal ya no llama a `setBounds`, `setOpacity`, `setAlwaysOnTop`, `setIgnoreMouseEvents`, `setFocusable` ni reenvía opciones cuando el valor no ha cambiado, evitando repintados innecesarios de las ventanas transparentes siempre encima; el Mini DPS y el mini de solicitudes solo avisan de un nuevo tamaño cuando cambia de verdad.
+- Sin cambios de funcionalidad: mismas pantallas, datos y ajustes.
 
 ## Novedades v1.13.2: la ventanita de solicitudes del Party Finder ya no tapa la pantalla
 

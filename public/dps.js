@@ -253,6 +253,12 @@
       (f.participants || []).map((p) => `${p.entity}:${p.damage}:${Math.round(p.dps || 0)}:${p.dead ? 1 : 0}:${p.combatPower}`).join('|')].join(';');
   }
 
+  let resizeRaf = 0;
+  const lastResize = { h: 0, w: 0 };
+  function scheduleResize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; resize(); });
+  }
   function resize() {
     const root = $('#dps-root'); if (!root) return;
     const h = Math.ceil(root.getBoundingClientRect().height + 2);
@@ -262,6 +268,10 @@
       const b = state.snap && state.snap.bridge; const f = state.snap && state.snap.fight;
       w = (b && b.connected && f) ? horizontalWidthFor((f.participants || []).length, !!f.boss) : (INFO_W + 10);
     }
+    // Solo avisar cuando el tamaño cambia de verdad: redimensionar la ventana transparente fuerza repintado.
+    const dw = state.layout === 'horizontal' ? w : 0;
+    if (Math.abs(h - lastResize.h) < 2 && Math.abs(dw - lastResize.w) < 2) return;
+    lastResize.h = h; lastResize.w = dw;
     if (window.liveWindow && typeof window.liveWindow.resize === 'function') {
       try { window.liveWindow.resize(h, w); } catch {}
     }
@@ -352,8 +362,13 @@
     if (st.mode === 'offline') html = idleHtml(snap, true, st.text);
     else if (!snap.fight) html = idleHtml(snap, false);
     else html = state.layout === 'horizontal' ? fightHorizontalHtml(snap.fight) : fightVerticalHtml(snap.fight);
-    if (content._srcHtml !== html) { content._srcHtml = html; content.innerHTML = html; }
-    requestAnimationFrame(resize);
+    // Parcheo en sitio (morph): conserva nodos, animaciones y transiciones CSS entre refrescos.
+    if (content._srcHtml !== html) {
+      content._srcHtml = html;
+      if (typeof window.a2Morph === 'function') { try { window.a2Morph(content, html); } catch { content.innerHTML = html; } }
+      else content.innerHTML = html;
+    }
+    scheduleResize();
   }
 
   function applyOpts(opts) {
@@ -387,6 +402,6 @@
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && state.editing && window.liveWindow && typeof window.liveWindow.doneEditing === 'function') window.liveWindow.doneEditing();
   });
-  window.addEventListener('resize', () => requestAnimationFrame(resize));
+  window.addEventListener('resize', scheduleResize);
   connect();
 })();

@@ -142,9 +142,15 @@ async function ensureServer() {
 function applyOverlaySettings() {
   if (!overlayWindow || overlayWindow.isDestroyed()) return;
   const o = settings.overlay;
-  overlayWindow.setOpacity(Math.min(1, Math.max(0.35, Number(o.opacity) || 0.95)));
-  overlayWindow.setAlwaysOnTop(!!o.alwaysOnTop, 'screen-saver');
-  overlayWindow.setIgnoreMouseEvents(!!o.clickThrough, { forward: true });
+  // Sólo aplicar lo que cambia de verdad: setOpacity/setAlwaysOnTop/setIgnoreMouseEvents sobre una
+  // ventana transparente siempre encima fuerza repintados de toda la superficie (parpadeo).
+  const done = overlayWindow._appliedOv || (overlayWindow._appliedOv = {});
+  const opacity = Math.min(1, Math.max(0.35, Number(o.opacity) || 0.95));
+  const onTop = !!o.alwaysOnTop;
+  const clickThrough = !!o.clickThrough;
+  if (done.opacity !== opacity) { done.opacity = opacity; try { overlayWindow.setOpacity(opacity); } catch {} }
+  if (done.alwaysOnTop !== onTop) { done.alwaysOnTop = onTop; try { overlayWindow.setAlwaysOnTop(onTop, 'screen-saver'); } catch {} }
+  if (done.clickThrough !== clickThrough) { done.clickThrough = clickThrough; try { overlayWindow.setIgnoreMouseEvents(clickThrough, { forward: true }); } catch {} }
 }
 
 function createOverlayWindow() {
@@ -342,16 +348,28 @@ function applyLiveWindow(kind) {
   if (liveDrag && liveDrag.win === win) {
     try { const [cx, cy] = win.getPosition(); rect.x = cx; rect.y = cy; } catch {}
   }
-  try { win.setOpacity(clamp(Number(s.opacity) || 0.96, 0.4, 1)); } catch {}
-  try { win.setAlwaysOnTop(!!s.alwaysOnTop, 'screen-saver'); } catch {}
-  try { win.setBounds({ x: rect.x, y: rect.y, width, height }); } catch {}
+  // Caché de lo ya aplicado: las llamadas repetidas con los mismos valores no deben tocar la ventana
+  // nativa; cada setBounds/setOpacity/setAlwaysOnTop/setIgnoreMouseEvents repinta la ventana transparente.
+  const applied = win._applied || (win._applied = {});
+  const opacity = clamp(Number(s.opacity) || 0.96, 0.4, 1);
+  const onTop = !!s.alwaysOnTop;
+  if (applied.opacity !== opacity) { applied.opacity = opacity; try { win.setOpacity(opacity); } catch {} }
+  if (applied.alwaysOnTop !== onTop) { applied.alwaysOnTop = onTop; try { win.setAlwaysOnTop(onTop, 'screen-saver'); } catch {} }
+  const b = applied.bounds;
+  if (!b || b.x !== rect.x || b.y !== rect.y || b.width !== width || b.height !== height) {
+    applied.bounds = { x: rect.x, y: rect.y, width, height };
+    try { win.setBounds({ x: rect.x, y: rect.y, width, height }); } catch {}
+  }
   const wasEditing = !!win._liveEditing;
   win._liveEditing = editing;
-  try { win.setFocusable(editing); } catch {}
-  try {
-    if (editing) win.setIgnoreMouseEvents(false);
-    else win.setIgnoreMouseEvents(true, { forward: true });
-  } catch {}
+  if (applied.focusable !== editing) { applied.focusable = editing; try { win.setFocusable(editing); } catch {} }
+  if (applied.ignoreMouse !== !editing) {
+    applied.ignoreMouse = !editing;
+    try {
+      if (editing) win.setIgnoreMouseEvents(false);
+      else win.setIgnoreMouseEvents(true, { forward: true });
+    } catch {}
+  }
   // La ventanita de solicitudes solo se muestra con Party Finder activo (o en modo colocar para ajustarla).
   const show = kind === 'applicants'
     ? (editing || (s.visible !== false && partyFinderWindowNeeded()))
@@ -360,7 +378,9 @@ function applyLiveWindow(kind) {
     if (!win.isVisible()) { if (editing) win.show(); else win.showInactive(); }
     if (editing && !wasEditing) { try { win.focus(); } catch {} }
   } else if (win.isVisible()) win.hide();
-  sendLiveOpts(kind);
+  const opts = liveWinOpts(kind);
+  const optsKey = `${opts.editing ? 1 : 0}:${opts.layout}`;
+  if (applied.optsKey !== optsKey) { applied.optsKey = optsKey; sendLiveOpts(kind); }
 }
 
 // Vigila el estado del Party Finder para mostrar u ocultar la ventanita de solicitudes automáticamente.

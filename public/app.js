@@ -51,6 +51,18 @@
   // ------------------------------------------------------------------ helpers
   const $ = (sel, root = document) => root.querySelector(sel);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Actualiza un contenedor sólo si su HTML fuente cambió y, cuando cambia, parchea en sitio
+  // (morph) para conservar nodos, foco, imágenes y animaciones (evita parpadeos en refrescos).
+  function setHtml(el, html) {
+    if (!el) return;
+    const src = html == null ? '' : String(html);
+    if (el._srcHtml === src) return;
+    el._srcHtml = src;
+    if (typeof window.a2Morph === 'function') {
+      try { window.a2Morph(el, src); return; } catch {}
+    }
+    el.innerHTML = src;
+  }
   const nf = new Intl.NumberFormat('es-ES');
   const fmt = (n, dec = 0) => (n === null || n === undefined || Number.isNaN(Number(n)) ? '—' : Number(n).toLocaleString('es-ES', { maximumFractionDigits: dec, minimumFractionDigits: 0 }));
   const fmtK = (n) => {
@@ -370,7 +382,7 @@
     if (state.modal) renderModal();
   }
   function updateSidebarOnly() {
-    const sidebar = $('#sidebar'); if (sidebar) sidebar.innerHTML = renderSidebar();
+    const sidebar = $('#sidebar'); if (sidebar) setHtml(sidebar, renderSidebar());
     updateTopbar();
   }
 
@@ -416,7 +428,9 @@
   async function loadOverview(refresh = false, initial = false) {
     const key = state.charKey;
     if (!key) return;
-    if (!initial) { state.loading = true; render(); }
+    // Sin reconstruir la interfaz: si ya hay datos en pantalla se quedan hasta recibir los nuevos
+    // (antes se pintaba la pantalla de carga y luego todo de nuevo: doble parpadeo).
+    if (!initial) { state.loading = true; if (!state.data) renderBoot(); }
     try {
       const data = await api(`/api/overview?character=${encodeURIComponent(key)}${refresh ? '&refresh=1' : ''}`);
       if (key !== state.charKey) return;
@@ -815,20 +829,28 @@
   }
   function updateTopbar() {
     const meta = VIEWS[state.view] || VIEWS.resumen;
-    const el = $('#page-kicker'); if (el) el.innerHTML = `${icon('star')} ${esc(meta.sub)}`;
-    const ti = $('#page-title'); if (ti) ti.textContent = meta.title;
-    const st = $('#topbar-status'); if (st) st.innerHTML = statusChip();
-    const btn = $('#topbar-refresh'); if (btn) { btn.disabled = !!(state.refreshing || !state.charKey); btn.innerHTML = `${icon('refresh', state.refreshing ? 'spin' : '')} <span>${state.refreshing ? 'Actualizando…' : 'Actualizar'}</span>`; }
-    document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.view === state.view));
+    const el = $('#page-kicker'); if (el) setHtml(el, `${icon('star')} ${esc(meta.sub)}`);
+    const ti = $('#page-title'); if (ti) setHtml(ti, esc(meta.title));
+    const st = $('#topbar-status'); if (st) setHtml(st, statusChip());
+    const btn = $('#topbar-refresh'); if (btn) {
+      const dis = !!(state.refreshing || !state.charKey);
+      if (btn.disabled !== dis) btn.disabled = dis;
+      setHtml(btn, `${icon('refresh', state.refreshing ? 'spin' : '')} <span>${state.refreshing ? 'Actualizando…' : 'Actualizar'}</span>`);
+    }
+    document.querySelectorAll('.nav-item').forEach(n => {
+      const act = n.dataset.view === state.view;
+      if (n.classList.contains('active') !== act) n.classList.toggle('active', act);
+    });
     updateHudQuick(true);
   }
   function renderBoot() {
     const app = $('#app'); const job = state.job;
     const prog = job ? jobProgressPct(job) : 0;
-    app.innerHTML = `<div class="boot-screen"><div class="boot-logo">A2</div><div class="boot-title">Aion 2 Planner</div>
+    const html = `<div class="boot-screen"><div class="boot-logo">A2</div><div class="boot-title">Aion 2 Planner</div>
       <div class="boot-sub">${job ? esc(job.message || 'Analizando personaje…') : 'Leyendo tu personaje y calculando mejoras…'}</div>
       ${job ? `<div class="boot-progress"><span style="width:${prog}%"></span></div><div class="boot-sub">${job.total ? esc(fmt(job.done) + ' / ' + fmt(job.total) + ' piezas') : 'Consultando la API oficial de NC…'}</div><div class="boot-hint">El primer análisis de un personaje nuevo puede tardar 1–2 minutos. Después queda guardado y se actualiza solo.</div>` : ''}
     </div>`;
+    setHtml(app, html);
   }
   function welcomeEmptyHtml() {
     const connected = !!(state.live && state.live.bridge && state.live.bridge.connected);
@@ -852,17 +874,23 @@
     const app = $('#app');
     if (state.loading && !state.data) { renderBoot(); return; }
     if (state.error && !state.data) {
-      app.innerHTML = `<div class="boot-screen"><div class="boot-logo">A2</div><div class="boot-title">No se pudo cargar</div><div class="boot-sub">${esc(state.error)}</div><br><button class="btn primary" onclick="location.reload()">Reintentar</button><button class="btn ghost" data-action="open-add" style="margin-left:8px">Añadir personaje</button></div>`;
+      setHtml(app, `<div class="boot-screen"><div class="boot-logo">A2</div><div class="boot-title">No se pudo cargar</div><div class="boot-sub">${esc(state.error)}</div><br><button class="btn primary" onclick="location.reload()">Reintentar</button><button class="btn ghost" data-action="open-add" style="margin-left:8px">Añadir personaje</button></div>`);
       return;
     }
-    app.innerHTML = `<aside class="sidebar" id="sidebar">${renderSidebar()}</aside>
+    // Si el armazón ya está montado, refrescamos en sitio (morph) en vez de reconstruir toda la interfaz.
+    if (state.data && $('#sidebar', app) && $('#view-root', app)) { renderView(); return; }
+    const sideHtml = renderSidebar();
+    setHtml(app, `<aside class="sidebar" id="sidebar">${sideHtml}</aside>
       <main class="main">
         <div class="topbar">
           <div class="topbar-left"><div class="topbar-kicker" id="page-kicker"></div><div class="topbar-title" id="page-title"></div></div>
           <div class="topbar-actions"><div class="hud-quick" id="hud-quick-slot"></div><span id="topbar-status">${statusChip()}</span><button class="btn ghost" id="topbar-refresh" data-action="refresh"></button></div>
         </div>
         <div id="view-root" class="view"></div>
-      </main>`;
+      </main>`);
+    const sb = $('#sidebar'); if (sb) sb._srcHtml = sideHtml;
+    // El nodo nuevo de la vista ya reproduce su animación al insertarse: no hace falta forzarla otra vez.
+    state._renderedView = state.view;
     updateTopbar();
     renderView();
   }
@@ -870,15 +898,19 @@
     const root = $('#view-root');
     if (!root) return;
     if (!state.data) {
-      if (!state.chars.length && !state.charKey) root.innerHTML = welcomeEmptyHtml();
+      if (!state.chars.length && !state.charKey) setHtml(root, welcomeEmptyHtml());
       return;
     }
     const meta = VIEWS[state.view] || VIEWS.resumen;
     // update sidebar/topbar if view or data changed
-    const sidebar = $('#sidebar'); if (sidebar) sidebar.innerHTML = renderSidebar();
+    const sidebar = $('#sidebar'); if (sidebar) setHtml(sidebar, renderSidebar());
     updateTopbar();
-    root.classList.remove('view'); void root.offsetWidth; root.classList.add('view');
-    root.innerHTML = VIEW_RENDER[state.view] ? VIEW_RENDER[state.view](state.data) : '';
+    // La animación de entrada sólo se reproduce al cambiar de vista de verdad, no en cada refresco.
+    if (state._renderedView !== state.view) {
+      state._renderedView = state.view;
+      root.classList.remove('view'); void root.offsetWidth; root.classList.add('view');
+    }
+    setHtml(root, VIEW_RENDER[state.view] ? VIEW_RENDER[state.view](state.data) : '');
   }
   function go(view) {
     if (!VIEWS[view]) view = 'resumen';
@@ -1033,7 +1065,7 @@
   function renderModal() {
     const root = $('#modal-root'); if (!root) return;
     const m = state.modal;
-    if (!m) { root.innerHTML = ''; return; }
+    if (!m) { setHtml(root, ''); return; }
     const importing = !!m.importing && m.job && m.job.status === 'running';
     let body = '';
     if (importing || (m.importing && m.job)) {
@@ -1095,10 +1127,10 @@
         ${manageHtml}
         ${hiddenHtml}`;
     }
-    root.innerHTML = `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true">
+    setHtml(root, `<div class="modal-backdrop" data-action="modal-backdrop"><div class="modal-card" role="dialog" aria-modal="true">
       <div class="modal-head"><div><div class="modal-title">${icon('userPlus')} Añadir o quitar personajes</div><div class="modal-sub">Cualquier personaje de Aion 2 Global</div></div><button class="icon-btn" data-action="close-modal" ${importing ? 'disabled' : ''} title="Cerrar">${icon('x')}</button></div>
       <div class="modal-body">${body}</div>
-    </div></div>`;
+    </div></div>`);
   }
 
   // ------------------------------------------------------------------ views
@@ -3357,7 +3389,7 @@
     const sig = [!!window.desktopLive, d.visible !== false ? 'on' : 'off', !!d.editing, d.layout === 'vertical' ? 'v' : 'h'].join('|');
     if (!force && sig === state._hudQuickSig) return;
     state._hudQuickSig = sig;
-    slot.innerHTML = hudQuickHtml();
+    setHtml(slot, hudQuickHtml());
   }
   function liveWinColHtml(kind, title, hint, cfg) {
     const s = cfg[kind];
@@ -3646,7 +3678,7 @@
     if (!force && sig === state._liveCtlSig) return;
     state._liveCtlSig = sig;
     const slot = $('#live-controls-slot');
-    if (slot) slot.innerHTML = liveControlsHtml();
+    if (slot) setHtml(slot, liveControlsHtml());
   }
   function livePartySig(snap) {
     const b = snap && snap.bridge ? snap.bridge : {};
@@ -3667,8 +3699,10 @@
   function updateLiveBadge() {
     const el = $('#nav-live-badge'); if (!el) return;
     const n = (state.live && state.live.party && state.live.party.applicants && state.live.party.applicants.length) || 0;
-    el.textContent = n > 0 ? String(n) : '';
-    el.style.display = n > 0 ? '' : 'none';
+    const txt = n > 0 ? String(n) : '';
+    if (el.textContent !== txt) el.textContent = txt;
+    const disp = n > 0 ? '' : 'none';
+    if (el.style.display !== disp) el.style.display = disp;
   }
   function liveSelfMatch(self) {
     if (!self || !self.name || !self.serverId) return null;
@@ -3719,11 +3753,11 @@
       const pSig = livePartySig(snap), dSig = liveDpsSig(snap);
       if (pSig !== state._livePartySig) {
         state._livePartySig = pSig;
-        const el = $('#live-party-slot'); if (el) el.innerHTML = livePartyHtml(snap);
+        const el = $('#live-party-slot'); if (el) setHtml(el, livePartyHtml(snap));
       }
       if (dSig !== state._liveDpsSig) {
         state._liveDpsSig = dSig;
-        const el = $('#live-dps-slot'); if (el) el.innerHTML = liveFightHtml(snap);
+        const el = $('#live-dps-slot'); if (el) setHtml(el, liveFightHtml(snap));
       }
     } else {
       state._livePartySig = ''; state._liveDpsSig = '';

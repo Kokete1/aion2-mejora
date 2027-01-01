@@ -136,9 +136,18 @@
       }).join('|')].join(';');
   }
 
+  let resizeRaf = 0;
+  let lastHeight = 0;
+  function scheduleResize() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => { resizeRaf = 0; resize(); });
+  }
   function resize() {
     const root = $('#applicants-root'); if (!root) return;
     const h = Math.ceil(root.getBoundingClientRect().height + 2);
+    // Solo avisar cuando la altura cambia de verdad: redimensionar la ventana transparente fuerza repintado.
+    if (Math.abs(h - lastHeight) < 2) return;
+    lastHeight = h;
     if (window.liveWindow && typeof window.liveWindow.resize === 'function') {
       try { window.liveWindow.resize(h); } catch {}
     }
@@ -229,8 +238,13 @@
       if ((party.applicants || []).length > 0) html = shellHtml(party);
       else if (party.isLeader) html = miniHtml();
     }
-    if (content._srcHtml !== html) { content._srcHtml = html; content.innerHTML = html; }
-    requestAnimationFrame(resize);
+    // Parcheo en sitio (morph): conserva nodos, animaciones y transiciones CSS entre refrescos.
+    if (content._srcHtml !== html) {
+      content._srcHtml = html;
+      if (typeof window.a2Morph === 'function') { try { window.a2Morph(content, html); } catch { content.innerHTML = html; } }
+      else content.innerHTML = html;
+    }
+    scheduleResize();
   }
 
   function applyOpts(opts) {
@@ -263,6 +277,6 @@
     if (ev.key === 'Escape' && state.editing && window.liveWindow && typeof window.liveWindow.doneEditing === 'function') window.liveWindow.doneEditing();
   });
 
-  window.addEventListener('resize', () => requestAnimationFrame(resize));
+  window.addEventListener('resize', scheduleResize);
   connect();
 })();

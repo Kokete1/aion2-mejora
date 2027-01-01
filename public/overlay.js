@@ -297,7 +297,7 @@
 
     const foot = `<div class="ov-foot"><span class="ov-dot ${state.refreshing || state.job ? 'busy' : ''}"></span><span class="grow">${state.refreshing || state.job ? 'Actualizando…' : (state.lastUpdated ? 'Actualizado ' + fmtAgo(state.lastUpdated) : 'Sin actualizar')} · Auto ${Math.max(1, Number(s.autoRefreshMin) || 5)} min</span>${s.clickThrough ? '<span class="ov-locknote">Clic bloqueado · Ctrl+Mayús+L</span>' : ''}</div>`;
 
-    root.innerHTML = `<div class="ov-card">
+    const html = `<div class="ov-card">
       <div class="ov-head">
         <div class="ov-logo">A2</div>
         <select id="ov-char" class="ov-char-select" title="Cambiar personaje">${charOptions || '<option value="">Sin personajes</option>'}</select>
@@ -311,6 +311,12 @@
       ${body}
       ${foot}
     </div>`;
+    // Parcheo en sitio: evita recrear toda la tarjeta (y recargar iconos) en cada refresco.
+    if (root._srcHtml !== html) {
+      root._srcHtml = html;
+      if (typeof window.a2Morph === 'function') { try { window.a2Morph(root, html); } catch { root.innerHTML = html; } }
+      else root.innerHTML = html;
+    }
     requestAnimationFrame(resize);
   }
 
