@@ -25,7 +25,7 @@
   };
   const USER_PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3.2-6.5 7-6.5s7 2.5 7 6.5"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="16" y1="11" x2="22" y2="11"/></svg>';
   const SVG_GRIP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
-  const MAX_CARDS = 5;
+  const MAX_CARDS = 3;
 
   const state = { sig: '', editing: false, snap: null };
   try { if (new URLSearchParams(location.search).get('edit') === '1') state.editing = true; } catch {}
@@ -105,7 +105,7 @@
         <span class="ap-count num">${total}</span>
       </div>
       <div class="ap-list">${shown.map((a) => cardHtml(a, selfCp)).join('')}</div>
-      ${more > 0 ? `<div class="ap-more">+${more} solicitante${more === 1 ? '' : 's'} más en el Party Finder</div>` : ''}
+      ${more > 0 ? `<div class="ap-more"><span class="ap-more-pill">(+${more} aplicante${more === 1 ? '' : 's'})</span></div>` : ''}
       <div class="ap-foot">
         <span>No clicable: acepta o rechaza en el juego</span>
         <span class="right">Grupo: ${party.groupMembers ? party.groupMembers.length : 0}</span>

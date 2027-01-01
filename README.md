@@ -1,6 +1,13 @@
-# Aion 2 Planner (v1.13.1)
+# Aion 2 Planner (v1.13.2)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.13.2: la ventanita de solicitudes del Party Finder ya no tapa la pantalla
+
+- **Mini solicitudes (Party Finder)**: la ventanita flotante que se muestra sobre el juego ahora enseña como máximo **3 solicitantes** (antes 5). Los que lleguen de más se resumen en una línea compacta **`(+N aplicantes)`** debajo de las tarjetas (p. ej. `(+4 aplicantes)`), así puedes seguir viendo el juego aunque te lleguen muchas solicitudes a la vez.
+- El contador de la cabecera sigue mostrando el **total** de solicitudes y las 3 tarjetas siguen saliendo **en orden de llegada**.
+- La pestaña **En vivo** del panel principal mantiene la lista completa de solicitudes para revisar las demás con calma.
+- El cambio afecta solo a la ventanita flotante; la captura del Party Finder y el resto de la app no cambian.
 
 ## Novedades v1.13.1: el medidor de DPS detecta la muerte de jefes que desaparecen sin cadáver
 
@@ -395,7 +402,7 @@
 ### Solicitudes del Party Finder (panel + ventanita)
 - Cuando publicas un grupo de **Party Finder**, la app muestra en tiempo real a **quién se está postulando**, en orden de solicitud: nombre, clase, nivel, GS (nivel de equipo), CP, servidor y estado **Listo/Pendiente**, con una barra que compara su CP con el tuyo.
 - **Equipo completo de cada solicitante**: Questlog solo expone clase/nivel/GS/CP del solicitante, así que la app consulta la **armadura oficial de NC** por nombre + servidor (`lib/aionArmory.js`: búsqueda por región del servidor → ficha → `/api/character/equipment`) con caché de 10 min y cola de 2 consultas concurrentes. Muestra las 25-26 piezas con icono, rareza (Común/Raro/Heroico/Único/Épico/Legendario/Especial), nivel de encantamiento (+N) y superación, además de armas, media de encantamiento y título. Si la ficha no existe o la API falla, lo indica y permite **Actualizar equipo**.
-- **Mini solicitudes** (ventanita independiente): aparece automáticamente al recibir solicitudes (o una píldora «Grupo publicado · esperando solicitudes» si diriges un grupo sin solicitudes), se autoajusta en altura, muestra hasta 5 solicitantes con sus iconos de equipo, CP y % respecto a tu CP, y **no se puede clicar** (`focusable: false` + `setIgnoreMouseEvents(true)`, estilos `WS_EX_TRANSPARENT`/`NOACTIVATE`/topmost). Cuando no hay grupo ni solicitudes queda vacía/invisible.
+- **Mini solicitudes** (ventanita independiente): aparece automáticamente al recibir solicitudes (o una píldora «Grupo publicado · esperando solicitudes» si diriges un grupo sin solicitudes), se autoajusta en altura, muestra hasta 3 solicitantes con sus iconos de equipo, CP y % respecto a tu CP (el resto se resume en una línea `(+N aplicantes)` para no tapar la pantalla), y **no se puede clicar** (`focusable: false` + `setIgnoreMouseEvents(true)`, estilos `WS_EX_TRANSPARENT`/`NOACTIVATE`/topmost). Cuando no hay grupo ni solicitudes queda vacía/invisible.
 - Solo se muestran solicitudes cuando **tú diriges** el grupo (Questlog solo las recibe para el líder del Party Finder).
 
 ### Mini medidor de DPS (estilo Loa Logs, no clicable)
