@@ -816,12 +816,7 @@
       let badge = '';
       if (n.id === 'mejoras' && d) badge = `<span class="nav-badge">${d.upgrades.next.length}</span>`;
       if (n.id === 'contenido' && d) { const p = d.content.checklist.pending.filter(t => t.guided).length; if (p) badge = `<span class="nav-badge">${p}</span>`; }
-      if (n.id === 'vivo') {
-        const a = state.live?.party?.applicants?.length || 0;
-        const consent = !!(state.live && state.live.bridge && state.live.bridge.status === 'consent');
-        const btxt = a > 0 ? String(a) : (consent ? 'Activar' : '');
-        badge = `<span class="nav-badge live${consent && a === 0 ? ' consent' : ''}" id="nav-live-badge" title="${consent && a === 0 ? 'La captura de red está desactivada: entra en «En vivo» y pulsa Activar captura' : ''}" style="${btxt ? '' : 'display:none'}">${btxt}</span>`;
-      }
+      if (n.id === 'vivo') { const a = state.live?.party?.applicants?.length || 0; badge = `<span class="nav-badge live" id="nav-live-badge" style="${a ? '' : 'display:none'}">${a || ''}</span>`; }
       return `<button class="nav-item ${active ? 'active' : ''}" data-action="nav" data-view="${n.id}">${icon(n.icon)}<span>${n.label}</span>${badge}</button>`;
     }).join('');
     const live = (d?.character?.sources?.profile || '').startsWith('live');
@@ -877,14 +872,10 @@
     setHtml(app, html);
   }
   function welcomeEmptyHtml() {
-    const b = state.live && state.live.bridge;
-    const connected = !!(b && b.connected);
-    const consent = !!(b && b.status === 'consent');
+    const connected = !!(state.live && state.live.bridge && state.live.bridge.connected);
     const liveNote = connected
       ? 'La captura en vivo ya está conectada: en cuanto tu personaje aparezca en Aion 2 se detectará y añadirá solo.'
-      : consent
-        ? 'La captura de red está desactivada hasta que la actives con tu permiso en la pestaña «En vivo»; entonces detectará tu personaje automáticamente al entrar en el mundo (necesita Npcap instalado).'
-        : 'Si abres Aion 2 con la app en marcha, la captura detectará tu personaje automáticamente al entrar en el mundo (necesita Npcap instalado).';
+      : 'Si abres Aion 2 con la app en marcha, la captura detectará tu personaje automáticamente al entrar en el mundo (necesita Npcap instalado).';
     return `<section class="card welcome-card">
       <div class="welcome-logo">A2</div>
       <h2 class="welcome-title">Bienvenido a Aion 2 Planner</h2>
@@ -893,7 +884,7 @@
       <div class="welcome-grid">
         <div class="welcome-item"><b>${icon('search')} Búsqueda manual</b><span>Escribe el nombre de tu personaje, elige región y servidor, y la app analiza su equipo con la API oficial de NC.</span></div>
         <div class="welcome-item"><b>${icon('activity')} Detección automática</b><span>${esc(liveNote)}</span></div>
-        <div class="welcome-item"><b>${icon('monitor')} Captura en vivo</b><span>Party Finder, solicitudes y Mini DPS se leen directamente del tráfico del juego con Npcap (gratuito en npcap.com), solo si activas la captura con tu permiso.</span></div>
+        <div class="welcome-item"><b>${icon('monitor')} Captura en vivo</b><span>Party Finder, solicitudes y Mini DPS se leen directamente del tráfico del juego con Npcap (gratuito en npcap.com).</span></div>
       </div>
       <p class="welcome-foot">Tus personajes y ajustes se guardan sólo en este equipo, dentro de tu carpeta de usuario.</p>
     </section>`;
@@ -3371,7 +3362,6 @@
     if (!b) return { text: 'Captura inactiva', cls: 'red' };
     if (b.connected) return { text: 'En vivo', cls: 'green' };
     switch (b.status) {
-      case 'consent': return { text: 'Captura desactivada', cls: 'gold' };
       case 'connecting': return { text: 'Iniciando captura…', cls: 'gold' };
       case 'waiting': return { text: 'Esperando al juego', cls: 'gold' };
       case 'disconnected': return { text: 'Sin señal del juego', cls: 'gold' };
@@ -3384,7 +3374,6 @@
   }
   function liveBridgeHelp(b) {
     if (b && b.connected) return 'Capturando los paquetes de Aion 2 con Npcap (sin Questlog): grupo, Party Finder y DPS se leen directamente del tráfico del juego.';
-    if (b && b.status === 'consent') return 'La captura de red está desactivada hasta que la actives con tu permiso. Solo se procesan en memoria los paquetes del juego (se descartan TLS, HTTP y otras conexiones; no se guardan capturas ni se envían a Internet).';
     if (b && b.status === 'connecting') return 'Abriendo los adaptadores de red con Npcap…';
     if (b && b.status === 'waiting') return 'Escuchando el tráfico de red. Entra en el juego (o cambia de zona) para detectar la conexión del servidor y empezar a leer grupo, Party Finder y DPS.';
     if (b && b.status === 'disconnected') return 'El flujo del juego dejó de responder. Si cerraste el juego o cambiaste de servidor, entra de nuevo y la app volverá a engancharse sola.';
@@ -3470,21 +3459,6 @@
           ${pfShowWin ? liveWinColHtml('applicants', 'Mini solicitudes', 'Aparece automáticamente solo cuando tienes un Party Finder activo (buscando gente o recibiendo solicitudes); si no, queda oculta. Pulsa Mover para colocarla y Bloquear para fijarla (Ctrl+Mayús+A la oculta).', cfg) : ''}
         </div>`
       : `<div class="live-win-browser">${icon('monitor')} Las ventanitas superpuestas sobre el juego (mini DPS y mini solicitudes, no clicables) sólo están disponibles en la app de escritorio. Abre la app con <b>Iniciar.bat</b>.</div>`;
-    const consentNeeded = !b || b.status === 'consent';
-    const consentHtml = consentNeeded
-      ? `<div class="live-consent-box">
-          <div class="live-consent-head">${icon('shieldCheck')} <b>Captura de red desactivada</b></div>
-          <div class="live-consent-text">Para leer tu grupo, el Party Finder y el DPS, la app necesita escuchar el tráfico de red de Aion 2 con Npcap. Solo se procesan en memoria los paquetes del juego: se descartan TLS, HTTP y otras conexiones, no se guardan capturas en disco y nada se envía a Internet. Puedes activarla o desactivarla cuando quieras.</div>
-          <div class="live-consent-row">
-            <button class="btn primary" type="button" data-action="live-consent-allow">${icon('activity')} Activar captura</button>
-          </div>
-        </div>`
-      : `<div class="live-consent-box live-consent-on">
-          <div class="live-consent-row">
-            <span class="live-consent-note">${icon('shieldCheck')} Captura activada con tu permiso. Puedes desactivarla en cualquier momento.</span>
-            <button class="btn ghost" type="button" data-action="live-consent-deny">Desactivar captura</button>
-          </div>
-        </div>`;
     const facts = [
       `<div class="live-fact"><span class="live-fact-k">Captura Npcap</span><span class="live-fact-v">${b && b.connected ? 'Conectada' + (b.capture && b.capture.port ? ' · puerto ' + b.capture.port : '') : esc(badge.text)}</span></div>`,
       `<div class="live-fact"><span class="live-fact-k">Tu personaje</span><span class="live-fact-v">${esc(selfTxt)}</span></div>`,
@@ -3500,7 +3474,6 @@
         <span class="chip ${badge.cls}"><i class="live-dot ${b && b.connected ? 'on' : ''}"></i>${esc(badge.text)}</span>
       </div>
       <div class="live-facts${facts.length >= 4 ? ' live-facts-4' : ''}">${facts.join('')}</div>
-      ${consentHtml}
       ${windowsHtml}
     </section>`;
   }
@@ -3745,12 +3718,9 @@
   function updateLiveBadge() {
     const el = $('#nav-live-badge'); if (!el) return;
     const n = (state.live && state.live.party && state.live.party.applicants && state.live.party.applicants.length) || 0;
-    const consent = !!(state.live && state.live.bridge && state.live.bridge.status === 'consent');
-    const txt = n > 0 ? String(n) : (consent ? 'Activar' : '');
+    const txt = n > 0 ? String(n) : '';
     if (el.textContent !== txt) el.textContent = txt;
-    el.classList.toggle('consent', consent && n === 0);
-    el.title = consent && n === 0 ? 'La captura de red está desactivada: entra en «En vivo» y pulsa Activar captura' : '';
-    const disp = txt ? '' : 'none';
+    const disp = n > 0 ? '' : 'none';
     if (el.style.display !== disp) el.style.display = disp;
   }
   function liveSelfMatch(self) {
@@ -3826,17 +3796,6 @@
     if (dl) {
       dl.getState().then(st => { state.liveSettings = st; refreshLiveControls(true); updateHudQuick(); }).catch(() => {});
       dl.onState((st) => { state.liveSettings = st; refreshLiveControls(true); updateHudQuick(); });
-    }
-  }
-  async function setLiveConsent(allow, btn) {
-    if (btn) btn.disabled = true;
-    try {
-      const r = await api('/api/live/consent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allow: !!allow }) });
-      if (r && r.snapshot) applyLive(r.snapshot);
-      toast(allow ? 'Captura de red activada' : 'Captura de red desactivada', allow ? 'good' : 'warn');
-    } catch (e) {
-      toast('No se pudo cambiar la captura: ' + e.message, 'warn');
-      if (btn) btn.disabled = false;
     }
   }
   async function setLiveSetting(kind, patch) {
@@ -3965,10 +3924,6 @@
       fetchPlan(false);
     } else if (action === 'live-armory') {
       refreshLiveArmory(el.dataset.name, Number(el.dataset.server), el);
-    } else if (action === 'live-consent-allow') {
-      setLiveConsent(true, el);
-    } else if (action === 'live-consent-deny') {
-      setLiveConsent(false, el);
     } else if (action === 'live-win-toggle') {
       const kind = el.dataset.kind;
       if (kind === 'dps' || kind === 'applicants') {

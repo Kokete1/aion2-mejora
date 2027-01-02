@@ -28,11 +28,10 @@ const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
 
-let APP_VERSION = '1.14.1';
+let APP_VERSION = '1.14.2';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
-const LIVE_CONSENT_PATH = path.join(DATA_DIR, 'live-consent.json');
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const SEED_PATH = path.join(DATA_DIR, 'seed.json');
 const CHAR_DIR = path.join(DATA_DIR, 'characters');
@@ -559,17 +558,6 @@ async function syncCharacter(key, opts = {}) {
   return { gearChanged: false, needsBuild: false, job: null };
 }
 
-// ---------- consentimiento explícito para la captura de red ----------
-// La captura con Npcap no se inicia hasta que el usuario la activa desde la pestaña «En vivo».
-// Se guarda en local (data/live-consent.json) y puede revocarse en cualquier momento.
-function readLiveConsent() {
-  try { const j = readJson(LIVE_CONSENT_PATH, null); return !!(j && j.allowed === true); } catch { return false; }
-}
-function writeLiveConsent(allow) {
-  ensureDir(DATA_DIR);
-  writeJson(LIVE_CONSENT_PATH, { allowed: !!allow, at: Date.now() });
-}
-
 // ---------- estado en vivo (Questlog: Party Finder, grupo y DPS) ----------
 let liveCtl = null;
 const liveSseClients = new Set();
@@ -772,7 +760,7 @@ async function handleRequest(req, res, ctx = {}) {
     if (p === '/api/health') {
       let liveInfo = null;
       try { const b = liveSnapshot().bridge; liveInfo = { connected: !!b.connected, status: b.status, port: (b.capture && b.capture.port) || null }; } catch {}
-      return sendJson(res, 200, { ok: true, app: 'aion2-mejora', version: APP_VERSION, features: ['dynamic-characters', 'sync', 'overlay', 'live-party-finder', 'dps-meter', 'own-capture', 'independent', 'local-token', 'capture-consent'], time: Date.now(), seedGeneratedAt: getSeed().generatedAt, live: liveInfo });
+      return sendJson(res, 200, { ok: true, app: 'aion2-mejora', version: APP_VERSION, features: ['dynamic-characters', 'sync', 'overlay', 'live-party-finder', 'dps-meter', 'own-capture', 'independent', 'local-token'], time: Date.now(), seedGeneratedAt: getSeed().generatedAt, live: liveInfo });
     }
 
     if (p === '/api/live' && method === 'GET') return sendJson(res, 200, liveSnapshot());
@@ -782,16 +770,6 @@ async function handleRequest(req, res, ctx = {}) {
       const live = liveCtl && typeof liveCtl.debugInfo === 'function' ? liveCtl.debugInfo() : null;
       return sendJson(res, 200, { capture, live });
     }
-    if (p === '/api/live/consent' && method === 'POST') {
-      const body = await readBody(req, 4096);
-      const allow = body.allow === true;
-      writeLiveConsent(allow);
-      if (liveCtl && typeof liveCtl.setConsent === 'function') liveCtl.setConsent(allow);
-      const snapshot = liveSnapshot();
-      try { broadcastLive(snapshot); } catch {}
-      return sendJson(res, 200, { ok: true, allowed: allow, snapshot });
-    }
-
     if (p === '/api/live/stream' && method === 'GET') {
       res.writeHead(200, {
         'Content-Type': 'text/event-stream; charset=utf-8',
@@ -1048,9 +1026,8 @@ function startServer({ port = DEFAULT_PORT, host = '127.0.0.1' } = {}) {
       const url = `http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`;
       console.log(`\n  Aion 2 Planner v${APP_VERSION} escuchando en ${url}\n`);
       // Motor en vivo propio: captura Npcap + protocolo Aion 2 (sin Questlog).
-      // La captura solo se inicia si el usuario dio su consentimiento explícito.
       try {
-        liveCtl = liveEngine.createLive({ consentGiven: readLiveConsent() });
+        liveCtl = liveEngine.createLive();
         liveCtl.on('change', broadcastLive);
         liveCtl.on('self', (info) => { onLiveSelf(info).catch((e) => console.warn('[live] self:', e.message)); });
         liveCtl.start();

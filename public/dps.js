@@ -62,8 +62,7 @@
     if (b.connected) return { mode: 'ok' };
     const st = b.status || 'idle';
     let text = 'Esperando al juego…';
-    if (st === 'consent') text = 'Captura desactivada · actívala en la app (En vivo)';
-    else if (st === 'no-npcap') text = 'Falta Npcap · instálalo desde npcap.com';
+    if (st === 'no-npcap') text = 'Falta Npcap · instálalo desde npcap.com';
     else if (st === 'no-adapter' || st === 'error') text = 'No se pudo capturar el tráfico del juego';
     else if (st === 'connecting' || st === 'starting') text = 'Iniciando captura de paquetes…';
     else if (st === 'disconnected') text = 'Sin señal del juego · esperando reconexión';
