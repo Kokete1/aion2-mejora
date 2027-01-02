@@ -113,7 +113,7 @@
     equipo: { title: 'Mi equipo', icon: 'shield', sub: 'Equipo y siguiente mejora' },
     mejoras: { title: 'Mejoras por CP / Kinah', icon: 'trend', sub: 'Ranking y planificador' },
     sistemas: { title: 'Sistemas de progresión', icon: 'layers', sub: 'Todos los sistemas, materiales y potencial' },
-    panteon: { title: 'Panteón · estatuas y cuadros', icon: 'trophy', sub: 'Mejores stats divinos, comparativa de cuadros y Kinah por CP' },
+    panteon: { title: 'Panteón · estatuas y cuadros', icon: 'trophy', sub: 'Ideal OdyleLab por clase, precio por CP y comparativa de cuadros' },
     contenido: { title: 'Contenido eficiente', icon: 'compass', sub: 'Qué hacer para avanzar más rápido' },
     vivo: { title: 'En vivo', icon: 'activity', sub: 'Party Finder, solicitudes con CP y equipo, y DPS en tiempo real' },
     mercado: { title: 'Mercado · Kaisinel', icon: 'store', sub: 'Precios y tipo de cambio' },
@@ -160,6 +160,7 @@
     budget: 10000000, useInventory: true, plan: null, planLoading: false, planErr: null,
     whatNow: { sort: 'mejora', showAll: false, filter: 'all' },
     pantheon: { type: 'all', sort: 'cp', pricedOnly: false },
+    pantheonOdy: null, pantheonOdyUi: { sort: 'value', scope: 'buy' },
     upgrades: { mode: 'next', sort: 'kinahPerCP', cat: 'all', runes: false },
     gearFilter: 'all', gearOpen: new Set(), sysFilter: 'all', sysSoulSplit: false,
     live: null, liveSettings: null, liveStreamOk: false, _liveCtlSig: '', _liveBodyAt: 0,
@@ -456,6 +457,7 @@
       state.data = data;
       state.error = null;
       state.gearOpen = new Set();
+      state.pantheonOdy = null; // el CP/panteón puede haber cambiado: recargar OdyleLab al pintar
       // sincronizar resumen lateral
       const ch = state.chars.find(c => c.key === key);
       if (ch) { ch.combatPower = data.character.combatPower; ch.itemLevel = data.character.itemLevel; ch.gearScore = data.character.gearScore; ch.built = true; }
@@ -499,6 +501,7 @@
     state.charKey = key;
     if (!opts.fromStorage) persistCharKey(key);
     state.plan = null; state.planErr = null; state.gearOpen = new Set();
+    state.pantheonOdy = null;
     if (!ch.built) { await startBuildForCharacter(key, ch); setupAutoRefresh(); return; }
     await loadOverview(false);
     setupAutoRefresh();
@@ -930,6 +933,30 @@
       root.classList.remove('view'); void root.offsetWidth; root.classList.add('view');
     }
     setHtml(root, VIEW_RENDER[state.view] ? VIEW_RENDER[state.view](state.data) : '');
+    if (state.view === 'panteon') ensurePantheonOdyLoad();
+  }
+  // Modelo de Panteón de OdyleLab: se pide solo al abrir la pestaña Panteón y se cachea por personaje.
+  function ensurePantheonOdyLoad() {
+    const key = state.charKey;
+    if (!key || state.view !== 'panteon') return;
+    const cur = state.pantheonOdy;
+    if (cur && cur.key === key) return; // ya cargado, cargando o con error (se reintenta con «Actualizar»)
+    loadPantheonOdy(false);
+  }
+  async function loadPantheonOdy(force = false) {
+    const key = state.charKey; if (!key) return;
+    const prev = state.pantheonOdy && state.pantheonOdy.key === key ? state.pantheonOdy.data : null;
+    state.pantheonOdy = { key, loading: true, data: prev, error: null };
+    if (state.view === 'panteon') renderView();
+    try {
+      const data = await api(`/api/pantheon/odyle?character=${encodeURIComponent(key)}${force ? '&refresh=1' : ''}`);
+      if (state.charKey !== key) return;
+      state.pantheonOdy = { key, loading: false, data, error: null };
+    } catch (e) {
+      if (state.charKey !== key) return;
+      state.pantheonOdy = { key, loading: false, data: prev, error: e.message || 'No se pudo cargar OdyleLab' };
+    }
+    if (state.view === 'panteon') renderView();
   }
   function go(view) {
     if (!VIEWS[view]) view = 'resumen';
@@ -2594,6 +2621,164 @@
     </div>`;
   }
 
+  // ===== PANTEÓN · modelo OdyleLab (ideal por clase, precio por CP y CP/1M) =====
+  function pantheonOdySection(d) {
+    const key = state.charKey;
+    const od = state.pantheonOdy;
+    const cur = od && od.key === key ? od : null;
+    const data = cur && cur.data;
+    const loading = !!(cur && cur.loading);
+    const head = (sub, chip) => `<div class="card-head"><div><div class="card-title">${icon('trophy')} Panteón ideal por clase · modelo OdyleLab</div><div class="card-sub">${sub}</div></div><div class="pn-ody-head-actions">${chip || ''}<button class="btn tiny ghost" data-action="pn-ody-refresh" ${loading ? 'disabled' : ''} title="Volver a consultar el catálogo y los precios de OdyleLab">${icon('refresh', loading ? 'spin' : '')} Actualizar</button></div></div>`;
+    if (!data) {
+      return `<section class="card section-gap pn-ody-card">
+        ${head('CP por pieza = puntos × peso de cada stat divino × factor por tu CP (Combate). Ideal = mejor 1 coloso + 4 estatuas + 12 cuadros del catálogo. Precio por CP y CP por millón con el mercado de OdyleLab (Aion2 Exchange).', '<span class="chip tiny gold">Cargando…</span>')}
+        <div class="pn-ody-loading">${icon('refresh', 'spin')} <span>Consultando el catálogo y el mercado de OdyleLab…</span></div>
+        ${cur && cur.error ? `<div class="note-box">${icon('info')} No se pudo cargar el modelo de OdyleLab: ${esc(cur.error)}</div>` : ''}
+      </section>`;
+    }
+    const ch = data.character || {};
+    const mkt = data.market || {};
+    const items = Array.isArray(data.items) ? data.items : [];
+    const byId = new Map(items.map(x => [x.id, x]));
+    const current = data.current || { pieces: [], unknown: [], count: 0, totalCp: 0, capacity: 17, byType: {} };
+    const ideal = data.ideal || { colossus: [], statue: [], artwork: [], count: 0, totalCp: 0 };
+    const cap = data.capacity || { colossus: 1, statue: 4, artwork: 12 };
+    const clsName = classEs(ch.classId, ch.className);
+    const serverName = (d && d.character && d.character.serverName) || ('Servidor ' + (mkt.sid || ''));
+    const mktSource = mkt.source === 'odylelab' ? 'OdyleLab · Aion2 Exchange' : (mkt.source === 'questlog' ? 'Questlog (respaldo)' : 'Sin precios');
+    const mktChip = mkt.ok
+      ? `<span class="chip tiny ${mkt.source === 'odylelab' ? 'green' : 'gold'}" title="${esc(mkt.source === 'odylelab' ? 'Precios de Kinah del Panteón en el servidor «' + serverName + '» (snapshot de Aion2 Exchange vía OdyleLab)' : 'OdyleLab no respondió: se usan los precios de Questlog como respaldo')}">${esc(mktSource)}${mkt.stale ? ' · caché' : ''}</span>`
+      : `<span class="chip tiny red">Sin precios</span>`;
+    const mktWhen = mkt.capturedAt ? fmtDate(mkt.capturedAt * 1000) : '—';
+    const gain = Number(data.gain) || 0;
+    const missingIdeal = Array.isArray(data.missingIdeal) ? data.missingIdeal : [];
+    const priceNote = mkt.ok
+      ? `${mkt.pricedCount || 0} piezas con precio en ${esc(serverName)} · snapshot ${esc(mktWhen)}${mkt.source === 'odylelab' ? '' : ' · OdyleLab no disponible, precios de Questlog'}`
+      : `OdyleLab no devolvió precios ahora mismo${mkt.error ? ' (' + esc(mkt.error) + ')' : ''}; se muestran CP e ideales sin precios.`;
+    const deityChips = (data.deities || []).filter(x => x.points > 0).map(x => `<span class="pn-ody-deity-chip" title="${esc(x.god)} · ${fmt(x.weight, 2)} CP por punto">${esc(x.label)} <b>+${fmt(x.points)}</b> · ${fmt(x.cp)} CP</span>`).join('');
+
+    const idealGroup = (type, title, n) => {
+      const ids = Array.isArray(ideal[type]) ? ideal[type] : [];
+      let total = 0;
+      const rows = ids.map((id, i) => {
+        const it = byId.get(id); if (!it) return '';
+        total += it.cp || 0;
+        const priceTxt = it.price != null ? `${fmtK(it.price)} Kinah` : (it.shopPrice != null ? `${fmt(it.shopPrice)} Nightmare` : (it.source && it.source !== 'Aion2 Exchange' ? it.source : 'Sin precio'));
+        const st = it.placed ? '<span class="chip tiny green">Colocado</span>' : (it.owned ? '<span class="chip tiny blue">Ya lo tienes</span>' : '<span class="chip tiny gold">Falta</span>');
+        return `<div class="pn-ody-ideal-row${it.placed ? ' is-placed' : ''}">
+          <span class="pn-ody-rank">${i + 1}</span>
+          <div class="pn-ody-ideal-main"><div class="pn-ody-name">${esc(it.shortName)}</div><div class="pn-ody-stats">${esc(it.statsText)}</div></div>
+          <div class="pn-ody-ideal-cp"><b class="num">+${fmt(it.cp)} CP</b><small>${esc(priceTxt)}</small></div>
+          ${st}
+        </div>`;
+      }).join('');
+      return `<div class="pn-ody-group"><div class="pn-ody-group-head"><b>${title}</b><span>${ids.length}/${n} · ${fmt(total)} CP</span></div><div class="pn-ody-ideal-list">${rows}</div></div>`;
+    };
+
+    const swaps = Array.isArray(data.bestSwaps) ? data.bestSwaps.slice(0, 8) : [];
+    const swapsHtml = swaps.length
+      ? `<div class="pn-ody-swaps"><b>${icon('trend')} Cambios que más suben hacia el ideal:</b>${swaps.map(s => `<span class="pn-ody-swap-chip">${esc(s.inName)} <em>+${fmt(s.gain)} CP</em>${s.outName ? `<small>→ ${esc(s.outName)}</small>` : '<small>→ hueco libre</small>'}</span>`).join('')}</div>`
+      : '';
+
+    // Tabla de cuadros: mejores compras (precio/CP y CP/1M), ideales o todos.
+    const ui = state.pantheonOdyUi || (state.pantheonOdyUi = { sort: 'value', scope: 'buy' });
+    const scope = ['buy', 'ideal', 'all'].includes(ui.scope) ? ui.scope : 'buy';
+    const sort = ['value', 'cp', 'kpc', 'price'].includes(ui.sort) ? ui.sort : 'value';
+    const metricOf = (x) => {
+      if (x.price == null) return { kpc: null, cpM: null, kind: null };
+      if (!x.placed && x.swapGain > 0 && x.swapKinahPerCp != null) return { kpc: x.swapKinahPerCp, cpM: x.swapCpPerMillion, kind: 'swap' };
+      return { kpc: x.kinahPerCp, cpM: x.cpPerMillion, kind: 'full' };
+    };
+    let list = items.filter(x => x.type === 'artwork');
+    if (scope === 'buy') list = list.filter(x => x.price != null && !x.placed && !x.owned && x.swapGain > 0 && x.swapCpPerMillion != null);
+    else if (scope === 'ideal') list = list.filter(x => x.ideal);
+    const valOf = (x) => { const m = metricOf(x); return m.cpM != null ? m.cpM : -Infinity; };
+    const kpcOf = (x) => { const m = metricOf(x); return m.kpc != null ? m.kpc : Infinity; };
+    const cmp = {
+      value: (a, b) => valOf(b) - valOf(a) || (b.swapGain || 0) - (a.swapGain || 0) || b.cpExact - a.cpExact,
+      cp: (a, b) => b.cpExact - a.cpExact,
+      kpc: (a, b) => kpcOf(a) - kpcOf(b) || b.cpExact - a.cpExact,
+      price: (a, b) => (a.price == null ? Infinity : a.price) - (b.price == null ? Infinity : b.price) || b.cpExact - a.cpExact,
+    }[sort];
+    list = [...list].sort(cmp);
+    const artRows = list.map((x, i) => {
+      const m = metricOf(x);
+      const priceCell = x.price != null
+        ? `<b class="num">${fmtK(x.price)}</b> <small>Kinah</small>${x.quote && !x.quote.listed ? `<small class="pn-ody-last" title="Último precio conocido sin oferta activa o con más de 36 h">Último · ${fmtDate(x.quote.at * 1000)}</small>` : (x.quote && x.quote.count ? `<small>${fmt(x.quote.count)} anuncio${x.quote.count === 1 ? '' : 's'}</small>` : '')}`
+        : (x.shopPrice != null ? `<span class="num">${fmt(x.shopPrice)}</span> <small>Nightmare</small>` : `<span class="muted">${esc(!x.source || x.source === 'Aion2 Exchange' ? 'Sin precio' : x.source)}</span>`);
+      const gainCell = x.placed
+        ? '<span class="muted">Colocado</span>'
+        : (x.swapGain > 0
+          ? `<b class="num green">+${fmt(x.swapGain)} CP</b>${x.swapKind === 'replace' && x.swapFromName ? `<small>sustituye a ${esc(x.swapFromName)}</small>` : (x.swapKind === 'empty' ? '<small>hueco libre</small>' : '')}`
+          : `<span class="num red">${fmt(x.swapGain)} CP</span>`);
+      const stChips = `${x.placed ? '<span class="chip tiny green">Colocado</span>' : ''}${x.owned && !x.placed ? '<span class="chip tiny blue">Ya lo tienes</span>' : ''}`;
+      const ownBtnHtml = (x.marketId != null && !x.placed)
+        ? `<button class="btn tiny ghost" data-action="pantheon-owned" data-id="${x.catalogId || x.marketId}" data-owned="${x.owned ? '0' : '1'}" title="${x.owned ? 'Quitar la marca: volverá a recomendarse' : 'Marcar como que ya tienes este cuadro: no se recomendará comprarlo'}">${x.owned ? 'Quitar marca' : 'Ya lo tengo'}</button>`
+        : '';
+      return `<tr class="${x.placed ? 'owned-row' : ''}">
+        <td class="num">${i + 1}</td>
+        <td><b>${esc(x.shortName)}</b>${x.ideal ? ` <span class="chip tiny gold">Ideal #${x.idealRank}</span>` : ''}<div class="pn-ody-stats">${esc(x.statsText)}</div></td>
+        <td class="right num"><b class="green">+${fmt(x.cp)}</b></td>
+        <td class="right num">${gainCell}</td>
+        <td class="right num">${priceCell}</td>
+        <td class="right num">${m.kpc != null ? `<b class="gold">${fmt(m.kpc)}</b> <span class="muted" style="font-size:10.5px">K/CP</span>` : '—'}</td>
+        <td class="right num">${m.cpM != null ? `<b>${fmt(m.cpM)}</b>` : '—'}</td>
+        <td>${stChips} ${ownBtnHtml}</td>
+      </tr>`;
+    }).join('');
+    const emptyTable = scope === 'buy'
+      ? 'No hay cuadros con precio que mejoren tu Panteón ahora mismo (o ya los tienes marcados como tuyos).'
+      : (scope === 'ideal' ? 'Sin datos de cuadros ideales.' : 'Sin cuadros en el catálogo.');
+    const artTable = artRows
+      ? `<div class="table-wrap pn-scroll"><table class="caps-table pn-table pn-ody-table"><thead><tr><th class="num">#</th><th>Cuadro</th><th class="right">CP</th><th class="right">Ganancia</th><th class="right">Precio</th><th class="right" title="${scope === 'buy' ? 'Kinah por CP ganado al colocarlo en tu Panteón' : 'Kinah por CP de la pieza; si la pieza suma ganancia positiva al colocarla, se usa la ganancia'}">Kinah/CP</th><th class="right" title="${scope === 'buy' ? 'CP ganados por cada millón de Kinah' : 'CP de la pieza por cada millón de Kinah; si suma ganancia positiva al colocarla, se usa la ganancia'}">CP/1M</th><th>Estado / tengo</th></tr></thead><tbody>${artRows}</tbody></table></div>`
+      : `<div class="note-box">${icon('info')} ${emptyTable}</div>`;
+    const scopePill = (id, label) => `<button class="pill ${scope === id ? 'active' : ''}" data-action="pn-ody-scope" data-scope="${id}">${label}</button>`;
+    const sortPill = (id, label) => `<button class="pill ${sort === id ? 'active' : ''}" data-action="pn-ody-sort" data-sort="${id}">${label}</button>`;
+    const tableSub = scope === 'buy'
+      ? 'Solo cuadros con precio de Kinah que mejoran tu Panteón (no colocados ni marcados como tuyos), ordenados por rendimiento. La ganancia es el CP que suman al hueco libre o restando la peor pieza colocada de su tipo; Kinah/CP y CP/1M usan esa ganancia.'
+      : (scope === 'ideal' ? 'Los 12 cuadros ideales por CP con tu factor de personaje. Kinah/CP y CP/1M usan la ganancia de colocarlos si aún no están puestos.' : 'Los 85 cuadros del catálogo de OdyleLab. La ganancia es el CP que suman al hueco libre o restando la peor pieza colocada de su tipo.');
+
+    const roster = Array.isArray(data.roster) ? data.roster : [];
+    const rosterHtml = roster.length > 1 ? `<div class="pn-ody-roster-wrap">
+      <div class="pn-ody-table-title">${icon('users')} Por clase · tus personajes</div>
+      <div class="table-wrap"><table class="caps-table pn-table pn-ody-roster"><thead><tr><th>Personaje</th><th>Clase</th><th class="right">CP</th><th class="right">Panteón actual</th><th class="right">Ideal OdyleLab</th><th class="right">Margen</th><th class="right">Faltan ideal</th><th></th></tr></thead><tbody>${roster.map(r => `<tr class="${r.isActive ? 'pn-ody-active-row' : ''}">
+        <td><b>${esc(r.name)}</b>${r.isActive ? ' <span class="chip tiny blue">Actual</span>' : ''}</td>
+        <td>${esc(classEs(r.classId, r.className))}</td>
+        <td class="right num">${fmt(r.combatPower)}</td>
+        <td class="right num">${fmt(r.currentCp)} CP <span class="muted" style="font-size:11px">· ${r.placedCount}/17${r.unknownCount ? ` · ${r.unknownCount} sin identificar` : ''}</span></td>
+        <td class="right num">${fmt(r.idealCp)} CP</td>
+        <td class="right num ${r.gain > 0 ? 'gold' : 'green'}">${r.gain > 0 ? '+' + fmt(r.gain) : '0'} CP</td>
+        <td class="right num">${fmt(r.missingIdealCount)}</td>
+        <td>${r.isActive ? '' : `<button class="btn tiny ghost" data-action="char" data-key="${esc(r.key)}" title="Cambiar a ${esc(r.name)}">Ver</button>`}</td>
+      </tr>`).join('')}</tbody></table></div>
+    </div>` : '';
+
+    return `<section class="card section-gap pn-ody-card">
+      ${head(`CP por pieza = puntos × peso de cada stat divino × factor por tu CP (Combate). Ideal = mejor 1 coloso + 4 estatuas + 12 cuadros del catálogo. Precios de Kinah: ${esc(mktSource)}. <a class="pn-ody-link" href="${esc(data.guideUrl || 'https://odylelab.com/guides/es/pantheon/')}" target="_blank" rel="noopener noreferrer">Guía de OdyleLab ↗</a>`, mktChip)}
+      ${cur && cur.error ? `<div class="note-box" style="margin-bottom:10px">${icon('info')} ${esc(cur.error)}</div>` : ''}
+      <div class="pn-ody-summary">
+        <div class="pn-ody-stat"><span class="pn-ody-stat-k">Tu Panteón actual</span><b class="num">${fmt(current.totalCp)} <small>CP</small></b><span class="pn-ody-stat-s">${current.count}/17 piezas colocadas${current.unknown && current.unknown.length ? ` · ${current.unknown.length} sin identificar` : ''} · personaje ${fmt(ch.combatPower)} CP (×${fmt(ch.scale, 3)})</span></div>
+        <div class="pn-ody-stat"><span class="pn-ody-stat-k">Ideal OdyleLab</span><b class="num green">${fmt(data.idealTotalCp != null ? data.idealTotalCp : ideal.totalCp)} <small>CP</small></b><span class="pn-ody-stat-s">1 coloso + 4 estatuas + 12 cuadros · ${esc(clsName)}</span></div>
+        <div class="pn-ody-stat"><span class="pn-ody-stat-k">Margen hasta el ideal</span><b class="num ${gain > 0 ? 'gold' : 'green'}">${gain > 0 ? '+' + fmt(gain) : '0'} <small>CP</small></b><span class="pn-ody-stat-s">${gain > 0 ? `faltan ${fmt(missingIdeal.length)} pieza(s) del ideal` : 'Ya tienes el conjunto ideal'}</span></div>
+        <div class="pn-ody-stat"><span class="pn-ody-stat-k">Precio por CP</span><b class="num small">${mkt.ok ? `${fmt(mkt.pricedCount || 0)} con precio` : 'Sin precios'}</b><span class="pn-ody-stat-s">${priceNote}</span></div>
+      </div>
+      ${deityChips ? `<div class="pn-ody-deities">${deityChips}</div>` : ''}
+      <div class="pn-ody-subhead"><div><b>${icon('star')} Conjunto ideal para ${esc(clsName)}</b><span>Las mejores piezas por CP con tu factor de personaje (sin mirar precio). En verde, las que ya tienes colocadas en tu Panteón.</span></div></div>
+      <div class="pn-ody-groups">${idealGroup('colossus', 'Coloso', cap.colossus || 1)}${idealGroup('statue', 'Estatuas', cap.statue || 4)}${idealGroup('artwork', 'Cuadros', cap.artwork || 12)}</div>
+      ${swapsHtml}
+      <div class="pn-ody-table-head">
+        <div class="pn-ody-table-title">${icon('layers')} Mejores cuadros para ${esc(clsName)} · precio por CP</div>
+        <div class="pn-ody-table-sub">${tableSub}</div>
+      </div>
+      <div class="pn-filters">
+        <div class="pill-tabs" style="margin:0">${scopePill('buy', 'Mejores compras')}${scopePill('ideal', 'Ideales')}${scopePill('all', 'Todos')}</div>
+        <div class="pill-tabs" style="margin:0">${sortPill('value', 'CP/1M')}${sortPill('kpc', 'Kinah/CP')}${sortPill('cp', 'CP')}${sortPill('price', 'Precio')}</div>
+      </div>
+      ${artTable}
+      ${rosterHtml}
+    </section>`;
+  }
+
   // ===== PANTEÓN =====
   VIEW_RENDER.panteon = (d) => {
     const sy = d.systems && d.systems.systems ? d.systems.systems.find(s => s.id === 'panteon') : null;
@@ -2672,9 +2857,11 @@
     const compTable = list.length ? `<div class="table-wrap pn-scroll"><table class="caps-table pn-table"><thead><tr><th class="num">#</th><th>Pieza</th><th>Tipo</th><th>Stats divinos</th><th class="right">CP</th><th class="right">Precio</th><th class="right">Kinah/CP</th><th>Valoración</th><th>Tengo</th></tr></thead><tbody>${compRows}</tbody></table></div>` : `<div class="empty-state"><b>Sin piezas con esos filtros</b>Prueba con «Todos» o quita «Solo con precio».</div>`;
 
     return `
+      ${pantheonOdySection(d)}
+      <div class="pn-legacy-sep"><span>Modelo propio (Questlog) · comparativa anterior</span></div>
       ${kpis}
       <section class="card section-gap">
-        <div class="card-head"><div><div class="card-title">${icon('star')} Mejores stats divinos para tu personaje</div><div class="card-sub">CP que vale cada punto de stat divino para tu personaje (según tu ofensiva/guardia y tus totales). Los cuadros, esculturas y colosos dan puntos de estos stats: fíjate en los primeros al elegir pieza. El CP de cada pieza de abajo ya usa estos valores.</div></div></div>
+        <div class="card-head"><div><div class="card-title">${icon('star')} Mejores stats divinos para tu personaje</div><div class="card-sub">Modelo propio: CP que vale cada punto de stat divino para tu personaje (según tu ofensiva/guardia y tus totales). Los cuadros, esculturas y colosos dan puntos de estos stats: fíjate en los primeros al elegir pieza. El CP de cada pieza de abajo ya usa estos valores.</div></div></div>
         <div class="pn-deities">${deityRows}</div>
         <div class="plan-note" style="margin-top:8px">El modelo empírico de CP no cuenta <b>Destino</b> (MP/Aguante) ni <b>Espacio</b> (velocidad de movimiento/bloqueo): dan 0 CP en la estimación, aunque en el juego aportan utilidad. Por eso los cuadros con Destino suelen tener peor Kinah/CP.</div>
       </section>
@@ -3105,6 +3292,7 @@
       const fresh = await api('/api/overview?character=' + encodeURIComponent(key));
       if (state.charKey !== key) return;
       state.data = fresh;
+      state.pantheonOdy = null;
       renderView();
       toast(owned ? 'Marcado como tuyo: ya no se recomienda' : 'Marca quitada: vuelve a recomendarse', 'good');
     } catch (e) { toast('No se pudo guardar la marca: ' + e.message, 'warn'); }
@@ -3914,6 +4102,15 @@
       state.pantheon.sort = ['cp', 'kpc', 'price'].includes(el.dataset.sort) ? el.dataset.sort : 'cp'; renderView();
     } else if (action === 'pn-priced') {
       state.pantheon.pricedOnly = !state.pantheon.pricedOnly; renderView();
+    } else if (action === 'pn-ody-refresh') {
+      loadPantheonOdy(true);
+    } else if (action === 'pn-ody-sort') {
+      state.pantheonOdyUi.sort = ['value', 'cp', 'kpc', 'price'].includes(el.dataset.sort) ? el.dataset.sort : 'value'; renderView();
+    } else if (action === 'pn-ody-scope') {
+      const sc = ['buy', 'ideal', 'all'].includes(el.dataset.scope) ? el.dataset.scope : 'buy';
+      state.pantheonOdyUi.scope = sc;
+      state.pantheonOdyUi.sort = sc === 'buy' ? 'value' : 'cp';
+      renderView();
     } else if (action === 'wn-toggle-all') {
       state.whatNow.showAll = !state.whatNow.showAll; renderView();
     } else if (action === 'budget-preset') {

@@ -27,8 +27,9 @@ const guide = require('./lib/guide');
 const catalogs = require('./lib/catalogs');
 const liveEngine = require('./lib/aionLive');
 const armoryLib = require('./lib/aionArmory');
+const odylePantheon = require('./lib/odylePantheon');
 
-let APP_VERSION = '1.14.2';
+let APP_VERSION = '1.15.0';
 try { APP_VERSION = require('./package.json').version || APP_VERSION; } catch {}
 
 const DEFAULT_PORT = Number(process.env.PORT || 3210);
@@ -523,6 +524,63 @@ async function buildOverview(key, { refresh = false, offline = false } = {}) {
   };
 }
 
+// ---------- Panteón · modelo OdyleLab (ideales, precio por CP y comparativa por clase) ----------
+function odyRosterEntry(c, m, combatPower, active) {
+  const missing = m.missingIdeal || [];
+  const topMissing = missing.slice(0, 3).map((id) => { const it = m.items.find((x) => x.id === id); return it ? it.shortName : id; });
+  return {
+    key: c.key, name: c.name, className: c.className, classId: c.classId, isActive: !!active,
+    combatPower: Math.round(Number(combatPower) || 0), scale: m.character.scale,
+    currentCp: m.currentTotalCp, idealCp: m.idealTotalCp, gain: m.gain,
+    placedCount: m.current.count, missingIdealCount: missing.length,
+    unknownCount: (m.current.unknown || []).length, topMissing,
+  };
+}
+function buildPantheonOdyRoster(activeChar, activeModel) {
+  const roster = [];
+  for (const c of (characterList().characters || [])) {
+    if (!c.built) continue;
+    try {
+      if (c.key === activeChar.key) {
+        roster.push(odyRosterEntry({ key: activeChar.key, name: activeChar.name, className: activeChar.className, classId: activeChar.classId }, activeModel, activeChar.combatPower, true));
+        continue;
+      }
+      const rec = resolveRecord(c.key);
+      if (!rec || !rec.built) continue;
+      const ch = charDataFresh(rec);
+      const m = odylePantheon.buildModel(ch, null);
+      roster.push(odyRosterEntry({ key: c.key, name: c.name || ch.name, className: c.className || ch.className, classId: c.classId || ch.classId }, m, ch.combatPower, false));
+    } catch {}
+  }
+  roster.sort((a, b) => Number(b.isActive) - Number(a.isActive) || b.combatPower - a.combatPower || a.name.localeCompare(b.name));
+  return roster;
+}
+async function pantheonOdyPayload(characterKey, { refresh = false } = {}) {
+  const key = characterKey || characterList().active;
+  const record = resolveRecord(key);
+  if (!record || !record.built) { const err = new Error('Personaje no encontrado o sin analizar'); err.status = 404; throw err; }
+  const char = charDataFresh(record);
+  char.pantheonOwned = pantheonOwnedOf(key);
+  // CP actual del personaje: usa el perfil de NC que ya cacheó /api/overview (sin otra llamada de red);
+  // si no hay caché reciente, se queda el CP guardado del personaje.
+  try {
+    const hit = profileCache.get(key);
+    if (hit && Date.now() - hit.at < 5 * 60 * 1000 && hit.data && Number(hit.data.combatPower) > 0) char.combatPower = Number(hit.data.combatPower);
+  } catch {}
+  let marketData = await odylePantheon.getMarket(char.serverId, { force: refresh });
+  if (!marketData || !marketData.ok || !marketData.pricedCount) {
+    // Respaldo: precios del mercado de Questlog (mismos ids de objeto) si OdyleLab no responde.
+    try {
+      const listings = await market.getListings(char.serverId, { force: refresh });
+      const fb = odylePantheon.marketFromListings(listings);
+      if (fb && fb.pricedCount) marketData = fb;
+    } catch {}
+  }
+  const model = odylePantheon.buildModel(char, marketData);
+  model.roster = buildPantheonOdyRoster(char, model);
+  return model;
+}
+
 // ---------- comprobar si el equipo cambió y reconstruir ----------
 // `force: true` (botón «Actualizar») rehace el análisis siempre, aunque el equipo no haya cambiado de
 // nivel: así se releen las piedras de maná, las líneas de alma y la vinculación de cada pieza, que
@@ -949,6 +1007,17 @@ async function handleRequest(req, res, ctx = {}) {
       }
       const saved = writePantheonOwned(key, ids);
       return sendJson(res, 200, { ok: true, key, ids: saved });
+    }
+
+    if (p === '/api/pantheon/odyle' && method === 'GET') {
+      const key = u.searchParams.get('character') || characterList().active;
+      const refreshOdy = u.searchParams.get('refresh') === '1';
+      try {
+        const data = await pantheonOdyPayload(key, { refresh: refreshOdy });
+        return sendJson(res, 200, data);
+      } catch (e) {
+        return sendJson(res, e.status || 500, { error: e.message || 'No se pudo calcular el Panteón de OdyleLab' });
+      }
     }
 
     if (p === '/api/jobs' && method === 'GET') {

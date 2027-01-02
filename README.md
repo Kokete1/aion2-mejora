@@ -1,6 +1,16 @@
-# Aion 2 Planner (v1.14.2)
+# Aion 2 Planner (v1.15.0)
 
 **Aion 2 Planner** (antes Aion2 · Mejora) es una aplicación de escritorio para **Aion 2 Global** que revisa tu equipo y **todos los sistemas de progresión**, compara mejoras por **coste total por CP** (Kinah + materiales), recomienda **qué comprar en el mercado para subir CP** y **qué contenido farmear según su valor, su avance real hacia tus mejoras y los materiales/mascotas que da**, y se queda como **overlay siempre visible** encima del juego. Sirve para tus personajes y para **cualquier personaje de Aion 2 Global** que añadas por nombre. Incluye **En vivo** con **captura propia de los paquetes de Aion 2 (Npcap)**, sin necesitar el programa Questlog: **Party Finder** con solicitantes y su **equipo completo**, **grupo actual** y **mini medidor de DPS no clicable** al estilo Loa Logs. Disponible en **Español, English, Português, Deutsch, Français y Русский**.
+
+## Novedades v1.15.0: Panteón ideal por clase con el modelo de OdyleLab (precio por CP y CP/1M)
+
+- **Nueva sección en «Panteón» con el modelo de OdyleLab**: usa su catálogo de 111 decoraciones (4 colosos, 22 estatuas y 85 cuadros) y su fórmula de CP: puntos × peso de cada stat divino × factor por CP del personaje (Combate). No usa ningún personaje de referencia: solo el catálogo, los pesos y el mercado de la página de OdyleLab.
+- **Conjunto ideal para tu clase**: calcula el mejor conjunto de 1 coloso + 4 estatuas + 12 cuadros por CP y lo compara con lo que ya tienes colocado en tu Panteón (reconoce la disposición guardada de cada personaje), con el margen de CP hasta el ideal y los cambios que más suben.
+- **Precio por CP real**: precios de Kinah del mercado de Aion2 Exchange a través de la API pública de OdyleLab (`/api/market?sid=<servidor>&pantheon=1`), con oferta activa o «Último» precio conocido y hora del snapshot. Si OdyleLab no responde se usa el mercado de Questlog como respaldo.
+- **Mejores cuadros por clase**: tabla con CP, ganancia en tu Panteón, precio, **Kinah/CP** y **CP por millón (CP/1M)**, con filtros **Mejores compras / Ideales / Todos** y orden por CP/1M, Kinah/CP, CP o precio. «Ya lo tengo» sigue funcionando y excluye el cuadro de las compras recomendadas.
+- **Resumen por clase**: tabla con todos tus personajes (clase, CP, Panteón actual, ideal OdyleLab, margen y piezas del ideal que faltan) y botón para cambiar a cada uno.
+- **Se mantiene la comparativa anterior**: el modelo propio de CP con precios de Questlog queda debajo, separado como «Modelo propio (Questlog)», junto con las marcas «Ya lo tengo».
+- **Fuente y atribución**: catálogo y pesos de CP de OdyleLab (https://odylelab.com/guides/es/pantheon/); precios de Aion2 Exchange vía OdyleLab.
 
 ## Novedades v1.14.2: la captura de red vuelve a iniciarse sola
 

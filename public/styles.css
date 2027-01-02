@@ -1009,6 +1009,65 @@ table.farm-table td:first-child .cell-item-sub .chip { white-space: nowrap; }
 .pn-mini-name { font-weight: 700; }
 @media (max-width: 1100px) { .pn-deities { grid-template-columns: 1fr; } .pn-mini { grid-template-columns: 1fr; } }
 
+/* v1.15 · Panteón ideal por clase · modelo OdyleLab (precio/CP e ideales) */
+.pn-ody-card { border-color: rgba(242, 184, 75, .28); }
+.pn-ody-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.pn-ody-link { color: var(--accent-2); text-decoration: none; white-space: nowrap; }
+.pn-ody-link:hover { text-decoration: underline; }
+.pn-ody-loading { display: flex; align-items: center; gap: 8px; padding: 18px 4px; color: var(--text-2); font-size: 12.5px; }
+.pn-ody-loading svg { width: 15px; height: 15px; }
+.pn-ody-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.pn-ody-stat { background: rgba(8, 11, 18, .45); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pn-ody-stat-k { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; font-weight: 700; color: var(--muted); }
+.pn-ody-stat > b { font-size: 21px; line-height: 1.15; }
+.pn-ody-stat > b.small { font-size: 15px; }
+.pn-ody-stat > b small { font-size: 11px; font-weight: 600; color: var(--muted); }
+.pn-ody-stat-s { font-size: 11px; color: var(--text-2); line-height: 1.4; }
+.pn-ody-deities { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.pn-ody-deity-chip { font-size: 11px; background: rgba(255, 255, 255, .03); border: 1px solid var(--border); border-radius: 99px; padding: 3px 9px; color: var(--text-2); white-space: nowrap; }
+.pn-ody-deity-chip b { color: var(--text); }
+.pn-ody-subhead { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin: 6px 0 8px; }
+.pn-ody-subhead b { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--text); }
+.pn-ody-subhead b svg { width: 15px; height: 15px; color: var(--accent); }
+.pn-ody-subhead span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.45; }
+.pn-ody-groups { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr) minmax(0, 1.45fr); gap: 10px; margin-bottom: 12px; }
+.pn-ody-group { background: rgba(8, 11, 18, .38); border: 1px solid var(--border); border-radius: 12px; padding: 9px 10px; min-width: 0; }
+.pn-ody-group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.pn-ody-group-head b { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-2); }
+.pn-ody-group-head span { font-size: 10.5px; color: var(--muted); }
+.pn-ody-ideal-list { display: flex; flex-direction: column; gap: 2px; }
+.pn-ody-ideal-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto auto; gap: 7px; align-items: center; padding: 5px 2px; border-bottom: 1px solid rgba(255, 255, 255, .04); }
+.pn-ody-ideal-row:last-child { border-bottom: 0; }
+.pn-ody-ideal-row.is-placed { background: rgba(63, 211, 146, .045); border-radius: 6px; }
+.pn-ody-rank { font-size: 10px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.pn-ody-ideal-main { min-width: 0; }
+.pn-ody-name { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.25; overflow-wrap: anywhere; }
+.pn-ody-stats { font-size: 10.5px; color: var(--muted); line-height: 1.3; margin-top: 1px; }
+.pn-ody-ideal-cp { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; white-space: nowrap; }
+.pn-ody-ideal-cp b { font-size: 12px; color: var(--green); }
+.pn-ody-ideal-cp small { font-size: 10px; color: var(--muted); }
+.pn-ody-swaps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; font-size: 11.5px; }
+.pn-ody-swaps > b { display: inline-flex; align-items: center; gap: 5px; color: var(--text-2); font-weight: 700; }
+.pn-ody-swaps > b svg { width: 14px; height: 14px; color: var(--accent); }
+.pn-ody-swap-chip { background: rgba(63, 211, 146, .07); border: 1px solid rgba(63, 211, 146, .22); border-radius: 99px; padding: 3px 9px; font-size: 11px; color: var(--text); }
+.pn-ody-swap-chip em { font-style: normal; color: var(--green); font-weight: 700; margin-left: 3px; }
+.pn-ody-swap-chip small { color: var(--muted); margin-left: 3px; }
+.pn-ody-table-head { margin: 14px 0 6px; padding-top: 12px; border-top: 1px solid var(--border); }
+.pn-ody-table-title { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 700; color: var(--text); }
+.pn-ody-table-title svg { width: 15px; height: 15px; color: var(--accent); }
+.pn-ody-table-sub { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin-top: 3px; }
+.pn-ody-table td { vertical-align: middle; }
+.pn-ody-table td small { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+.pn-ody-table .pn-ody-stats { margin-top: 2px; }
+.pn-ody-last { color: var(--accent-2) !important; }
+.pn-ody-roster-wrap { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.pn-ody-roster { margin-top: 8px; }
+.pn-ody-active-row { background: rgba(90, 169, 255, .06); }
+.pn-legacy-sep { display: flex; align-items: center; gap: 10px; margin: 20px 0 12px; color: var(--muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; }
+.pn-legacy-sep::before, .pn-legacy-sep::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+@media (max-width: 1100px) { .pn-ody-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pn-ody-groups { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .pn-ody-summary { grid-template-columns: 1fr; } .pn-ody-ideal-row { grid-template-columns: 18px minmax(0, 1fr) auto; } .pn-ody-ideal-row > .chip { grid-column: 2 / -1; justify-self: start; } }
+
 /* ==========================================================================
    v1.9 — Rediseño visual (Sistemas y componentes compartidos)
    ========================================================================== */
